@@ -13,12 +13,18 @@ using UnityEngine;
 ///
 /// Va en el objeto "Gato" (en la entrada del callejon). Lo arma Callejones > Feria de dia.
 /// El modelo mira hacia +Z; la cola y la cabeza son hijos con nombre "Cola" y "Cabeza".
+///
+/// Paso 41: si tiene un CatRig (el gato con esqueleto, Prefabs/Gato), las animaciones las hace el
+/// rig: sentado, maullar, levantarse y trotar; la cabeza sigue al jugador desde el rig. 'head' y
+/// 'tail' quedan solo para el gato viejo de cajas.
 /// </summary>
 public class LeadingCat : MonoBehaviour
 {
     [SerializeField] private Transform player;
     [SerializeField] private Transform head;
     [SerializeField] private Transform tail;
+    [Tooltip("Paso 41: el gato con esqueleto. Si esta, hace las animaciones.")]
+    [SerializeField] private CatRig rig;
     [SerializeField] private AudioSource voice;
     [SerializeField] private AudioClip[] meows;
     [Tooltip("Puntos por los que camina al irse (en el mundo). El ultimo esta en lo oscuro.")]
@@ -40,6 +46,7 @@ public class LeadingCat : MonoBehaviour
     private Quaternion headRest, tailRest;
     private float walkPhase;
     private Vector3 basePos;
+    private float leaveAt;
 
     /// <summary>Lo usa la herramienta de editor.</summary>
     public void Setup(Transform playerTransform, Transform headPivot, Transform tailPivot, AudioSource source,
@@ -53,6 +60,13 @@ public class LeadingCat : MonoBehaviour
         path = walkPath;
     }
 
+    /// <summary>Paso 41: con el gato con esqueleto.</summary>
+    public void Setup(Transform playerTransform, CatRig catRig, AudioSource source, AudioClip[] clips, Vector3[] walkPath)
+    {
+        Setup(playerTransform, null, null, source, clips, walkPath);
+        rig = catRig;
+    }
+
     private void Start()
     {
         if (player == null)
@@ -64,6 +78,7 @@ public class LeadingCat : MonoBehaviour
         if (tail != null) tailRest = tail.localRotation;
         nextMeow = Time.time + Random.Range(4f, 8f);
         basePos = transform.position;
+        if (rig != null) rig.Sit();
     }
 
     private static bool Playing() =>
@@ -75,7 +90,7 @@ public class LeadingCat : MonoBehaviour
         float t = Time.time;
 
         // La cola, siempre: un vaiven lento, mas rapido mientras camina.
-        if (tail != null)
+        if (tail != null && rig == null)
         {
             float speed = mode == Mode.Leaving ? 6f : 1.7f;
             tail.localRotation = tailRest * Quaternion.Euler(0f, Mathf.Sin(t * speed) * 25f, Mathf.Sin(t * speed * 0.5f) * 8f);
@@ -87,7 +102,8 @@ public class LeadingCat : MonoBehaviour
         if (mode == Mode.Waiting)
         {
             // La cabeza sigue al jugador si esta adelante y cerca.
-            if (head != null)
+            if (rig != null) rig.LookAt(to.magnitude < 14f ? player : null);
+            else if (head != null)
             {
                 Vector3 local = transform.InverseTransformDirection(to.normalized);
                 float yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -70f, 70f);
@@ -106,11 +122,14 @@ public class LeadingCat : MonoBehaviour
                 Meow(1f);
                 mode = Mode.Leaving;
                 target = 0;
+                leaveAt = t;
+                if (rig != null) { rig.LookAt(null); rig.Walk(walkSpeed); leaveAt = t + 0.4f; } // primero se levanta
             }
             return;
         }
 
-        // Se va: camina punto por punto, con un saltito en cada paso.
+        // Se va: camina punto por punto, con un saltito en cada paso (el gato viejo; el del rig trota).
+        if (t < leaveAt) return;
         Vector3 goal = path[target];
         Vector3 flat = goal - basePos;
         flat.y = 0f;
@@ -121,7 +140,7 @@ public class LeadingCat : MonoBehaviour
         }
         basePos = Vector3.MoveTowards(basePos, new Vector3(goal.x, basePos.y, goal.z), walkSpeed * Time.deltaTime);
         walkPhase += Time.deltaTime * 9f;
-        transform.position = basePos + Vector3.up * Mathf.Abs(Mathf.Sin(walkPhase)) * 0.025f;
+        transform.position = rig != null ? basePos : basePos + Vector3.up * Mathf.Abs(Mathf.Sin(walkPhase)) * 0.025f;
         if (head != null) head.localRotation = Quaternion.Slerp(head.localRotation, headRest, 1f - Mathf.Exp(-6f * Time.deltaTime));
 
         if ((new Vector3(goal.x, basePos.y, goal.z) - basePos).sqrMagnitude < 0.0025f)
@@ -141,5 +160,6 @@ public class LeadingCat : MonoBehaviour
         if (voice == null || meows == null || meows.Length == 0) return;
         voice.pitch = Random.Range(0.95f, 1.08f);
         voice.PlayOneShot(meows[Random.Range(0, meows.Length)], volume);
+        if (rig != null && mode == Mode.Waiting) rig.Meow();
     }
 }

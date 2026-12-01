@@ -109,8 +109,8 @@ public class FairEchoes : MonoBehaviour
         if (player != null) lastPos = player.position;
         nextEchoAt = firstEchoAfter;
         foreach (GameObject m in itemModels) if (m != null) m.SetActive(false);
-        if (exitCat != null) exitCat.SetActive(false);
-        if (ledgeCat != null) ledgeCat.SetActive(false);
+        if (exitCat != null) { exitRig = exitCat.GetComponentInChildren<CatRig>(true); exitCat.SetActive(false); }
+        if (ledgeCat != null) { ledgeRig = ledgeCat.GetComponentInChildren<CatRig>(true); ledgeCat.SetActive(false); }
 
         if (paranoia != null) paranoia.onLookBack.AddListener(OnLookBack);
         if (treadmill != null)
@@ -225,7 +225,12 @@ public class FairEchoes : MonoBehaviour
     {
         if (exitCat == null || !exitCat.activeSelf) return;
         if (treadmill == null || treadmill.ExitSegment == null) { exitCat.SetActive(false); return; }
-        if (Time.time >= nextExitMeow) { PlayMeow(exitMeow); nextExitMeow = Time.time + Random.Range(6f, 10f); }
+        if (exitRig != null) exitRig.LookAt(player);
+        // Si el jugador queda muy de costado o atras, el gato se acomoda despacio para mirarlo.
+        Vector3 toP = player.position - exitCat.transform.position; toP.y = 0f;
+        if (toP.sqrMagnitude > 0.04f && Vector3.Angle(exitCat.transform.forward, toP) > 50f)
+            exitCat.transform.rotation = Quaternion.RotateTowards(exitCat.transform.rotation, Quaternion.LookRotation(toP.normalized), 45f * Time.deltaTime);
+        if (Time.time >= nextExitMeow) { PlayMeow(exitMeow, exitRig); nextExitMeow = Time.time + Random.Range(6f, 10f); }
     }
 
     private void OnLoopCross(int pass, CorridorSegment cross)
@@ -255,7 +260,8 @@ public class FairEchoes : MonoBehaviour
         if (ledgeCat == null || !ledgeCat.activeSelf) return;
         Vector3 cat = ledgeCat.transform.position + Vector3.up * 0.3f;
         float dist = Vector3.Distance(player.position, cat);
-        if (dist < 9f && Time.time >= nextLedgeMeow) { PlayMeow(ledgeMeow); nextLedgeMeow = Time.time + Random.Range(7f, 12f); }
+        if (ledgeRig != null) ledgeRig.LookAt(dist < 16f ? player : null);
+        if (dist < 9f && Time.time >= nextLedgeMeow) { PlayMeow(ledgeMeow, ledgeRig); nextLedgeMeow = Time.time + Random.Range(7f, 12f); }
         if (!saidLedge && dist < 14f && Visible(cat, 0.15f))
         {
             saidLedge = true;
@@ -401,8 +407,11 @@ public class FairEchoes : MonoBehaviour
 
     // ------------------------------------------------------------------ ayudas
 
-    private void PlayMeow(AudioSource source)
+    private CatRig exitRig, ledgeRig; // Paso 41: los gatos con esqueleto (maullan y miran al jugador)
+
+    private void PlayMeow(AudioSource source, CatRig rig = null)
     {
+        if (rig != null) rig.Meow();
         if (source == null || meows == null || meows.Length == 0) return;
         source.pitch = Random.Range(0.95f, 1.08f);
         source.PlayOneShot(meows[Random.Range(0, meows.Length)]);
