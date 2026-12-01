@@ -8,7 +8,8 @@ using UnityEngine.SceneManagement;
 /// Paso 40: arma "EcosDeLaFeria" en la escena de los callejones (capitulo 2): el componente
 /// FairEchoes y lo que necesita, escondido hasta que hace falta:
 /// - los objetos de la feria con textura (peluche, mascaras, pez, bolita, papelito) y el afiche;
-/// - el gato de la salida y el gato de la cornisa (con su repisa), con sus maullidos;
+/// - el gato de la salida y el gato de la cornisa (con su repisa), con sus maullidos (Paso 41: con
+///   esqueleto y los ojos que brillan, ver AtmosphereBuilder.Cat);
 /// - los carteles con patitas (vertical y horizontal) que muestran los de "no mires atras" cuando
 ///   el jugador tiene la mascara puesta.
 ///
@@ -92,27 +93,32 @@ public static partial class AtmosphereBuilder
             ids, models, exitCat, ledgeCat, exitVoice, ledgeVoice, meows, pawV, pawH);
     }
 
-    /// <summary>Un gato sentado (el de la feria, quieto). Con repisa: para ponerlo en una cornisa.</summary>
+    /// <summary>Un gato sentado (el de la feria, quieto). Con repisa: para ponerlo en una cornisa.
+    /// Paso 41: es el gato con esqueleto, con los ojos que brillan (material GatoNoche).</summary>
     private static GameObject StaticCat(Transform parent, string name, Material paleta, bool ledge, out AudioSource voice)
     {
         Transform root = Group(parent, name);
         Transform cat = Group(root, "Gato");
         cat.localScale = Vector3.one * 1.25f;
+        CatRig rig = PlaceCat(cat, "Modelo", true);
         var body = new MeshDraft();
-        body.Box(new Vector3(0f, 0.13f, -0.05f), new Vector3(0.17f, 0.17f, 0.32f), FBlanco);
-        body.Box(new Vector3(0f, 0.2f, 0.07f), new Vector3(0.15f, 0.2f, 0.12f), FBlanco);
-        body.Box(new Vector3(0.03f, 0.2f, -0.1f), new Vector3(0.175f, 0.09f, 0.14f), FNegro);
-        foreach (float sx in new[] { -0.05f, 0.05f }) body.Box(new Vector3(sx, 0.04f, 0.1f), new Vector3(0.04f, 0.08f, 0.04f), FBlanco);
-        body.Box(new Vector3(0f, 0.32f, 0.1f), new Vector3(0.13f, 0.11f, 0.11f), FBlanco);                    // cabeza
-        body.Box(new Vector3(0.035f, 0.355f, 0.09f), new Vector3(0.07f, 0.05f, 0.1f), FNegro);
-        foreach (float sx in new[] { -0.04f, 0.04f })
-            FairTri(body, new Vector3(sx - 0.025f, 0.37f, 0.1f), new Vector3(sx + 0.025f, 0.37f, 0.1f), new Vector3(sx, 0.42f, 0.1f), Vector3.forward, sx < 0f ? FBlanco : FNegro);
-        body.Box(new Vector3(-0.03f, 0.33f, 0.156f), new Vector3(0.02f, 0.015f, 0.005f), FVerdeClaro);
-        body.Box(new Vector3(0.03f, 0.33f, 0.156f), new Vector3(0.02f, 0.015f, 0.005f), FVerdeClaro);
-        body.Box(new Vector3(0.06f, 0.08f, -0.3f), new Vector3(0.035f, 0.035f, 0.22f), FNegro);              // cola
+        if (rig == null)
+        {
+            body.Box(new Vector3(0f, 0.13f, -0.05f), new Vector3(0.17f, 0.17f, 0.32f), FBlanco);
+            body.Box(new Vector3(0f, 0.2f, 0.07f), new Vector3(0.15f, 0.2f, 0.12f), FBlanco);
+            body.Box(new Vector3(0.03f, 0.2f, -0.1f), new Vector3(0.175f, 0.09f, 0.14f), FNegro);
+            foreach (float sx in new[] { -0.05f, 0.05f }) body.Box(new Vector3(sx, 0.04f, 0.1f), new Vector3(0.04f, 0.08f, 0.04f), FBlanco);
+            body.Box(new Vector3(0f, 0.32f, 0.1f), new Vector3(0.13f, 0.11f, 0.11f), FBlanco);                    // cabeza
+            body.Box(new Vector3(0.035f, 0.355f, 0.09f), new Vector3(0.07f, 0.05f, 0.1f), FNegro);
+            foreach (float sx in new[] { -0.04f, 0.04f })
+                FairTri(body, new Vector3(sx - 0.025f, 0.37f, 0.1f), new Vector3(sx + 0.025f, 0.37f, 0.1f), new Vector3(sx, 0.42f, 0.1f), Vector3.forward, sx < 0f ? FBlanco : FNegro);
+            body.Box(new Vector3(-0.03f, 0.33f, 0.156f), new Vector3(0.02f, 0.015f, 0.005f), FVerdeClaro);
+            body.Box(new Vector3(0.03f, 0.33f, 0.156f), new Vector3(0.02f, 0.015f, 0.005f), FVerdeClaro);
+            body.Box(new Vector3(0.06f, 0.08f, -0.3f), new Vector3(0.035f, 0.035f, 0.22f), FNegro);              // cola
+        }
         if (ledge)
         {
-            body.Box(new Vector3(0f, -0.03f, -0.05f), new Vector3(0.5f, 0.05f, 0.32f), FMaderaOscura);         // la repisa
+            body.Box(new Vector3(0f, -0.03f, -0.02f), new Vector3(0.5f, 0.05f, 0.4f), FMaderaOscura);          // la repisa
             body.Box(new Vector3(-0.2f, -0.12f, -0.17f), new Vector3(0.03f, 0.15f, 0.03f), FMetal);           // soportes
             body.Box(new Vector3(0.2f, -0.12f, -0.17f), new Vector3(0.03f, 0.15f, 0.03f), FMetal);
         }

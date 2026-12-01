@@ -1070,37 +1070,42 @@ public static partial class AtmosphereBuilder
         cat.localRotation = Quaternion.Euler(0f, yaw, 0f);
         cat.localScale = Vector3.one * 1.25f; // un poco mas grande que uno real: si no, en la penumbra no se ve
 
-        var body = new MeshDraft();
-        body.Box(new Vector3(0f, 0.13f, -0.05f), new Vector3(0.17f, 0.17f, 0.32f), FBlanco);
-        body.Box(new Vector3(0f, 0.2f, 0.07f), new Vector3(0.15f, 0.2f, 0.12f), FBlanco);       // pecho (sentado)
-        body.Box(new Vector3(0.03f, 0.2f, -0.1f), new Vector3(0.175f, 0.09f, 0.14f), FNegro);    // mancha
-        foreach (float sx in new[] { -0.05f, 0.05f })
-            body.Box(new Vector3(sx, 0.04f, 0.1f), new Vector3(0.04f, 0.08f, 0.04f), FBlanco);   // patas
-        FairDraft(cat, "Cuerpo", body, f.paleta, true);
-
-        Transform head = Group(cat, "Cabeza");
-        head.localPosition = new Vector3(0f, 0.32f, 0.1f);
-        var h = new MeshDraft();
-        h.Box(Vector3.zero, new Vector3(0.13f, 0.11f, 0.11f), FBlanco);
-        h.Box(new Vector3(0.035f, 0.035f, -0.01f), new Vector3(0.07f, 0.05f, 0.1f), FNegro);    // media cara negra
-        foreach (float sx in new[] { -0.04f, 0.04f })
-            FairTri(h, new Vector3(sx - 0.025f, 0.05f, 0f), new Vector3(sx + 0.025f, 0.05f, 0f), new Vector3(sx, 0.1f, 0f), Vector3.forward, sx < 0f ? FBlanco : FNegro);
-        h.Box(new Vector3(-0.03f, 0.01f, 0.056f), new Vector3(0.02f, 0.015f, 0.005f), FVerdeClaro);  // ojos
-        h.Box(new Vector3(0.03f, 0.01f, 0.056f), new Vector3(0.02f, 0.015f, 0.005f), FVerdeClaro);
-        FairDraft(head, "Malla", h, f.paleta, true);
-
-        Transform tail = Group(cat, "Cola");
-        tail.localPosition = new Vector3(0f, 0.08f, -0.2f);
-        var t = new MeshDraft();
-        t.Box(new Vector3(0.06f, 0.0f, -0.1f), new Vector3(0.035f, 0.035f, 0.22f), FNegro);
-        t.Box(new Vector3(0.11f, 0.03f, -0.2f), new Vector3(0.035f, 0.035f, 0.08f), FNegro);
-        FairDraft(tail, "Malla", t, f.paleta, true);
+        // Paso 41: el gato con esqueleto (Prefabs/Gato, hecho en Blender). Si falta el modelo, el de cajas.
+        CatRig rig = PlaceCat(cat, "Modelo", false);
+        Transform head = null, tail = null;
+        if (rig == null)
+        {
+            var body = new MeshDraft();
+            body.Box(new Vector3(0f, 0.13f, -0.05f), new Vector3(0.17f, 0.17f, 0.32f), FBlanco);
+            body.Box(new Vector3(0f, 0.2f, 0.07f), new Vector3(0.15f, 0.2f, 0.12f), FBlanco);
+            body.Box(new Vector3(0.03f, 0.2f, -0.1f), new Vector3(0.175f, 0.09f, 0.14f), FNegro);
+            foreach (float sx in new[] { -0.05f, 0.05f })
+                body.Box(new Vector3(sx, 0.04f, 0.1f), new Vector3(0.04f, 0.08f, 0.04f), FBlanco);
+            FairDraft(cat, "Cuerpo", body, f.paleta, true);
+            head = Group(cat, "Cabeza");
+            head.localPosition = new Vector3(0f, 0.32f, 0.1f);
+            var h = new MeshDraft();
+            h.Box(Vector3.zero, new Vector3(0.13f, 0.11f, 0.11f), FBlanco);
+            h.Box(new Vector3(0.035f, 0.035f, -0.01f), new Vector3(0.07f, 0.05f, 0.1f), FNegro);
+            foreach (float sx in new[] { -0.04f, 0.04f })
+                FairTri(h, new Vector3(sx - 0.025f, 0.05f, 0f), new Vector3(sx + 0.025f, 0.05f, 0f), new Vector3(sx, 0.1f, 0f), Vector3.forward, sx < 0f ? FBlanco : FNegro);
+            h.Box(new Vector3(-0.03f, 0.01f, 0.056f), new Vector3(0.02f, 0.015f, 0.005f), FVerdeClaro);
+            h.Box(new Vector3(0.03f, 0.01f, 0.056f), new Vector3(0.02f, 0.015f, 0.005f), FVerdeClaro);
+            FairDraft(head, "Malla", h, f.paleta, true);
+            tail = Group(cat, "Cola");
+            tail.localPosition = new Vector3(0f, 0.08f, -0.2f);
+            var t = new MeshDraft();
+            t.Box(new Vector3(0.06f, 0.0f, -0.1f), new Vector3(0.035f, 0.035f, 0.22f), FNegro);
+            t.Box(new Vector3(0.11f, 0.03f, -0.2f), new Vector3(0.035f, 0.035f, 0.08f), FNegro);
+            FairDraft(tail, "Malla", t, f.paleta, true);
+        }
 
         AudioSource voice = NewSource(cat, "Voz", null, false, 40);
         voice.transform.localPosition = new Vector3(0f, 0.3f, 0f);
         Make3D(voice, 2f, 28f);
         LeadingCat leading = cat.gameObject.AddComponent<LeadingCat>();
-        leading.Setup(player, head, tail, voice, LoadRealSounds("Gato"), path);
+        if (rig != null) leading.Setup(player, rig, voice, LoadRealSounds("Gato"), path);
+        else leading.Setup(player, head, tail, voice, LoadRealSounds("Gato"), path);
         var so = new SerializedObject(leading);
         so.FindProperty("callDistance").floatValue = callDistance;
         so.ApplyModifiedPropertiesWithoutUndo();
