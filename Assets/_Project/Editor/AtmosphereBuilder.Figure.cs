@@ -13,6 +13,8 @@ using UnityEngine.SceneManagement;
 ///    brazos que llegan a las rodillas, dedos largos, cuello largo y cabeza chica, sin cara.
 ///    Material casi negro y mate: de lejos es solo una silueta dentro de la niebla.
 ///    Sonido: Figura_Respiracion (sintetizado), una respiracion cada 6.5 s.
+///    Paso 42: el cuerpo es el modelo de Blender (ver AtmosphereBuilder.FigureModel); el de cajas
+///    queda de respaldo si falta el modelo.
 /// 2. El trote: el componente Stamina en el Player, conectado a FirstPersonController.
 /// </summary>
 public static partial class AtmosphereBuilder
@@ -87,7 +89,8 @@ public static partial class AtmosphereBuilder
         Undo.RegisterCreatedObjectUndo(root, "Crear Figura");
 
         Transform body = Group(root.transform, "Cuerpo");
-        Transform head = BuildFigureBody(body, mat);
+        // Paso 42: el cuerpo de Blender (AtmosphereBuilder.FigureModel). Si falta, el de cajas.
+        Transform head = BuildFigureModel(body) ?? BuildFigureBody(body, mat);
 
         AudioSource breath = NewSource(body, "Respiracion", breathClip, true, 50);
         breath.transform.localPosition = new Vector3(0f, 1.75f, 0f);

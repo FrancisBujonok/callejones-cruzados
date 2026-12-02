@@ -41,6 +41,16 @@ using UnityEngine.InputSystem;
 /// PeekShareOverride): con la mascara puesta aparece menos; si la adivina dijo "lo que te sigue no
 /// camina", no da pasos y casi siempre espera adelante.
 ///
+/// Paso 42: el cuerpo es el modelo de Blender (Models/Figura) con el shader "Callejones/Figura", y
+/// la luz juega con ella:
+/// - Casi no la toca la luz, pero el borde toma el color de los faroles que tiene cerca (sobre
+///   todo los de atras): se recorta a contraluz. Cuando se cortan los faroles al irse, el borde
+///   se apaga con ellos.
+/// - Mientras la miras fijo, el borde se enciende de a poco (stareRimBoost): justo antes de irse
+///   es cuando mas se le ve el contorno.
+/// - Al asomarse, la niebla casi no la tapa (peekFogResist): de lejos es un recorte negro.
+/// Con el cuerpo viejo (cajas, sin esas propiedades), todo esto no hace nada.
+///
 /// Va en el objeto "Figura" (raiz de la escena). Lo arma Callejones > Figura y trote.
 /// </summary>
 public class FigurePresence : MonoBehaviour
@@ -128,6 +138,12 @@ public class FigurePresence : MonoBehaviour
     [SerializeField] private float flickerRadius = 9f;
     [SerializeField] private float flickerTime = 0.15f;
 
+    [Header("Luz (Paso 42)")]
+    [Tooltip("Cuanto se enciende el borde mientras la miras fijo (veces el normal, al llegar a stareToVanish).")]
+    [SerializeField] private float stareRimBoost = 2.6f;
+    [Tooltip("Cuanto deja de taparla la niebla mientras se asoma (0 a 1).")]
+    [SerializeField, Range(0f, 1f)] private float peekFogResist = 0.8f;
+
     [Header("Debug")]
     [SerializeField] private bool showDebugOverlay = true;
     [Tooltip("Prototipo: F6 la pone detras del jugador ahora, sin importar el miedo.")]
@@ -195,6 +211,7 @@ public class FigurePresence : MonoBehaviour
             return;
         }
         parts = body.GetComponentsInChildren<Renderer>(true);
+        InitLook();
         if (paths == null) paths = FindAnyObjectByType<CorridorTreadmill>();
         availableAt = firstAfter;
         Hide(null);
@@ -347,12 +364,15 @@ public class FigurePresence : MonoBehaviour
             headRoll = Mathf.MoveTowards(headRoll, tiltSign * headTiltMax, headTurnSpeed * 0.6f * dt);
             ApplyHead();
 
+            float k = Mathf.Clamp01(stare / stareToVanish);
+            ApplyLook(1f + (stareRimBoost - 1f) * k * k, baseFog);
             if (stare >= stareToVanish) Vanish("la miraste fijo");
             else if (distance < vanishIfCloser) Vanish("te acercaste");
             return;
         }
 
         stare = 0f;
+        ApplyLook(1f, baseFog);
         if (Current == State.Waiting)
         {
             if (aliveTime > forgetAfter) Hide("nunca la viste");
@@ -563,6 +583,7 @@ public class FigurePresence : MonoBehaviour
         float s = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(leanT / leanTime));
         body.position = Vector3.Lerp(hiddenPos, peekPos, s);
         ApplyLean(s);
+        ApplyLook(1f, Mathf.Lerp(baseFog, peekFogResist, s));
 
         peekCheck -= dt;
         if (peekCheck <= 0f)
@@ -696,8 +717,41 @@ public class FigurePresence : MonoBehaviour
         if (head != null) head.localRotation = Quaternion.Euler(6f, headYaw, headRoll);
     }
 
+    // ------------------------------------------------------------------ luz (Paso 42)
+
+    private MaterialPropertyBlock look;
+    private bool lookable;
+    private float baseRim, baseFog;
+    private static readonly int RimFromLightsId = Shader.PropertyToID("_RimFromLights");
+    private static readonly int FogResistId = Shader.PropertyToID("_FogResist");
+
+    private void InitLook()
+    {
+        look = new MaterialPropertyBlock();
+        Material m = parts != null && parts.Length > 0 && parts[0] != null ? parts[0].sharedMaterial : null;
+        lookable = m != null && m.HasProperty(RimFromLightsId) && m.HasProperty(FogResistId);
+        if (!lookable) return;
+        baseRim = m.GetFloat(RimFromLightsId);
+        baseFog = m.GetFloat(FogResistId);
+    }
+
+    /// <summary>El borde (veces el normal) y cuanto la tapa la niebla, sin tocar el material.</summary>
+    private void ApplyLook(float rimTimes, float fogResist)
+    {
+        if (!lookable) return;
+        foreach (Renderer r in parts)
+        {
+            if (r == null) continue;
+            r.GetPropertyBlock(look);
+            look.SetFloat(RimFromLightsId, baseRim * rimTimes);
+            look.SetFloat(FogResistId, fogResist);
+            r.SetPropertyBlock(look);
+        }
+    }
+
     private void SetVisible(bool value)
     {
+        if (value) ApplyLook(1f, baseFog);
         if (parts == null) return;
         foreach (Renderer r in parts) if (r != null) r.enabled = value;
     }
