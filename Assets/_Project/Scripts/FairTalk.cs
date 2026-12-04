@@ -81,6 +81,9 @@ public class FairTalk : MonoBehaviour
             talked = true;
             FairPocket.SetFlag(flagId);
         }
+        // Paso 43: con el cuerpo de Blender, saluda con la mano (si esta parado y no esta raro).
+        PersonRig rig = GetComponent<PersonRig>();
+        if (rig != null && !uneasy && !rig.IsSeated) rig.Gesture("Saludar", 2f);
         index = -1;
         Next();
     }

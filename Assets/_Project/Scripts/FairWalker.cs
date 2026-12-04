@@ -13,6 +13,8 @@ using UnityEngine;
 /// - VanishShare: hacia el final, algunos desaparecen cuando el jugador no los esta mirando.
 ///
 /// El modelo mira hacia +Z. Pivotes: "Cabeza", "BrazoIzq", "BrazoDer", "PiernaIzq", "PiernaDer".
+/// Paso 43: con el cuerpo de Blender (PersonRig) camina con la animacion "Caminar" (al paso de
+/// 'speed') y parado vuelve a "Quieto"; la cabeza gira encima de la animacion.
 /// Lo arma Callejones > Feria de dia (capitulo 1), dentro de "Gente".
 /// </summary>
 public class FairWalker : MonoBehaviour
@@ -48,6 +50,8 @@ public class FairWalker : MonoBehaviour
     }
 
     private Transform player;
+    private PersonRig rig;   // Paso 43
+    private float rigYaw;    // Paso 43
     private Camera cam;
     private float rank;
     private int target;
@@ -71,6 +75,7 @@ public class FairWalker : MonoBehaviour
         GameObject p = GameObject.FindWithTag("Player");
         if (p != null) player = p.transform;
         cam = Camera.main;
+        rig = GetComponent<PersonRig>();
         rank = Random.value;
         if (head != null) headRest = head.localRotation;
         if (armLeft != null) aL = armLeft.localRotation;
@@ -128,6 +133,16 @@ public class FairWalker : MonoBehaviour
                 target = (target + 1) % route.Length;
                 if (Random.value < stopChance) waitUntil = t + Random.Range(stopSeconds.x, stopSeconds.y);
             }
+        }
+
+        // Paso 43: cuerpo de Blender.
+        if (rig != null)
+        {
+            if (walking) rig.Walk(speed); else rig.Stop();
+            if (!walking && !frozen && t >= nextGlance) { glanceYaw = Random.Range(-60f, 60f); nextGlance = t + Random.Range(1.5f, 3.5f); }
+            rigYaw = Mathf.Lerp(rigYaw, walking || frozen ? 0f : glanceYaw, 1f - Mathf.Exp(-3f * dt));
+            rig.SetLook(rigYaw, 0f);
+            return;
         }
 
         // Piernas y brazos: un paso completo cada 2 * pi de 'phase'; parado vuelven al lugar.

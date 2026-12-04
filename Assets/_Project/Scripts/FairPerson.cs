@@ -17,6 +17,12 @@ using UnityEngine;
 ///
 /// El modelo mira hacia +Z. Pivotes: "Cabeza", "BrazoIzq", "BrazoDer" (hombros).
 /// Lo arma Callejones > Feria de dia (capitulo 1), dentro de "Gente".
+///
+/// Paso 43: si la persona tiene el cuerpo de Blender (PersonRig), no se mueven pivotes a mano: la
+/// cabeza se gira encima de la animacion (PersonRig.SetLook) y los brazos son animaciones. El
+/// vendedor atiende con "Atender" (su base es "Mostrador"), el cliente señala con "Senalar", el del
+/// tambor pasa a "Tambor" mientras suena y el musico toca ("Guitarra"). El que mira de mas deja lo
+/// que hace: se queda parado ("Quieto") o sentado quieto ("Sentado").
 /// </summary>
 public class FairPerson : MonoBehaviour
 {
@@ -39,6 +45,8 @@ public class FairPerson : MonoBehaviour
     public static void Serve(Vector3 stall) => Served?.Invoke(stall);
 
     private Transform player;
+    private PersonRig rig;           // Paso 43
+    private float rigYaw, rigPitch;  // Paso 43: hacia donde mira la cabeza (suavizado)
     private Quaternion headRest, leftRest, rightRest, bodyRest;
     private float rank;
     private Vector3 restPos;
@@ -61,6 +69,7 @@ public class FairPerson : MonoBehaviour
     private void OnServed(Vector3 stall)
     {
         if (role != Role.Vendor || Vector3.Distance(transform.position, stall) > 2.2f) return;
+        if (rig != null) { rig.Gesture("Atender", 1.67f); nextGesture = Time.time + 4f; return; }
         gestureStart = Time.time;
         gestureLength = 1.6f;
         gestureRight = true;
@@ -71,6 +80,7 @@ public class FairPerson : MonoBehaviour
     {
         GameObject p = GameObject.FindWithTag("Player");
         if (p != null) player = p.transform;
+        rig = GetComponent<PersonRig>();
         restPos = transform.localPosition;
         bodyRest = transform.localRotation;
         rank = Random.value;
@@ -94,14 +104,60 @@ public class FairPerson : MonoBehaviour
         float t = Time.time, dt = Time.deltaTime;
         if (dt <= 0f) return;
 
+        bool watching = Watching();
+        if (rig != null)
+        {
+            // Paso 43: el cuerpo de Blender respira y se mueve solo (animaciones).
+            Body(watching, dt);
+            RigHead(t, dt, watching);
+            RigActions(t, watching);
+            return;
+        }
+
         // Respirar.
         breathPhase += dt * (role == Role.Drummer ? 2.2f : 1.4f);
         transform.localPosition = restPos + Vector3.up * (Mathf.Sin(breathPhase) * 0.006f);
 
-        bool watching = Watching();
         Body(watching, dt);
         Head(t, dt, watching);
         Arms(t, dt, watching);
+    }
+
+    /// <summary>Paso 43: la misma mirada que Head, pero girando la cabeza del esqueleto.</summary>
+    private void RigHead(float t, float dt, bool watching)
+    {
+        Transform h = rig.Head;
+        if (h == null) return;
+        LookTarget(t, watching, h.position, out float yaw, out float pitch, out float rate);
+        float k = 1f - Mathf.Exp(-rate * dt);
+        rigYaw = Mathf.Lerp(rigYaw, yaw, k);
+        rigPitch = Mathf.Lerp(rigPitch, pitch, k);
+        rig.SetLook(rigYaw, rigPitch);
+    }
+
+    /// <summary>Paso 43: que hace el cuerpo (base y gestos) segun el papel.</summary>
+    private void RigActions(float t, bool watching)
+    {
+        if (watching && role != Role.Drummer)
+        {
+            // Deja lo que estaba haciendo (el vendedor se endereza, el musico deja de tocar).
+            rig.CancelGesture();
+            rig.SetBase(rig.IsSeated ? "Sentado" : "Quieto");
+            nextGesture = t + 2f;
+            return;
+        }
+        if (role == Role.Drummer)
+        {
+            rig.SetBase(t - gestureStart < gestureLength ? "Tambor" : "Quieto");
+            return;
+        }
+        rig.ResetBase();
+        if ((role == Role.Vendor || role == Role.Customer) && !rig.IsSeated && t >= nextGesture)
+        {
+            float length = role == Role.Vendor ? 1.67f : 2f;
+            rig.Gesture(role == Role.Vendor ? "Atender" : "Senalar", length);
+            nextGesture = t + length + Random.Range(role == Role.Vendor ? 3f : 6f, role == Role.Vendor ? 9f : 16f);
+        }
     }
 
     /// <summary>Paso 36: esta persona mira de mas.</summary>
@@ -137,19 +193,30 @@ public class FairPerson : MonoBehaviour
     private void Head(float t, float dt, bool watching)
     {
         if (head == null) return;
-        float yaw = glanceYaw, pitch = glancePitch;
+        LookTarget(t, watching, head.position, out float yaw, out float pitch, out float rate);
+        Quaternion want = headRest * Quaternion.Euler(pitch, yaw, 0f);
+        head.localRotation = Quaternion.Slerp(head.localRotation, want, 1f - Mathf.Exp(-rate * dt));
+    }
+
+    /// <summary>
+    /// Hacia donde mira (grados respecto del cuerpo; pitch positivo = abajo) y que tan rapido gira.
+    /// Si mira de mas, al jugador sin cortar; si no, a los costados cada tanto, y un momento al
+    /// jugador si pasa cerca y por delante.
+    /// </summary>
+    private void LookTarget(float t, bool watching, Vector3 headPos, out float yaw, out float pitch, out float rate)
+    {
+        yaw = glanceYaw; pitch = glancePitch; rate = 3f;
 
         if (watching)
         {
             // Mira al jugador, lejos o cerca, sin cortar.
-            Vector3 to = player.position + Vector3.up * 0.6f - head.position;
+            Vector3 to = player.position + Vector3.up * 0.6f - headPos;
             if (new Vector3(to.x, 0f, to.z).magnitude < 16f)
             {
                 Vector3 local = transform.InverseTransformDirection(to.normalized);
                 float y = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
                 float p = -Mathf.Asin(Mathf.Clamp(local.y, -1f, 1f)) * Mathf.Rad2Deg;
-                Quaternion stare = headRest * Quaternion.Euler(Mathf.Clamp(p, -20f, 25f), Mathf.Clamp(y, -70f, 70f), 0f);
-                head.localRotation = Quaternion.Slerp(head.localRotation, stare, 1f - Mathf.Exp(-2f * dt));
+                yaw = Mathf.Clamp(y, -70f, 70f); pitch = Mathf.Clamp(p, -20f, 25f); rate = 2f;
                 return;
             }
         }
@@ -161,11 +228,12 @@ public class FairPerson : MonoBehaviour
             glanceYaw = r < 0.45f ? Random.Range(-10f, 10f) : Random.Range(-50f, 50f);
             glancePitch = role == Role.Vendor || role == Role.Customer ? Random.Range(0f, 18f) : Random.Range(-4f, 8f);
             nextGlance = t + Random.Range(1.8f, 5.5f);
+            yaw = glanceYaw; pitch = glancePitch;
         }
 
         if (player != null)
         {
-            Vector3 to = player.position - head.position;
+            Vector3 to = player.position - headPos;
             Vector3 flat = new Vector3(to.x, 0f, to.z);
             if (flat.magnitude < noticeDistance)
             {
@@ -174,9 +242,6 @@ public class FairPerson : MonoBehaviour
                 if (Mathf.Abs(y) < 75f) { yaw = Mathf.Clamp(y, -65f, 65f); pitch = 0f; }
             }
         }
-
-        Quaternion want = headRest * Quaternion.Euler(pitch, yaw, 0f);
-        head.localRotation = Quaternion.Slerp(head.localRotation, want, 1f - Mathf.Exp(-3f * dt));
     }
 
     private void Arms(float t, float dt, bool watching)
