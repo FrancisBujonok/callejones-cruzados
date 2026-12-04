@@ -541,16 +541,29 @@ public static partial class AtmosphereBuilder
     /// Una persona low poly mirando hacia +Z, con los pies en y = 0 (sentada: la cadera a 0.52 m,
     /// la altura de un banco). Cuerpo, cabeza y brazos (y piernas, si camina) son hijos aparte con
     /// el pivote en el cuello, los hombros y la cadera, para poder moverlos.
+    ///
+    /// Paso 43: si existe Models/Gente/Gente.fbx, la persona es el cuerpo de Blender con esqueleto
+    /// y animaciones (AtmosphereBuilder.People.cs, PersonRig); 'l' solo aporta la escala y el look
+    /// sale del nombre y del papel. Rig.head es el hueso de la cabeza y no hay pivotes de brazos.
     /// </summary>
-    private static Rig BuildPerson(Transform parent, string name, Vector3 pos, float yaw, Look l, Pose pose)
+    private static Rig BuildPerson(Transform parent, string name, Vector3 pos, float yaw, Look l, Pose pose,
+        FairPerson.Role role = FairPerson.Role.Idle)
     {
-        if (peopleMat == null) peopleMat = PeopleMaterial();
         var rig = new Rig();
         Transform root = Group(parent, name);
         root.localPosition = pos;
         root.localRotation = Quaternion.Euler(0f, yaw, 0f);
         root.localScale = Vector3.one * l.scale;
         rig.root = root;
+
+        if (EnsurePeopleAssets())
+        {
+            string look = PickPeopleLook(name, role, pose, l.scale);
+            rig.head = AttachPeopleModel(root, look, PeopleBaseState(name, role, pose));
+            return rig;
+        }
+
+        if (peopleMat == null) peopleMat = PeopleMaterial();
 
         float dy = pose == Pose.Seated ? -0.34f : 0f;
         int legColor = l.dress ? l.skin : l.bottom;
@@ -636,7 +649,7 @@ public static partial class AtmosphereBuilder
     /// <summary>Persona quieta con FairPerson y un collider (para no atravesarla).</summary>
     private static Rig StillPerson(Transform g, string name, Vector3 pos, float yaw, Look l, Pose pose, FairPerson.Role role, bool collider = true)
     {
-        Rig rig = BuildPerson(g, name, pos, yaw, l, pose);
+        Rig rig = BuildPerson(g, name, pos, yaw, l, pose, role);
         rig.root.gameObject.AddComponent<FairPerson>().Setup(role, rig.head, rig.armL, rig.armR);
         if (collider)
         {
@@ -720,7 +733,9 @@ public static partial class AtmosphereBuilder
         guitar.Box(new Vector3(-0.05f, 0.72f, 0.24f), new Vector3(0.32f, 0.38f, 0.1f), PBeige);
         guitar.Box(new Vector3(0.36f, 0.86f, 0.24f), new Vector3(0.5f, 0.05f, 0.05f), PBlack);
         guitar.Box(new Vector3(-0.05f, 0.74f, 0.295f), new Vector3(0.08f, 0.08f, 0.01f), PBlack);
+        if (peopleMat == null) peopleMat = PeopleMaterial();
         FairDraft(mus.root, "Guitarra", guitar, peopleMat, true);
+        if (mus.root.GetComponent<PersonRig>() != null) FixPeopleProps(mus.root); // Paso 43
         StillPerson(g, Name("Escucha"), new Vector3(-4.6f, 0f, -2.9f), 190f, RandomLook(rng, false), Pose.Standing, FairPerson.Role.Idle);
         StillPerson(g, Name("Escucha"), new Vector3(-3.3f, 0f, -3.1f), 165f, RandomLook(rng, false), Pose.Standing, FairPerson.Role.Idle);
 

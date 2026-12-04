@@ -55,6 +55,7 @@ public static partial class AtmosphereBuilder
         flyers.Box(new Vector3(0.12f, 1.02f, 0.22f), new Vector3(0.21f, 0.28f, 0.03f), FCrema); // la pila de afiches
         flyers.Box(new Vector3(0.12f, 1.05f, 0.24f), new Vector3(0.16f, 0.12f, 0.005f), FNaranja); // el gato manchado
         FairDraft(owner.root, "Afiches", flyers, f.paleta, false);
+        if (owner.root.GetComponent<PersonRig>() != null) FixPeopleProps(owner.root); // Paso 43: en las manos
         owner.root.gameObject.AddComponent<FairTalk>().Setup(new[]
         {
             "Una señora con un montón de papeles. Me da uno: es el afiche del gato.",
