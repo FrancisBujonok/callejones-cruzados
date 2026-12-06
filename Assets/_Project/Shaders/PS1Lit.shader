@@ -4,6 +4,8 @@
 // Los valores se controlan con el componente RetroSettings (variables globales).
 // Paso 21: _PS1DepthOffset (carteles y charcos se dibujan apenas por delante de su pared) y
 // la palabra _CALLEJONES_WINDOWS (las ventanas de los edificios se prenden y se apagan).
+// Paso 44: la palabra _CALLEJONES_ATLAS (la paleta de la feria con texturas: cada color es una
+// textura que se repite cada metro; ver PS1LitForwardPass.hlsl, marcado con "ATLAS:").
 Shader "Callejones/PS1 Lit"
 {
     // Keep properties of StandardSpecular shader for upgrade reasons.
@@ -110,6 +112,8 @@ Shader "Callejones/PS1 Lit"
             #pragma shader_feature_local_fragment _GLOSSINESS_FROM_BASE_ALPHA
             // Callejones (Paso 21): ventanas que se prenden y se apagan (materiales Fachada).
             #pragma shader_feature_local_vertex _CALLEJONES_WINDOWS
+            // Callejones (Paso 44): paleta de texturas (FeriaAtlas).
+            #pragma shader_feature_local _CALLEJONES_ATLAS
 
             // -------------------------------------
             // Universal Pipeline keywords

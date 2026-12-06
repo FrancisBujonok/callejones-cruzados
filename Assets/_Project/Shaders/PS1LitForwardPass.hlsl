@@ -1,6 +1,7 @@
 // Callejones: copia de SimpleLitForwardPass.hlsl (URP 17.3) con dos agregados estilo PS1,
 // marcados con "PS1:", la niebla del color del cielo (Paso 20), marcada con "CIELO:", y las
-// ventanas que se prenden y se apagan (Paso 21), marcadas con "VENTANAS:".
+// ventanas que se prenden y se apagan (Paso 21), marcadas con "VENTANAS:", y la paleta de
+// texturas (Paso 44), marcada con "ATLAS:".
 // El resto es el codigo original de Unity.
 #ifndef CALLEJONES_PS1_LIT_PASS_INCLUDED
 #define CALLEJONES_PS1_LIT_PASS_INCLUDED
@@ -151,6 +152,9 @@ struct Attributes
 #if defined(_CALLEJONES_WINDOWS)
     float4 color         : COLOR; // VENTANAS: r = numero de la ventana, g = 1 si es una ventana
 #endif
+#if defined(_CALLEJONES_ATLAS)
+    float2 meters        : TEXCOORD3; // ATLAS: posicion sobre la cara, en metros
+#endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -186,6 +190,10 @@ struct Varyings
 
 #ifdef USE_APV_PROBE_OCCLUSION
     float4 probeOcclusion : TEXCOORD9;
+#endif
+
+#if defined(_CALLEJONES_ATLAS)
+    float2 meters                      : TEXCOORD10; // ATLAS
 #endif
 
     float4 positionCS                  : SV_POSITION;
@@ -293,6 +301,12 @@ Varyings LitPassVertexSimple(Attributes input)
 #endif
 
     output.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
+#if defined(_CALLEJONES_ATLAS)
+    // ATLAS: el UV0 sigue apuntando al color de la paleta (4 x 4); el tiling del material
+    // (_BaseMap_ST.xy) dice cuantas veces se repite la textura por metro.
+    output.uv = input.texcoord;
+    output.meters = input.meters * _BaseMap_ST.xy;
+#endif
 #if defined(_CALLEJONES_WINDOWS)
     output.uv = CallejonesWindowUV(output.uv, input.color); // VENTANAS: se prenden y se apagan
 #endif
@@ -341,7 +355,22 @@ void LitPassFragmentSimple(
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
     SurfaceData surfaceData;
+#if defined(_CALLEJONES_ATLAS)
+    // ATLAS: la celda (de 4 x 4) es la del color de la paleta; adentro, la textura se repite.
+    float2 atlasCell = floor(float2(input.uv.x, 1.0 - input.uv.y) * 4.0);
+    float2 atlasIn = frac(input.meters);
+    float2 atlasUV = float2((atlasCell.x + atlasIn.x) * 0.25, 1.0 - (atlasCell.y + 1.0 - atlasIn.y) * 0.25);
+    InitializeSimpleLitSurfaceData(atlasUV, surfaceData);
+    // ATLAS: el nivel de mipmap sale de los metros (que no saltan en el borde de cada repeticion),
+    // asi de lejos no titila y no aparecen rayas en las uniones. Hasta el nivel 2 (8 x 8 por
+    // material), para que no se mezclen materiales vecinos del atlas.
+    float2 atlasTexels = input.meters * 32.0;
+    float2 atlasDx = ddx(atlasTexels), atlasDy = ddy(atlasTexels);
+    float atlasLod = clamp(0.5 * log2(max(max(dot(atlasDx, atlasDx), dot(atlasDy, atlasDy)), 1e-6)), 0.0, 2.0);
+    surfaceData.albedo = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, atlasUV, atlasLod).rgb * _BaseColor.rgb;
+#else
     InitializeSimpleLitSurfaceData(input.uv, surfaceData);
+#endif
 
 #ifdef LOD_FADE_CROSSFADE
     LODFadeCrossFade(input.positionCS);
