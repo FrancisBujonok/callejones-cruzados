@@ -6,6 +6,8 @@
 // la palabra _CALLEJONES_WINDOWS (las ventanas de los edificios se prenden y se apagan).
 // Paso 44: la palabra _CALLEJONES_ATLAS (la paleta de la feria con texturas: cada color es una
 // textura que se repite cada metro; ver PS1LitForwardPass.hlsl, marcado con "ATLAS:").
+// Paso 45: la profundidad sale de la superficie verdadera, no de los vertices corridos a la grilla
+// (marcado con "PROFUNDIDAD:" en PS1LitForwardPass.hlsl). Usa PS1LitInput.hlsl en vez del de URP.
 Shader "Callejones/PS1 Lit"
 {
     // Keep properties of StandardSpecular shader for upgrade reasons.
@@ -159,7 +161,7 @@ Shader "Callejones/PS1 Lit"
 
             // -------------------------------------
             // Includes
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitInput.hlsl"
+            #include "PS1LitInput.hlsl"
             #include "PS1LitForwardPass.hlsl"
             ENDHLSL
         }
@@ -206,7 +208,7 @@ Shader "Callejones/PS1 Lit"
 
             // -------------------------------------
             // Includes
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitInput.hlsl"
+            #include "PS1LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
             ENDHLSL
         }
@@ -250,7 +252,7 @@ Shader "Callejones/PS1 Lit"
 
             // -------------------------------------
             // Includes
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitInput.hlsl"
+            #include "PS1LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
             ENDHLSL
         }
@@ -298,7 +300,7 @@ Shader "Callejones/PS1 Lit"
 
             // -------------------------------------
             // Includes
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitInput.hlsl"
+            #include "PS1LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitDepthNormalsPass.hlsl"
             ENDHLSL
         }
@@ -332,7 +334,7 @@ Shader "Callejones/PS1 Lit"
 
             // -------------------------------------
             // Includes
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitInput.hlsl"
+            #include "PS1LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitMetaPass.hlsl"
 
             ENDHLSL
@@ -349,7 +351,7 @@ Shader "Callejones/PS1 Lit"
             #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma shader_feature_local_vertex _ADD_PRECOMPUTED_VELOCITY
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitInput.hlsl"
+            #include "PS1LitInput.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ObjectMotionVectors.hlsl"
             ENDHLSL
         }

@@ -1,7 +1,8 @@
 // Callejones: copia de SimpleLitForwardPass.hlsl (URP 17.3) con dos agregados estilo PS1,
 // marcados con "PS1:", la niebla del color del cielo (Paso 20), marcada con "CIELO:", y las
 // ventanas que se prenden y se apagan (Paso 21), marcadas con "VENTANAS:", y la paleta de
-// texturas (Paso 44), marcada con "ATLAS:".
+// texturas (Paso 44), marcada con "ATLAS:", y la profundidad verdadera (Paso 45), marcada con
+// "PROFUNDIDAD:".
 // El resto es el codigo original de Unity.
 #ifndef CALLEJONES_PS1_LIT_PASS_INCLUDED
 #define CALLEJONES_PS1_LIT_PASS_INCLUDED
@@ -282,6 +283,48 @@ void InitializeBakedGIData(Varyings input, inout InputData inputData)
 //                  Vertex and Fragment functions                            //
 ///////////////////////////////////////////////////////////////////////////////
 
+// PROFUNDIDAD (Paso 45): los vertices saltan a la grilla de pantalla (PS1SnapVertex), y con ellos se
+// inclina la profundidad de cada triangulo. Dos superficies muy juntas (una ventana sobre su pared,
+// un cartel sobre su pared) se inclinaban distinto y se pisaban: al caminar titilaban por triangulos.
+// Aca la profundidad se recalcula: se toma el plano verdadero del triangulo (positionWS siempre cae
+// sobre el, y sus derivadas dan la normal) y se lo corta con el rayo que sale de la camara por este
+// pixel. Lo que se ve sigue temblando como en la PS1; solo el orden de lo que tapa a que deja de
+// depender de la grilla.
+// Al escribir la profundidad a mano la GPU ya no aplica el "Offset" del material, asi que
+// _PS1DepthOffset se aplica aca con la misma idea: cuanto mas de costado se ve la superficie, mas se
+// adelanta (negativo = hacia la camara).
+float CallejonesDeviceDepth(float3 positionWS)
+{
+    float4 positionCS = TransformWorldToHClip(positionWS);
+    float depth = positionCS.z / positionCS.w;
+    return (UNITY_NEAR_CLIP_VALUE < 0) ? depth * 0.5 + 0.5 : depth; // OpenGL usa -1..1
+}
+
+float CallejonesTrueDepth(float3 positionWS, float4 positionCS)
+{
+    float3 hitWS = positionWS;
+    float3 planeNormal = cross(ddy(positionWS), ddx(positionWS));
+    float2 screenUV = GetNormalizedScreenSpaceUV(positionCS);
+    float3 farWS = ComputeWorldSpacePosition(screenUV, UNITY_RAW_FAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
+    float3 rayDir = farWS - _WorldSpaceCameraPos;
+    float facing = dot(rayDir, planeNormal);
+    // Si el triangulo se ve de canto (o la normal no sirve), se queda con positionWS.
+    if (abs(facing) > 1e-6 * length(rayDir) * length(planeNormal) && dot(planeNormal, planeNormal) > 1e-20)
+    {
+        float t = dot(positionWS - _WorldSpaceCameraPos, planeNormal) / facing;
+        if (t > 0.0) hitWS = _WorldSpaceCameraPos + rayDir * t;
+    }
+    float depth = CallejonesDeviceDepth(hitWS);
+    float slope = max(abs(ddx(depth)), abs(ddy(depth)));
+    float bias = _PS1DepthOffset * (slope + 2e-7);
+#if UNITY_REVERSED_Z
+    depth -= bias;
+#else
+    depth += bias;
+#endif
+    return saturate(depth);
+}
+
 // Used in Standard (Simple Lighting) shader
 Varyings LitPassVertexSimple(Attributes input)
 {
@@ -349,6 +392,7 @@ void LitPassFragmentSimple(
 #ifdef _WRITE_RENDERING_LAYERS
     , out uint outRenderingLayers : SV_Target1
 #endif
+    , out float outDepth : SV_Depth // PROFUNDIDAD
 )
 {
     UNITY_SETUP_INSTANCE_ID(input);
@@ -392,6 +436,7 @@ void LitPassFragmentSimple(
     color.a = OutputAlpha(color.a, IsSurfaceTypeTransparent(_Surface));
 
     outColor = color;
+    outDepth = CallejonesTrueDepth(input.positionWS.xyz, input.positionCS); // PROFUNDIDAD
 
 #ifdef _WRITE_RENDERING_LAYERS
     outRenderingLayers = EncodeMeshRenderingLayer();
