@@ -14,6 +14,9 @@ using UnityEngine.Rendering;
 /// Puestos (BuildStall): mostrador, mesa de atras, cuatro postes, toldo a rayas, cartel, bombitas y
 /// la mercaderia segun el tipo: comida, frutas, juguetes, mascaras, peces, tiro al blanco,
 /// farolitos, bebidas y la adivina (uno solo, al lado del callejon).
+///
+/// Paso 44: la paleta tiene texturas (FeriaAtlas: madera, metal, tela...) y cada puesto suma objetos
+/// con textura propia (StallObjects, en AtmosphereBuilder.FairAtlas.cs).
 /// </summary>
 public static partial class AtmosphereBuilder
 {
@@ -130,6 +133,7 @@ public static partial class AtmosphereBuilder
         foreach (Material s in m.signsK.mats) if (s != null) f.afiches.Add(s);
         foreach (Material s in m.signsV5.mats) if (s != null && !SignCatalog.IsWarning(s.name)) f.nobori.Add(s);
         f.gatoBuscado = AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/Carteles/P_es_01_fotocopia.mat");
+        SetupFairAtlas(f); // Paso 44: la paleta con texturas y los objetos (AtmosphereBuilder.FairAtlas.cs)
         return f;
     }
 
@@ -442,13 +446,14 @@ public static partial class AtmosphereBuilder
         if (sign != null && type != 8)
         {
             Vector2 size = FitSign(sign, 1.7f, 0.36f);
-            d.Box(new Vector3(0f, 2.0f, 0.13f), new Vector3(size.x + 0.08f, size.y + 0.08f, 0.04f), FNegro);
+            d.Box(new Vector3(0f, 2.0f, 0.13f), new Vector3(size.x + 0.08f, size.y + 0.08f, 0.04f), FMaderaOscura); // Paso 44: marco de madera
             FairStallSigns.Add(SignFace(t, "Cartel", new Vector3(0f, 2.0f, 0.16f), size, 180f, sign));
         }
 
         var goods = new MeshDraft();
         var lit = new MeshDraft();      // bombitas y lo que brilla (farolitos amarillos)
         StallGoods(t, type, rng, goods, lit, m, f);
+        StallObjects(t, type, new System.Random(seed * 7 + 1)); // Paso 44: lo que tiene textura propia (FairAtlas.cs)
 
         // Bombitas debajo del borde del toldo.
         for (float x = -1.35f; x <= 1.36f; x += 0.3f)
@@ -503,7 +508,8 @@ public static partial class AtmosphereBuilder
                 {
                     float x = -0.9f + k * 0.9f;
                     int fruit = new[] { FRojo, FNaranja, FVerdeClaro }[k];
-                    d.Box(new Vector3(x, top + 0.08f, -0.35f), new Vector3(0.75f, 0.16f, 0.55f), FMadera);
+                    if (fairObjectsMat == null) // Paso 44: si no, el cajon con etiqueta lo pone StallObjects
+                        d.Box(new Vector3(x, top + 0.08f, -0.35f), new Vector3(0.75f, 0.16f, 0.55f), FMadera);
                     for (int a = 0; a < 5; a++)
                         for (int b = 0; b < 3; b++)
                             d.Box(new Vector3(x - 0.28f + a * 0.14f, top + 0.2f, -0.52f + b * 0.15f), new Vector3(0.1f, 0.1f, 0.1f), fruit);
@@ -594,8 +600,11 @@ public static partial class AtmosphereBuilder
                     d.Cylinder(new Vector3(x, top + 0.42f, -0.4f), 0.1f, 0.05f, 8, FMetal);
                 }
                 for (int k = 0; k < 3; k++) d.Cylinder(new Vector3(0.8f + k * 0.18f, top, -0.3f), 0.06f, 0.3f, 6, FBlanco);
-                d.Box(new Vector3(-0.5f, 0.25f, 0.45f), new Vector3(0.6f, 0.5f, 0.4f), FPlasticoAzul);
-                d.Box(new Vector3(-0.5f, 0.52f, 0.45f), new Vector3(0.62f, 0.06f, 0.42f), FBlanco);
+                if (fairObjectsMat == null) // Paso 44: si no, la conservadora con etiqueta la pone StallObjects
+                {
+                    d.Box(new Vector3(-0.5f, 0.25f, 0.45f), new Vector3(0.6f, 0.5f, 0.4f), FPlasticoAzul);
+                    d.Box(new Vector3(-0.5f, 0.52f, 0.45f), new Vector3(0.62f, 0.06f, 0.42f), FBlanco);
+                }
                 break;
 
             case 8: // la adivina: cortinas a medio cerrar, una mesita con la bola y campanillas
@@ -779,12 +788,15 @@ public static partial class AtmosphereBuilder
             FairBench(d, new Vector3(x, 0f, -4.6f), 0f);
             AddSolid(g, "Banco", new Vector3(x, 0.4f, -4.6f), new Vector3(1.8f, 0.8f, 0.6f));
         }
+        var labels = new MeshDraft(); // Paso 44: la etiqueta de los tachos ("燃えるゴミ")
         foreach (float x in new[] { -121.5f, -58.5f, -40.5f, -12.5f, 5.5f, 18.5f, 37.5f, 74.5f, 100.5f })
         {
             d.Cylinder(new Vector3(x, 0f, -4.3f), 0.25f, 0.85f, 8, FVerde);
             d.Cylinder(new Vector3(x, 0.85f, -4.3f), 0.27f, 0.05f, 8, FNegro);
+            if (fairObjectsMat != null) ObjBand(labels, new Vector3(x, 0.5f, -4.3f), 0.254f, 0.22f, 8, ObjStrip("Tachos", 0, 2), 2);
             AddSolid(g, "Tacho", new Vector3(x, 0.45f, -4.3f), new Vector3(0.5f, 0.9f, 0.5f));
         }
+        if (fairObjectsMat != null) FairDraft(g, "EtiquetasTachos", labels, fairObjectsMat, false);
 
         // Parada de colectivo (Paso 33: al principio, donde se baja el jugador).
         const float bx = BusStopX, bz = -5.3f;
@@ -1117,9 +1129,12 @@ public static partial class AtmosphereBuilder
     private static GameObject FairDraft(Transform parent, string name, MeshDraft d, Material mat, bool shadows)
     {
         if (d.v.Count == 0) return null;
+        // Paso 44: lo que se dibuja con la paleta sale con la paleta de texturas (FeriaAtlas).
+        if (mat != null && mat == fairPaletteMat && fairAtlasMat != null) mat = fairAtlasMat;
         var mesh = new Mesh { name = parent.name + "_" + name };
         mesh.indexFormat = d.v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
         Apply(mesh, d.v, d.n, d.t, d.uv);
+        mesh.SetUVs(3, MeterUVs(d.v, d.n)); // Paso 44: para la paleta de texturas (FairAtlas.cs)
         GameObject go = MeshChild(parent, name, mesh, mat, Vector3.zero);
         go.GetComponent<MeshRenderer>().shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
         return go;

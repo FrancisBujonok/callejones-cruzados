@@ -89,9 +89,20 @@ public static partial class AtmosphereBuilder
         }
 
         // Maquinas expendedoras al lado del almacen, y una de cigarrillos.
+        // Paso 44: las dos de bebidas con textura propia (frente, costados y la vitrina que brilla).
+        var objects = new MeshDraft();
+        var showcase = new MeshDraft();
         for (int i = 0; i < 3; i++)
         {
             float x = -45.6f + i * 1.05f;
+            if (i < 2 && fairObjectsMat != null)
+            {
+                ObjBox(objects, new Vector3(x, 0.95f, 11.5f), new Vector3(0.98f, 1.9f, 0.75f), Quaternion.Euler(0f, 180f, 0f),
+                    "MaquinaFrente", "MaquinaCostado", "MaquinaCostado", "MaquinaCostado", "MaquinaCostado", "MaquinaCostado");
+                ObjQuad(showcase, new Vector3(x - 0.4f, 0.86f, 11.118f), new Vector3(x + 0.4f, 0.86f, 11.118f),
+                    new Vector3(x + 0.4f, 1.63f, 11.118f), new Vector3(x - 0.4f, 1.63f, 11.118f), Vector3.back, ObjRect("Vitrina"));
+                continue;
+            }
             d.Box(new Vector3(x, 0.95f, 11.5f), new Vector3(0.98f, 1.9f, 0.75f), i == 2 ? FRojo : FBlanco);
             BoxChild(g, "PanelMaquina" + i, m.maquinaLuz, new Vector3(x, 1.25f, 11.115f), new Vector3(0.78f, 0.9f, 0.02f), Vector3.zero);
             d.Box(new Vector3(x, 0.35f, 11.11f), new Vector3(0.6f, 0.18f, 0.02f), FNegro);
@@ -99,6 +110,13 @@ public static partial class AtmosphereBuilder
         AddSolid(g, "Maquinas", new Vector3(-44.55f, 0.95f, 11.5f), new Vector3(3.2f, 1.9f, 0.75f));
         d.Cylinder(new Vector3(-42.6f, 0f, 11.4f), 0.22f, 0.8f, 8, FAzul);                              // tacho de latas
         d.Cylinder(new Vector3(-42.1f, 0f, 11.4f), 0.22f, 0.8f, 8, FVerde);
+        if (fairObjectsMat != null)
+        {
+            ObjBand(objects, new Vector3(-42.6f, 0.45f, 11.4f), 0.224f, 0.2f, 8, ObjStrip("Tachos", 1, 2), 2);
+            ObjBand(objects, new Vector3(-42.1f, 0.45f, 11.4f), 0.224f, 0.2f, 8, ObjStrip("Tachos", 0, 2), 2);
+            FairDraft(g, "MaquinasYTachos", objects, fairObjectsMat, true);
+            FairDraft(g, "Vitrinas", showcase, fairObjectsGlowMat, false);
+        }
 
         // Bicicletas estacionadas contra la pared.
         var rng = new System.Random(3301);
@@ -161,6 +179,12 @@ public static partial class AtmosphereBuilder
         // Mira hacia -Z (hacia la peatonal). Carro de madera de 2 m con dos ruedas, techo y faldon.
         d.Box(at + new Vector3(0f, 0.85f, 0f), new Vector3(2f, 0.1f, 0.9f), FMadera);                  // mostrador
         d.Box(at + new Vector3(0f, 0.5f, 0.1f), new Vector3(1.9f, 0.6f, 0.7f), FMaderaOscura);
+        if (fairObjectsMat != null) // Paso 44: el faldon de adelante, "やきとり"
+        {
+            var skirt = new MeshDraft();
+            ObjPanel(skirt, at + new Vector3(0f, 0.52f, -0.26f), 1.8f, 0.45f, Quaternion.Euler(0f, 180f, 0f), "FaldonYakitori", 0.01f);
+            FairDraft(g, "FaldonCarrito", skirt, fairObjectsMat, true);
+        }
         AxleCylinder(d, at + new Vector3(-1.05f, 0.35f, 0.1f), 0.35f, 0.08f, 8, FMaderaOscura, FMadera);
         AxleCylinder(d, at + new Vector3(1.05f, 0.35f, 0.1f), 0.35f, 0.08f, 8, FMaderaOscura, FMadera);
         foreach (float sx in new[] { -0.95f, 0.95f })
