@@ -286,9 +286,10 @@ public static partial class AtmosphereBuilder
         {
             string p = AssetDatabase.GUIDToAssetPath(guid);
             var ti = (TextureImporter)AssetImporter.GetAtPath(p);
-            if (ti.filterMode == FilterMode.Point && !ti.mipmapEnabled && ti.textureCompression == TextureImporterCompression.Uncompressed) continue;
+            // Paso 45: con mipmaps (de lejos, los lunares y los cuadros de la ropa titilaban al caminar).
+            if (ti.filterMode == FilterMode.Point && ti.mipmapEnabled && ti.textureCompression == TextureImporterCompression.Uncompressed) continue;
             ti.filterMode = FilterMode.Point;
-            ti.mipmapEnabled = false;
+            ti.mipmapEnabled = true;
             ti.textureCompression = TextureImporterCompression.Uncompressed;
             ti.wrapMode = TextureWrapMode.Clamp;
             ti.SaveAndReimport();
