@@ -528,7 +528,22 @@ public static partial class AtmosphereBuilder
         items.textWrappingMode = TextWrappingModes.Normal;
         TMP_Text hint = UiText(c, "Ayuda", "", 150f, 274f, 340f, 14f, 10f, soft, TextAlignmentOptions.Top);
 
-        panel.gameObject.AddComponent<PocketView>().Setup(panel, coins, items, hint, cardRoot.gameObject, noCard, stamps, paw.gameObject);
+        PocketView view = panel.gameObject.AddComponent<PocketView>();
+        view.Setup(panel, coins, items, hint, cardRoot.gameObject, noCard, stamps, paw.gameObject);
+
+        // Paso 46: la notita de la palabra, a la derecha del bolsillo (aparece cuando la vio o la escucho).
+        EnsureWordUiTexture();
+        Sprite glyph = UiSprite("UI_Palabra", false);
+        RectTransform note = UiRect(c, "Palabra", 498f, 64f, 132f, 196f);
+        note.localRotation = Quaternion.Euler(0f, 0f, -2.5f);
+        UiBox(note, "Sombra", new Color(0f, 0f, 0f, 0.45f), 3f, 3f, 132f, 196f);
+        UiBox(note, "Papel", cardColor, 0f, 0f, 132f, 196f);
+        UiText(note, "Titulo", "UNA PALABRA", 0f, 7f, 132f, 12f, 9f, soft, TextAlignmentOptions.Top, 3f);
+        if (glyph != null) UiImage(note, "Dibujo", glyph, ink, 42f, 24f, 48f, 48f);
+        TMP_Text wordText = UiText(note, "Texto", "", 8f, 80f, 116f, 110f, 10f, ink, TextAlignmentOptions.Top);
+        wordText.textWrappingMode = TextWrappingModes.Normal;
+        note.gameObject.SetActive(false);
+        view.SetupWord(note.gameObject, wordText);
     }
 
     private static CardRefs BuildChapterCard(Transform panel)

@@ -19,10 +19,12 @@ using UnityEngine.InputSystem;
 ///    - "Lo que te sigue no camina. Espera": la Figura no da pasos y casi siempre espera adelante.
 /// 2. La mascara puesta (MaskView): la Figura aparece mucho menos (no te reconoce) y los carteles
 ///    de "no mires atras" muestran otra cosa: una patita de gato.
-/// 3. La patita de la tarjeta: tambien el gato de la salida. Haber hablado con la duena: al final,
-///    el personaje piensa en avisarle.
-/// 4. Lo que se llevo (el peluche, las mascaras, el pez, la bolita, el papelito, el afiche) aparece
-///    cada tanto tirado en un callejon de adelante, como si alguien hubiera pasado antes.
+/// 3. La patita de la tarjeta: tambien el gato de la salida. Paso 46: al final, si conocio la
+///    palabra de la feria (FairWord), el personaje piensa en ella.
+/// 4. Lo que se llevo (el peluche, las mascaras, el pez, la bolita, el papelito) aparece cada tanto
+///    tirado en un callejon de adelante, como si alguien hubiera pasado antes. Paso 46: si vio la
+///    palabra escrita, tambien el afiche del gato con la palabra; si la conocio, la palabra pintada
+///    en una pared ("Palabra").
 ///
 /// Pruebas (solo en el editor): F11 da todo lo de la feria y pasa a la frase siguiente; F1 muestra
 /// en que esta. Va en el objeto "EcosDeLaFeria". Lo arma Callejones > Ecos de la feria (capitulo 2).
@@ -36,7 +38,7 @@ public class FairEchoes : MonoBehaviour
     [SerializeField] private FearMeter fear;
 
     [Header("Objetos (escondidos hasta que hacen falta)")]
-    [Tooltip("Ids: Peluche, Mascara, MascaraGato, Pez, Bolita, Papelito, AficheGato.")]
+    [Tooltip("Ids: Peluche, Mascara, MascaraGato, Pez, Bolita, Papelito, AficheGato, Palabra.")]
     [SerializeField] private string[] itemIds;
     [SerializeField] private GameObject[] itemModels;
     [Tooltip("El gato de la salida y el de la cornisa (con su repisa).")]
@@ -67,7 +69,16 @@ public class FairEchoes : MonoBehaviour
         { "Pez", "Una bolsita con un pez naranja. Todavía nada." },
         { "Bolita", "Una bolita de vidrio. Como la de la ramune." },
         { "Papelito", "Un papelito escrito. Es la letra de la adivina." },
-        { "AficheGato", "El afiche del gato, pegado acá también." },
+        { "AficheGato", "El afiche del gato, pegado acá también. Con la palabra escrita encima." },
+    };
+
+    /// <summary>Paso 46: lo que piensa al ver la palabra pintada, segun lo que creia en la feria (FairWord.Idea).</summary>
+    private static readonly string[] WordWallLines =
+    {
+        "Algo pintado en la pared. Como lo que decían en la feria: «{palabra}».",
+        "«{Palabra}», pintada en la pared. ¿Acá también buscan al gato?",
+        "«{Palabra}», pintada justo donde dobla el callejón.",
+        "«{Palabra}» otra vez. Ya no sé si me llama o me avisa.",
     };
 
     private Transform player;
@@ -312,7 +323,7 @@ public class FairEchoes : MonoBehaviour
     private void SayEnding()
     {
         saidEnding = true;
-        if (FairPocket.HasFlag("DuenoGato")) ThoughtText.Show("Mañana le aviso a la señora del arco: el gato está bien.", 6f);
+        if (FairWord.Known) ThoughtText.Show(FairWord.Format("«{Palabra}». Todavía no sé qué quiere decir."), 6f); // Paso 46
         else if (FairPocket.PawStamp) ThoughtText.Show("La patita de la tarjeta sigue ahí. No se borra.", 6f);
     }
 
@@ -324,7 +335,8 @@ public class FairEchoes : MonoBehaviour
         foreach (string id in itemIds)
         {
             bool has = id == "Peluche" || id == "Mascara" || id == "Pez" ? FairPrizes.Has(id)
-                : id == "AficheGato" ? FairPocket.HasFlag("DuenoGato")
+                : id == "AficheGato" ? FairWord.Seen   // Paso 46: el afiche, si vio la palabra escrita
+                : id == "Palabra" ? FairWord.Known     // Paso 46: la palabra pintada, si la conocio
                 : FairPocket.HasItem(id);
             if (has) list.Add(id);
         }
@@ -352,9 +364,9 @@ public class FairEchoes : MonoBehaviour
             if (!Physics.Raycast(from, side, out wall, 4f, ~0, QueryTriggerInteraction.Ignore)) return;
         }
         Vector3 normal = new Vector3(wall.normal.x, 0f, wall.normal.z).normalized;
-        if (id == "AficheGato")
+        if (id == "AficheGato" || id == "Palabra")
         {
-            model.transform.position = new Vector3(wall.point.x, floor.y + 1.45f, wall.point.z) + normal * 0.02f;
+            model.transform.position = new Vector3(wall.point.x, floor.y + (id == "Palabra" ? 1.7f : 1.45f), wall.point.z) + normal * 0.02f;
             model.transform.rotation = Quaternion.LookRotation(-normal); // el Quad se ve desde -Z
         }
         else
@@ -388,7 +400,8 @@ public class FairEchoes : MonoBehaviour
             if (id == null || seenEchoes.Contains(id)) continue;
             if (Vector3.Distance(player.position, m.transform.position) > 5f || !Visible(m.transform.position + Vector3.up * 0.1f, 0.2f)) continue;
             seenEchoes.Add(id);
-            if (EchoLines.TryGetValue(id, out string line)) ThoughtText.Show(line, 4.5f);
+            if (id == "Palabra") ThoughtText.Show(FairWord.Format(WordWallLines[Mathf.Clamp(FairWord.Idea + 1, 0, WordWallLines.Length - 1)]), 4.5f);
+            else if (EchoLines.TryGetValue(id, out string line)) ThoughtText.Show(line, 4.5f);
             return;
         }
     }
@@ -443,7 +456,7 @@ public class FairEchoes : MonoBehaviour
         FairPocket.DebugFillCard();
         FairPocket.AddItem("MascaraGato");
         FairPocket.AddItem("Bolita");
-        FairPocket.SetFlag("DuenoGato");
+        FairWord.MarkSeen(); FairWord.MarkHeard(); FairWord.SetIdea((FairWord.Idea + 1) % FairWord.Ideas.Length); // Paso 46
         FairPrizes.Add("Peluche"); FairPrizes.Add("Mascara"); FairPrizes.Add("Pez");
         string[] list =
         {

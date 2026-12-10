@@ -24,9 +24,12 @@ public static class FairPocket
     /// <summary>Paso 38: lo que le dijo la adivina (vacio si no fue). El papelito es el item "Papelito".</summary>
     public static string Fortune { get; private set; } = "";
 
-    /// <summary>Paso 38: cosas que pasaron (por ejemplo "DuenoGato": hablo con la duena del gato).</summary>
+    /// <summary>Paso 38: cosas que pasaron (por ejemplo "PalabraVista": vio la palabra escrita).</summary>
     public static bool HasFlag(string id) => flags.Contains(id);
     public static void SetFlag(string id) { if (!string.IsNullOrEmpty(id) && flags.Add(id)) Changed?.Invoke(); }
+
+    /// <summary>Paso 46: avisa que algo cambio (lo usa FairWord para que el bolsillo se redibuje).</summary>
+    public static void Touch() => Changed?.Invoke();
 
     public static void SetFortune(string text)
     {
@@ -56,6 +59,7 @@ public static class FairPocket
         HasCard = false;
         PawStamp = false;
         FairPrizes.Clear();
+        FairWord.Reset(); // Paso 46
         Changed?.Invoke();
     }
 

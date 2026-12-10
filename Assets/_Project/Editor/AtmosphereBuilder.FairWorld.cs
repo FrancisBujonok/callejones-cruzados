@@ -824,11 +824,13 @@ public static partial class AtmosphereBuilder
         FairBench(d, new Vector3(bx, 0f, bz + 0.25f), 180f);
         d.Box(new Vector3(bx + 1.7f, 1.5f, bz - 0.4f), new Vector3(0.06f, 3f, 0.06f), FMetal);
         d.Box(new Vector3(bx + 1.7f, 2.9f, bz - 0.4f), new Vector3(0.45f, 0.45f, 0.04f), FAzul);
+        // Paso 46: los dos afiches miraban para el lado de la pared (no se veian de ningun lado).
+        // Ahora van del lado de adentro del refugio, mirando a la calle, donde se baja el jugador.
         if (f.afiches.Count > 0)
-            SignFace(g, "AficheParada", new Vector3(bx - 0.6f, 1.45f, bz + 0.6f), new Vector2(0.6f, 0.8f), 180f, f.afiches[f.afiches.Count / 2]);
+            SignFace(g, "AficheParada", new Vector3(bx - 0.6f, 1.45f, bz + 0.58f), new Vector2(0.6f, 0.8f), 0f, f.afiches[f.afiches.Count / 2]);
         // Lo primero que se ve al bajar del colectivo: el afiche del gato perdido, en la parada.
         if (f.gatoBuscado != null)
-            SignFace(g, "GatoBuscadoParada", new Vector3(bx + 0.55f, 1.5f, bz + 0.6f), new Vector2(0.36f, 0.5f), 180f, f.gatoBuscado);
+            SignFace(g, "GatoBuscadoParada", new Vector3(bx + 0.55f, 1.5f, bz + 0.58f), new Vector2(0.36f, 0.5f), 0f, f.gatoBuscado);
         AddSolid(g, "Parada", new Vector3(bx, 1.2f, bz + 0.45f), new Vector3(2.8f, 2.4f, 0.5f));
 
         FairDraft(g, "Cosas", d, f.paleta, true);

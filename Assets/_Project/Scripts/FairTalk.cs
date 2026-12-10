@@ -12,8 +12,11 @@ using UnityEngine.InputSystem;
 ///   Si se aleja, la charla se corta.
 /// - La segunda vez (y las demas) dice solo la linea de "otra vez".
 /// - Si lo raro de la feria esta alto (FairUnease, 0.6 o mas), no contesta: dice uneasyLine.
-/// - flagId: lo que queda marcado en FairPocket al terminar la primera charla (por ejemplo
-///   "DuenoGato"), para que otro script lo use.
+/// - flagId: lo que queda marcado en FairPocket al terminar la primera charla, para que otro
+///   script lo use (vacio = nada).
+/// - Paso 46: una linea puede decir la palabra de la feria con {palabra} (FairWord). Al mostrarla,
+///   la persona la dice en voz alta (WordTrail.SayFrom) con su voz ('voice': -1 segun el nombre,
+///   0 hombre, 1 mujer, 2 senora, 3 nene).
 ///
 /// Va en la persona (el objeto con FairPerson). Lo arma Callejones > Feria de dia (capitulo 1).
 /// </summary>
@@ -26,6 +29,8 @@ public class FairTalk : MonoBehaviour
     [SerializeField] private string flagId = "";
     [SerializeField] private float distance = 2.3f;
     [SerializeField] private float secondsPerLine = 3.4f;
+    [Tooltip("Paso 46: con que voz dice la palabra. -1 segun el nombre, 0 hombre, 1 mujer, 2 senora, 3 nene.")]
+    [SerializeField] private int voice = -1;
 
     private Transform player;
     private Camera cam;
@@ -35,9 +40,9 @@ public class FairTalk : MonoBehaviour
     private string[] current;
 
     /// <summary>Lo usa la herramienta de editor.</summary>
-    public void Setup(string[] talk, string again, string uneasy, string flag)
+    public void Setup(string[] talk, string again, string uneasy, string flag, int wordVoice = -1)
     {
-        lines = talk; againLine = again; uneasyLine = uneasy; flagId = flag;
+        lines = talk; againLine = again; uneasyLine = uneasy; flagId = flag; voice = wordVoice;
     }
 
     private void Start()
@@ -92,7 +97,10 @@ public class FairTalk : MonoBehaviour
     {
         index++;
         if (current == null || index >= current.Length) { index = -1; return; }
-        ThoughtText.Show(current[index], secondsPerLine);
+        string line = current[index];
+        // Paso 46: si la linea tiene la palabra, la persona la dice en voz alta.
+        if (FairWord.HasWord(line)) WordTrail.SayFrom(transform, voice);
+        ThoughtText.Show(FairWord.Format(line), secondsPerLine);
         nextAt = Time.time + secondsPerLine;
     }
 

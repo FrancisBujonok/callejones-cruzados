@@ -53,6 +53,20 @@ public class FairPerson : MonoBehaviour
     private float breathPhase, nextGlance, glanceYaw, glancePitch;
     private float gestureStart = -99f, gestureLength, nextGesture;
     private bool gestureRight;
+    private Vector3 lookPoint;       // Paso 46: mirar un punto un rato (WordTrail)
+    private float lookUntil = -1f;
+
+    /// <summary>
+    /// Paso 46: mira un punto durante unos segundos (por ejemplo, el callejon mientras dice la
+    /// palabra, o al jugador cuando se la dice a el). Le gana a todo lo demas que mira.
+    /// </summary>
+    public void LookAtPoint(Vector3 point, float seconds)
+    {
+        lookPoint = point;
+        lookUntil = Time.time + seconds;
+    }
+
+    public Role PersonRole => role;
 
     /// <summary>Lo usa la herramienta de editor.</summary>
     public void Setup(Role personRole, Transform headPivot, Transform left, Transform right)
@@ -206,6 +220,17 @@ public class FairPerson : MonoBehaviour
     private void LookTarget(float t, bool watching, Vector3 headPos, out float yaw, out float pitch, out float rate)
     {
         yaw = glanceYaw; pitch = glancePitch; rate = 3f;
+
+        if (t < lookUntil)
+        {
+            // Paso 46: un punto pedido (la cabeza llega hasta 70 grados; el resto no lo alcanza).
+            Vector3 to = lookPoint - headPos;
+            Vector3 local = transform.InverseTransformDirection(to.normalized);
+            yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -70f, 70f);
+            pitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(local.y, -1f, 1f)) * Mathf.Rad2Deg, -20f, 25f);
+            rate = 4f;
+            return;
+        }
 
         if (watching)
         {

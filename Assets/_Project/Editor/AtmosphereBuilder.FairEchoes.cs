@@ -7,7 +7,8 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Paso 40: arma "EcosDeLaFeria" en la escena de los callejones (capitulo 2): el componente
 /// FairEchoes y lo que necesita, escondido hasta que hace falta:
-/// - los objetos de la feria con textura (peluche, mascaras, pez, bolita, papelito) y el afiche;
+/// - los objetos de la feria con textura (peluche, mascaras, pez, bolita, papelito), el afiche
+///   (Paso 46: con la palabra escrita encima) y la palabra de la feria pintada en una pared;
 /// - el gato de la salida y el gato de la cornisa (con su repisa), con sus maullidos (Paso 41: con
 ///   esqueleto y los ojos que brillan, ver AtmosphereBuilder.Cat);
 /// - los carteles con patitas (vertical y horizontal) que muestran los de "no mires atras" cuando
@@ -44,7 +45,9 @@ public static partial class AtmosphereBuilder
         Material paleta = AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/FeriaPaleta.mat");
 
         // 1. Los objetos (la raiz de cada uno queda en el piso; FairEchoes la mueve y la gira).
-        var ids = new[] { "Peluche", "Mascara", "MascaraGato", "Pez", "Bolita", "Papelito", "AficheGato" };
+        // Paso 46: "Palabra" es la palabra de la feria pintada en una pared (como el afiche, va en la pared).
+        var ids = new[] { "Peluche", "Mascara", "MascaraGato", "Pez", "Bolita", "Papelito", "AficheGato", "Palabra" };
+        Material paint = WordPaintMaterial();
         var models = new GameObject[ids.Length];
         for (int i = 0; i < ids.Length; i++)
         {
@@ -62,15 +65,24 @@ public static partial class AtmosphereBuilder
             if (ids[i] == "AficheGato")
             {
                 Material poster = AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/Carteles/P_es_01_fotocopia.mat");
-                if (poster != null) SignFace(t, "Afiche", Vector3.zero, new Vector2(0.42f, 0.56f), 0f, poster);
+                if (poster != null)
+                {
+                    MeshRenderer face = SignFace(t, "Afiche", Vector3.zero, new Vector2(0.42f, 0.56f), 0f, poster);
+                    // Paso 46: con la palabra escrita encima, como en la feria.
+                    Material marker = WordMarkerMaterial();
+                    MeshRenderer mark = SignFace(face.transform, "Palabra", new Vector3(0.22f, 0.12f, -0.01f), Vector2.one, 0f, marker);
+                    mark.transform.localScale = new Vector3(0.23f / 0.42f, 0.23f / 0.56f, 1f);
+                }
             }
-            else
+            else if (ids[i] == "Palabra")
+                SignFace(t, "Pintura", Vector3.zero, new Vector2(0.9f, 0.9f), 0f, paint);
+            if (ids[i] != "AficheGato" && ids[i] != "Palabra")
             {
                 GameObject mesh = FairDraft(t, "Malla", d, items, true);
                 // Las mascaras quedan acostadas, boca arriba.
                 if (ids[i].StartsWith("Mascara")) { mesh.transform.localRotation = Quaternion.Euler(-82f, 0f, 0f); mesh.transform.localPosition = new Vector3(0f, 0.03f, 0f); }
             }
-            if (ids[i] != "AficheGato") t.localScale = Vector3.one * (ids[i] == "Bolita" ? 1.6f : 1.35f); // que se vean en la penumbra
+            if (ids[i] != "AficheGato" && ids[i] != "Palabra") t.localScale = Vector3.one * (ids[i] == "Bolita" ? 1.6f : 1.35f); // que se vean en la penumbra
             models[i] = t.gameObject;
         }
 

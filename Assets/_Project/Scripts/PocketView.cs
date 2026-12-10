@@ -15,6 +15,9 @@ using UnityEngine.InputSystem;
 /// estaba vacio: una patita de gato. Nadie la puso. El personaje lo piensa y FairPocket.PawStamp
 /// queda en true (FairUnease sube un poco lo raro).
 ///
+/// Paso 46: al lado, una notita con la palabra de la feria (FairWord): el dibujo, como suena y lo
+/// que el personaje cree que quiere decir ahora.
+///
 /// Va en el panel "Bolsillo" de la interfaz. Lo arma Callejones > Menus.
 /// </summary>
 public class PocketView : MonoBehaviour
@@ -30,6 +33,10 @@ public class PocketView : MonoBehaviour
     [Tooltip("Los sellos, en el orden de FairPocket.StampIds.")]
     [SerializeField] private GameObject[] stamps;
     [SerializeField] private GameObject paw;
+    [Header("Paso 46: la palabra")]
+    [Tooltip("La notita de al lado, con el dibujo de la palabra.")]
+    [SerializeField] private GameObject wordNote;
+    [SerializeField] private TMP_Text wordText;
 
     private bool open;
     private float flashUntil, pawAt = -1f;
@@ -46,6 +53,12 @@ public class PocketView : MonoBehaviour
     {
         group = g; coins = coinText; items = itemText; hint = hintText; card = cardRoot; noCard = noCardText;
         stamps = stampMarks; paw = pawMark;
+    }
+
+    /// <summary>Paso 46: la notita de la palabra. Lo usa la herramienta de editor.</summary>
+    public void SetupWord(GameObject note, TMP_Text text)
+    {
+        wordNote = note; wordText = text;
     }
 
     private void Awake()
@@ -128,6 +141,12 @@ public class PocketView : MonoBehaviour
         if (FairPocket.HasItem("Papelito")) carried += " Y el papelito de la adivina: " + FairPocket.Fortune;
         if (items != null) items.text = carried;
         if (hint != null) hint.text = MaskView.Available() > 0 ? "M: ponerme o sacarme la máscara" : "";
+
+        // Paso 46: la palabra, cuando ya la vio o la escucho. Solo la ultima idea: lo que cree ahora.
+        if (wordNote != null) wordNote.SetActive(FairWord.Known);
+        if (wordText != null && FairWord.Known)
+            wordText.text = (FairWord.Heard ? FairWord.Format("Suena como «{palabra}».") : "No sé cómo suena.") + "\n\n" +
+                (FairWord.Idea >= 0 ? FairWord.CurrentIdea : "No sé qué quiere decir.");
     }
 
     private static string Join(List<string> list)
