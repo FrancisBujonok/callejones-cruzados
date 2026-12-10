@@ -333,7 +333,15 @@ public static partial class AtmosphereBuilder
                     CreateShutter(bay, "Persiana", Vector3.zero, false, shutter, m);
                     break;
                 case 2: // vidriera prendida, con un afiche
-                    BoxChild(bay, "Vidriera", m.ventanaLuz, new Vector3(0.02f, 1.35f, 0f), new Vector3(0.04f, 1.6f, 2.3f), Vector3.zero);
+                    // Paso 45: con el local adentro (habitacion falsa, FairDetail.cs); si no, el panel que brilla.
+                    if (fairRoomMats.Count > 0)
+                    {
+                        var wr = DetailRng(1);
+                        RoomKind kind = new[] { RoomKind.Tienda, RoomKind.Tienda, RoomKind.Almacen, RoomKind.Restaurante, RoomKind.Farmacia }[wr.Next(5)];
+                        WindowRoom(bay, "Vidriera", new Vector3(0.041f, 0.55f, -1.15f), new Vector3(0.041f, 0.55f, 1.15f), new Vector3(0.041f, 2.15f, 1.15f),
+                            new Vector3(0.041f, 2.15f, -1.15f), Vector3.right, 0.55f, 0.45f, kind, wr.Next(1000));
+                    }
+                    else BoxChild(bay, "Vidriera", m.ventanaLuz, new Vector3(0.02f, 1.35f, 0f), new Vector3(0.04f, 1.6f, 2.3f), Vector3.zero);
                     d.Box(new Vector3(0.05f, 1.35f, zc - 1.2f), new Vector3(0.08f, 1.7f, 0.08f), FMetal);
                     d.Box(new Vector3(0.05f, 1.35f, zc + 1.2f), new Vector3(0.08f, 1.7f, 0.08f), FMetal);
                     d.Box(new Vector3(0.05f, 2.2f, zc), new Vector3(0.08f, 0.08f, 2.48f), FMetal);
@@ -454,6 +462,7 @@ public static partial class AtmosphereBuilder
         var lit = new MeshDraft();      // bombitas y lo que brilla (farolitos amarillos)
         StallGoods(t, type, rng, goods, lit, m, f);
         StallObjects(t, type, new System.Random(seed * 7 + 1)); // Paso 44: lo que tiene textura propia (FairAtlas.cs)
+        StallFiesta(t, type); // Paso 45: enrejado, tablero, precios y carteles de mascaras y peluches (FairDetail.cs)
 
         // Bombitas debajo del borde del toldo.
         for (float x = -1.35f; x <= 1.36f; x += 0.3f)
@@ -585,10 +594,10 @@ public static partial class AtmosphereBuilder
                         ((k + r) % 3 == 0 ? reds : (k + r) % 3 == 1 ? whites : yellows).Add(mtx);
                         d.Box(new Vector3(p.x, 2.0f, p.z), new Vector3(0.01f, 0.1f, 0.01f), FNegro);
                     }
-                Mesh chochin = GetOrCreateMesh("Chochin");
-                CombinedChild(t, "FarolitosRojos", chochin, reds, m.farolTela);
-                CombinedChild(t, "FarolitosBlancos", chochin, whites, f.farolitoBlanco);
-                CombinedChild(t, "FarolitosAmarillos", chochin, yellows, f.farolitoAmarillo);
+                // Paso 45: con kanji (祭, 祝, 夏) si estan las texturas (FairDetail.cs).
+                FairLanterns(t, "FarolitosRojos", reds, LanternDesign.Rojo, m.farolTela);
+                FairLanterns(t, "FarolitosBlancos", whites, LanternDesign.Blanco, f.farolitoBlanco);
+                FairLanterns(t, "FarolitosAmarillos", yellows, LanternDesign.Amarillo, f.farolitoAmarillo);
                 break;
             }
 
@@ -697,10 +706,9 @@ public static partial class AtmosphereBuilder
         FairDraft(g, "Postes", poles, f.paleta, true);
         FairDraft(g, "Banderines", flags, f.paleta, false);
         CablesChild(g, "Feria_Guirnaldas", spans, m);
-        Mesh chochin = GetOrCreateMesh("Chochin");
-        CombinedChild(g, "FarolitosRojos", chochin, reds, m.farolTela);
-        CombinedChild(g, "FarolitosBlancos", chochin, whites, f.farolitoBlanco);
-        CombinedChild(g, "FarolitosAmarillos", chochin, yellows, f.farolitoAmarillo);
+        FairLanterns(g, "FarolitosRojos", reds, LanternDesign.Rojo, m.farolTela);          // Paso 45: con kanji
+        FairLanterns(g, "FarolitosBlancos", whites, LanternDesign.Blanco, f.farolitoBlanco);
+        FairLanterns(g, "FarolitosAmarillos", yellows, LanternDesign.Amarillo, f.farolitoAmarillo);
 
         // Nobori: en los otros huecos entre puestos, banderas altas mirando a lo largo del pasillo.
         int flag = 0;
@@ -773,16 +781,25 @@ public static partial class AtmosphereBuilder
         }
 
         // Arboles en canteros, con bancos entre medio.
+        // Paso 45: tronco con ramas y matas de hojas (AtmosphereBuilder.FairDetail.cs).
         float[] trees = { -140.5f, -127.5f, -114.5f, -101.5f, -62.5f, -49.5f, -36.5f, -23.5f, -10.5f, 2.5f, 15.5f, 28.5f, 41.5f, 54.5f, 67.5f, 80.5f, 93.5f, 106.5f, 119.5f, 132.5f };
+        var treeDraft = new MeshDraft();
+        var treeRng = new System.Random(4501);
         foreach (float x in trees)
         {
             d.Box(new Vector3(x, 0.25f, -4.9f), new Vector3(1.2f, 0.5f, 1.2f), FConcreto);
             d.Box(new Vector3(x, 0.47f, -4.9f), new Vector3(1.0f, 0.06f, 1.0f), FMaderaOscura);
-            d.Cylinder(new Vector3(x, 0.5f, -4.9f), 0.12f, 2.4f, 6, FMaderaOscura);
-            FairBall(d, new Vector3(x, 3.4f, -4.9f), 1.25f, FVerde);
-            FairBall(d, new Vector3(x + 0.4f, 4.1f, -4.6f), 0.85f, FVerdeClaro);
+            if (fairPlantsMat != null)
+                FairTree(treeDraft, new Vector3(x, 0.5f, -4.9f), 0.92f + (float)treeRng.NextDouble() * 0.16f, treeRng, StreetTreeLeaves);
+            else
+            {
+                d.Cylinder(new Vector3(x, 0.5f, -4.9f), 0.12f, 2.4f, 6, FMaderaOscura);
+                FairBall(d, new Vector3(x, 3.4f, -4.9f), 1.25f, FVerde);
+                FairBall(d, new Vector3(x + 0.4f, 4.1f, -4.6f), 0.85f, FVerdeClaro);
+            }
             AddSolid(g, "Cantero", new Vector3(x, 0.6f, -4.9f), new Vector3(1.2f, 1.2f, 1.2f));
         }
+        if (fairPlantsMat != null) FairDraft(g, "Arboles", treeDraft, fairPlantsMat, true);
         foreach (float x in new[] { -134f, -108f, -43f, -17f, -4f, 9f, 22f, 61f, 87f, 113f })
         {
             FairBench(d, new Vector3(x, 0f, -4.6f), 0f);
@@ -896,8 +913,18 @@ public static partial class AtmosphereBuilder
         }
 
         // Una maquina expendedora contra la pared, al oeste.
-        d.Box(new Vector3(-6f, 0.95f, 11.55f), new Vector3(1.0f, 1.9f, 0.7f), FBlanco);
-        BoxChild(g, "PanelMaquina", m.maquinaLuz, new Vector3(-6f, 1.2f, 11.19f), new Vector3(0.8f, 0.9f, 0.02f), Vector3.zero);
+        if (VendingReady)
+        {
+            // Paso 45: con la vitrina hundida, latas y vidrio (FairDetail.cs).
+            var vb = new MeshDraft(); var vs = new MeshDraft(); var vg = new MeshDraft();
+            FairVendingMachine(vb, vs, vg, new Vector3(-6f, 0f, 11.55f), 0f, new System.Random(4511));
+            FairVendingFlush(g, "Maquina", vb, vs, vg);
+        }
+        else
+        {
+            d.Box(new Vector3(-6f, 0.95f, 11.55f), new Vector3(1.0f, 1.9f, 0.7f), FBlanco);
+            BoxChild(g, "PanelMaquina", m.maquinaLuz, new Vector3(-6f, 1.2f, 11.19f), new Vector3(0.8f, 0.9f, 0.02f), Vector3.zero);
+        }
         AddSolid(g, "Maquina", new Vector3(-6f, 0.95f, 11.55f), new Vector3(1f, 1.9f, 0.7f));
 
         // Bolsas de basura junto a un poste.
@@ -924,19 +951,27 @@ public static partial class AtmosphereBuilder
         BoxChild(g, "VigaBaja", m.torii, new Vector3(x, 4.0f, zc), new Vector3(0.24f, 0.24f, span), Vector3.zero);
         BoxChild(g, "VigaAlta", m.torii, new Vector3(x, 4.65f, zc), new Vector3(0.3f, 0.26f, span + 1.2f), Vector3.zero);
         BoxChild(g, "Techo", m.teja, new Vector3(x, 4.9f, zc), new Vector3(0.9f, 0.18f, span + 1.6f), Vector3.zero);
-        d.Box(new Vector3(x, 4.33f, zc), new Vector3(0.18f, 0.5f, 1.85f), FNegro);
-        SignFace(g, "PlacaOeste", new Vector3(x - 0.1f, 4.33f, zc), new Vector2(1.7f, 0.53f), -90f + 180f, f.arco);
-        SignFace(g, "PlacaEste", new Vector3(x + 0.1f, 4.33f, zc), new Vector2(1.7f, 0.53f), -90f, f.arco);
+        if (fairFiestaMat != null)
+        {
+            // Paso 45: la placa de madera con "夏祭り" y una fila de farolitos (FairDetail.cs).
+            d.Box(new Vector3(x, 4.33f, zc), new Vector3(0.18f, 0.56f, 2.16f), FMaderaOscura);
+            GateFiesta(g, x, zc, span, m, f);
+        }
+        else
+        {
+            d.Box(new Vector3(x, 4.33f, zc), new Vector3(0.18f, 0.5f, 1.85f), FNegro);
+            SignFace(g, "PlacaOeste", new Vector3(x - 0.1f, 4.33f, zc), new Vector2(1.7f, 0.53f), -90f + 180f, f.arco);
+            SignFace(g, "PlacaEste", new Vector3(x + 0.1f, 4.33f, zc), new Vector2(1.7f, 0.53f), -90f, f.arco);
+        }
         FairDraft(g, "Bases", d, f.paleta, true);
 
         // Dos faroles grandes colgando del arco y el afiche del gato en un pilar.
-        Mesh chochin = GetOrCreateMesh("Chochin");
         var big = new List<Matrix4x4>
         {
             Matrix4x4.TRS(new Vector3(x, 3.1f, zc - 1.6f), Quaternion.identity, Vector3.one * 1.8f),
             Matrix4x4.TRS(new Vector3(x, 3.1f, zc + 1.6f), Quaternion.identity, Vector3.one * 1.8f),
         };
-        CombinedChild(g, "FarolesGrandes", chochin, big, m.farolTela);
+        FairLanterns(g, "FarolesGrandes", big, LanternDesign.Rojo, m.farolTela);
         if (f.gatoBuscado != null)
             SignFace(g, "GatoBuscado", new Vector3(x + 0.17f, 1.5f, z1), new Vector2(0.3f, 0.42f), -90f, f.gatoBuscado);
     }
@@ -954,13 +989,25 @@ public static partial class AtmosphereBuilder
         foreach (float z in new[] { z0 + 0.1f, z1 - 0.1f })
             d.Box(new Vector3(x1 - 0.1f, 2.0f, z), new Vector3(0.1f, 3.0f, 0.1f), FMetal);
         d.Box(new Vector3(x1 - 0.1f, 3.5f, zc), new Vector3(0.1f, 0.1f, z1 - z0), FMetal);
-        SignFace(g, "Telon", new Vector3(x1 - 0.18f, 2.05f, zc), new Vector2(3.9f, 2.6f), 90f, f.escenario);
-        // Taiko en su soporte y uno chico.
-        d.Box(new Vector3(30.8f, 0.8f, zc), new Vector3(0.5f, 0.6f, 0.9f), FMaderaOscura);
-        d.Cylinder(new Vector3(30.8f, 1.1f, zc), 0.45f, 0.6f, 10, FMadera);
-        d.Cylinder(new Vector3(30.8f, 1.7f, zc), 0.42f, 0.02f, 10, FCrema);
-        d.Cylinder(new Vector3(32.2f, 0.5f, zc + 1.2f), 0.25f, 0.4f, 8, FRojo);
-        d.Cylinder(new Vector3(32.2f, 0.9f, zc + 1.2f), 0.23f, 0.02f, 8, FCrema);
+        if (fairFiestaMat != null)
+        {
+            // Paso 45: telon, tela roja y blanca, cartel, taiko con su piel y farolitos (FairDetail.cs).
+            d.Box(new Vector3(x1 - 0.12f, 2.0f, zc), new Vector3(0.04f, 2.2f, 4.1f), FMaderaOscura); // marco del telon
+            d.Box(new Vector3(30.8f, 0.68f, zc), new Vector3(0.55f, 0.36f, 0.95f), FMaderaOscura);   // soporte del taiko
+            d.Box(new Vector3(30.8f, 0.95f, zc - 0.36f), new Vector3(0.08f, 0.3f, 0.08f), FMaderaOscura);
+            d.Box(new Vector3(30.8f, 0.95f, zc + 0.36f), new Vector3(0.08f, 0.3f, 0.08f), FMaderaOscura);
+            StageFiesta(g, x0, x1, z0, z1, m, f);
+        }
+        else
+        {
+            SignFace(g, "Telon", new Vector3(x1 - 0.18f, 2.05f, zc), new Vector2(3.9f, 2.6f), 90f, f.escenario);
+            // Taiko en su soporte y uno chico.
+            d.Box(new Vector3(30.8f, 0.8f, zc), new Vector3(0.5f, 0.6f, 0.9f), FMaderaOscura);
+            d.Cylinder(new Vector3(30.8f, 1.1f, zc), 0.45f, 0.6f, 10, FMadera);
+            d.Cylinder(new Vector3(30.8f, 1.7f, zc), 0.42f, 0.02f, 10, FCrema);
+            d.Cylinder(new Vector3(32.2f, 0.5f, zc + 1.2f), 0.25f, 0.4f, 8, FRojo);
+            d.Cylinder(new Vector3(32.2f, 0.9f, zc + 1.2f), 0.23f, 0.02f, 8, FCrema);
+        }
         FairDraft(g, "Tarima", d, f.paleta, true);
         // El toldo mira al oeste (hacia la gente): girado -90, su frente (+Z local) queda hacia -X.
         GameObject roof = MeshChild(g, "Toldo", CanopyMesh(z1 - z0 + 0.4f, x1 - x0 - 0.2f, 3.6f, 3.3f, 0.3f), f.toldos[0], new Vector3(x0 + 0.05f, 0f, zc));

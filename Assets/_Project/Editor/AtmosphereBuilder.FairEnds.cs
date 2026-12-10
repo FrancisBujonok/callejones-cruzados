@@ -71,12 +71,26 @@ public static partial class AtmosphereBuilder
 
         // La esquina de la vereda de la transversal (al norte): macetas y una bicicleta atada.
         var corner = new MeshDraft();
+        var cornerPlants = new MeshDraft(); // Paso 45
+        var cornerRng = new System.Random(4521);
         foreach (float x in new[] { FairWestX + 0.7f, CrossWalkX1 - 0.8f })
         {
             corner.Box(new Vector3(x, 0.35f, FairBackZ - 0.4f), new Vector3(1.1f, 0.7f, 0.8f), FConcreto);
-            FairBall(corner, new Vector3(x, 1.0f, FairBackZ - 0.4f), 0.5f, FVerde);
-            FairBall(corner, new Vector3(x + 0.15f, 1.35f, FairBackZ - 0.35f), 0.32f, FVerdeClaro);
+            if (fairPlantsMat != null)
+            {
+                Vector3 c = new Vector3(x, 1.05f, FairBackZ - 0.4f);
+                Rect bush = PlantRect("Arbusto");
+                for (int k = 0; k < 3; k++)
+                    LeafCard(cornerPlants, c, 1.25f, 0.75f, Quaternion.Euler(0f, k * 60f + 10f, 0f), bush, c - Vector3.up * 0.4f, k == 1);
+                LeafCluster(cornerPlants, c + new Vector3(0.15f, 0.35f, 0.05f), 0.38f, PlantRect("Mata3"), cornerRng);
+            }
+            else
+            {
+                FairBall(corner, new Vector3(x, 1.0f, FairBackZ - 0.4f), 0.5f, FVerde);
+                FairBall(corner, new Vector3(x + 0.15f, 1.35f, FairBackZ - 0.35f), 0.32f, FVerdeClaro);
+            }
         }
+        if (fairPlantsMat != null) FairDraft(g, "EsquinaPlantas", cornerPlants, fairPlantsMat, true);
         Bicycle(corner, new Vector3((FairWestX + CrossWalkX1) * 0.5f, 0f, FairBackZ - 0.5f), FRojo);
         FairDraft(g, "Esquina", corner, f.paleta, true);
 
@@ -171,16 +185,27 @@ public static partial class AtmosphereBuilder
         AddSolid(g, "Fuente", new Vector3(xc, 0.5f, 2f), new Vector3(4.2f, 1f, 4.2f));
 
         // Arboles en el pasto.
+        var parkTrees = new MeshDraft();
         for (int i = 0; i < 9; i++)
         {
             bool northSide = i % 3 != 0;
             float x = x0 + 3f + (float)rng.NextDouble() * (w - 6f);
             float z = northSide ? 6.2f + (float)rng.NextDouble() * 4.5f : -4.5f + (float)rng.NextDouble() * 3f;
             if (Mathf.Abs(x - (-138f)) < 5f && northSide) continue; // lugar de los juegos
-            d.Cylinder(new Vector3(x, 0f, z), 0.16f, 2.6f, 6, FMaderaOscura);
-            FairBall(d, new Vector3(x, 3.3f, z), 1.3f + (float)rng.NextDouble() * 0.5f, FVerde);
-            FairBall(d, new Vector3(x + 0.4f, 4.1f, z - 0.3f), 0.8f, FVerdeClaro);
+            if (fairPlantsMat != null) // Paso 45: tronco con ramas y matas (algunas con flores rosas)
+            {
+                rng.NextDouble(); // el numero que usaba la copa de antes: lo demas de la plaza sale igual
+                var tr = DetailRng(5);
+                FairTree(parkTrees, new Vector3(x, 0f, z), 1.05f + (float)tr.NextDouble() * 0.25f, tr, ParkTreeLeaves);
+            }
+            else
+            {
+                d.Cylinder(new Vector3(x, 0f, z), 0.16f, 2.6f, 6, FMaderaOscura);
+                FairBall(d, new Vector3(x, 3.3f, z), 1.3f + (float)rng.NextDouble() * 0.5f, FVerde);
+                FairBall(d, new Vector3(x + 0.4f, 4.1f, z - 0.3f), 0.8f, FVerdeClaro);
+            }
         }
+        if (fairPlantsMat != null) FairDraft(g, "Arboles", parkTrees, fairPlantsMat, true);
 
         // Bancos sobre el camino y faroles.
         foreach (float x in new[] { -140f, -130f, -108f, -99f })
@@ -289,16 +314,35 @@ public static partial class AtmosphereBuilder
 
         // Bicicletas, macetas y maquinas contra las fachadas.
         for (int i = 0; i < 5; i++) Bicycle(d, new Vector3(95f + i * 1.1f, 0f, 10.8f), new[] { FRojo, FAzul, FBlanco, FNegro }[rng.Next(4)]);
+        var eastPots = new MeshDraft(); // Paso 45: macetas y maquinas con detalle (FairDetail.cs)
+        var eastRng = new System.Random(4522);
+        int eastKind = 0;
         foreach (float x in new[] { 80f, 118f, 134f })
         {
-            d.Box(new Vector3(x, 0.3f, 11.3f), new Vector3(0.8f, 0.6f, 0.6f), FConcreto);
-            FairBall(d, new Vector3(x, 0.95f, 11.3f), 0.45f, FVerde);
+            if (fairPlantsMat != null)
+            {
+                FairPot(eastPots, new Vector3(x, 0f, 11.3f), 3, 1f, eastRng);
+                FairPot(eastPots, new Vector3(x + 0.7f, 0f, 11.25f), eastKind++ % 3, 0.85f, eastRng);
+            }
+            else
+            {
+                d.Box(new Vector3(x, 0.3f, 11.3f), new Vector3(0.8f, 0.6f, 0.6f), FConcreto);
+                FairBall(d, new Vector3(x, 0.95f, 11.3f), 0.45f, FVerde);
+            }
         }
+        if (fairPlantsMat != null) FairDraft(g, "Macetas", eastPots, fairPlantsMat, true);
+        var vb = new MeshDraft(); var vs = new MeshDraft(); var vg = new MeshDraft();
         for (int i = 0; i < 2; i++)
         {
+            if (VendingReady)
+            {
+                FairVendingMachine(vb, vs, vg, new Vector3(124.5f + i * 1.05f, 0f, 11.5f), 0f, eastRng);
+                continue;
+            }
             d.Box(new Vector3(124.5f + i * 1.05f, 0.95f, 11.5f), new Vector3(0.98f, 1.9f, 0.75f), FBlanco);
             lit.Box(new Vector3(124.5f + i * 1.05f, 1.25f, 11.115f), new Vector3(0.78f, 0.9f, 0.02f), FBlanco);
         }
+        if (VendingReady) FairVendingFlush(g, "Maquinas", vb, vs, vg);
 
         FairDraft(g, "Cosas", d, f.paleta, true);
         FairDraft(g, "Luces", lit, m.ventanaLuz, false);

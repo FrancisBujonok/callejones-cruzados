@@ -69,7 +69,16 @@ public static partial class AtmosphereBuilder
         const float kz0 = 10.9f, kz1 = 12.1f;
         float kxc = (KonbiniX0 + KonbiniX1) * 0.5f, kw = KonbiniX1 - KonbiniX0;
         Material konbiniLight = Mat("AlmacenLuz", Hex("#E6EEE4"), 0.3f, 0f, null, Hex("#DDE8DA") * 1.3f);
-        BoxChild(g, "AlmacenVidriera", konbiniLight, new Vector3(kxc, 1.25f, kz0 + 0.02f), new Vector3(kw - 0.3f, 2.3f, 0.04f), Vector3.zero);
+        bool konbiniRoom = fairRoomMats.ContainsKey(RoomKind.Almacen);
+        if (konbiniRoom)
+        {
+            // Paso 45: el local de adentro, con fondo (habitacion falsa, FairDetail.cs): un solo vidrio
+            // de punta a punta; los marcos y la puerta (ahora de vidrio) van delante.
+            float hx = (kw - 0.3f) * 0.5f;
+            WindowRoom(g, "AlmacenVidriera", new Vector3(kxc - hx, 0.1f, kz0 + 0.02f), new Vector3(kxc + hx, 0.1f, kz0 + 0.02f),
+                new Vector3(kxc + hx, 2.4f, kz0 + 0.02f), new Vector3(kxc - hx, 2.4f, kz0 + 0.02f), Vector3.back, 0.1f, 0.35f, RoomKind.Almacen, 7);
+        }
+        else BoxChild(g, "AlmacenVidriera", konbiniLight, new Vector3(kxc, 1.25f, kz0 + 0.02f), new Vector3(kw - 0.3f, 2.3f, 0.04f), Vector3.zero);
         d.Box(new Vector3(kxc, 2.7f, kz0 + 0.1f), new Vector3(kw, 0.6f, 0.2f), FBlanco);              // cartel
         d.Box(new Vector3(kxc, 2.88f, kz0 - 0.005f), new Vector3(kw, 0.12f, 0.01f), FVerde);
         d.Box(new Vector3(kxc, 2.72f, kz0 - 0.005f), new Vector3(kw, 0.08f, 0.01f), FNaranja);
@@ -79,7 +88,15 @@ public static partial class AtmosphereBuilder
             d.Box(new Vector3(x, 1.5f, (kz0 + kz1) * 0.5f), new Vector3(0.2f, 3f, kz1 - kz0), FConcreto);
         for (float x = KonbiniX0 + 1.45f; x < KonbiniX1 - 0.5f; x += 1.45f)
             d.Box(new Vector3(x, 1.25f, kz0 - 0.01f), new Vector3(0.06f, 2.3f, 0.04f), FMetal);       // marcos
-        d.Box(new Vector3(kxc + 2.2f, 1.1f, kz0 - 0.02f), new Vector3(1.3f, 2.2f, 0.02f), FMetal);     // puerta
+        if (konbiniRoom)
+        {
+            // La puerta de vidrio: marco, una barra para empujar y el umbral.
+            foreach (float sx in new[] { -0.65f, 0.65f })
+                d.Box(new Vector3(kxc + 2.2f + sx, 1.1f, kz0 - 0.03f), new Vector3(0.07f, 2.2f, 0.05f), FMetal);
+            d.Box(new Vector3(kxc + 2.2f, 2.17f, kz0 - 0.03f), new Vector3(1.37f, 0.07f, 0.05f), FMetal);
+            d.Box(new Vector3(kxc + 2.2f, 1.05f, kz0 - 0.06f), new Vector3(1.1f, 0.05f, 0.04f), FMetal);
+        }
+        else d.Box(new Vector3(kxc + 2.2f, 1.1f, kz0 - 0.02f), new Vector3(1.3f, 2.2f, 0.02f), FMetal);     // puerta
         d.Box(new Vector3(kxc, 0.06f, kz0 - 0.4f), new Vector3(kw, 0.12f, 0.8f), FConcreto);           // escalon
         AddSolid(g, "Almacen", new Vector3(kxc, 1.5f, (kz0 + kz1) * 0.5f), new Vector3(kw, 3f, kz1 - kz0));
         if (f.afiches.Count > 1)
@@ -92,9 +109,17 @@ public static partial class AtmosphereBuilder
         // Paso 44: las dos de bebidas con textura propia (frente, costados y la vitrina que brilla).
         var objects = new MeshDraft();
         var showcase = new MeshDraft();
+        var vendShow = new MeshDraft(); var vendGlass = new MeshDraft(); // Paso 45
+        var vendRng = new System.Random(4512);
         for (int i = 0; i < 3; i++)
         {
             float x = -45.6f + i * 1.05f;
+            if (i < 2 && VendingReady)
+            {
+                // Paso 45: vitrina hundida con latas, precios y vidrio (FairDetail.cs).
+                FairVendingMachine(objects, vendShow, vendGlass, new Vector3(x, 0f, 11.5f), 0f, vendRng);
+                continue;
+            }
             if (i < 2 && fairObjectsMat != null)
             {
                 ObjBox(objects, new Vector3(x, 0.95f, 11.5f), new Vector3(0.98f, 1.9f, 0.75f), Quaternion.Euler(0f, 180f, 0f),
@@ -116,6 +141,11 @@ public static partial class AtmosphereBuilder
             ObjBand(objects, new Vector3(-42.1f, 0.45f, 11.4f), 0.224f, 0.2f, 8, ObjStrip("Tachos", 0, 2), 2);
             FairDraft(g, "MaquinasYTachos", objects, fairObjectsMat, true);
             FairDraft(g, "Vitrinas", showcase, fairObjectsGlowMat, false);
+            if (VendingReady)
+            {
+                FairDraft(g, "VitrinasLatas", vendShow, fairShowcaseMat, false);
+                FairDraft(g, "VitrinasVidrio", vendGlass, fairGlassMat, false);
+            }
         }
 
         // Bicicletas estacionadas contra la pared.
@@ -131,13 +161,28 @@ public static partial class AtmosphereBuilder
         AddSolid(g, "Bicicletas", new Vector3(-67.5f, 0.5f, 10.8f), new Vector3(6.2f, 1f, 1.8f));
 
         // Macetas con plantas, contra las fachadas.
+        // Paso 45: con plantas de verdad (FairDetail.cs): un arbusto en la de cemento y dos macetas
+        // redondas al lado (helecho, hortensia o aspidistra).
+        var pots = new MeshDraft();
+        var potRng = new System.Random(4513);
+        int potKind = 0;
         foreach (Vector3 p in new[] { new Vector3(-61.5f, 0f, 11.3f), new Vector3(-58.2f, 0f, 11.3f), new Vector3(-40.5f, 0f, 11.3f), new Vector3(-35.2f, 0f, 11.3f) })
         {
-            d.Box(p + new Vector3(0f, 0.3f, 0f), new Vector3(0.8f, 0.6f, 0.6f), FConcreto);
-            FairBall(d, p + new Vector3(0f, 0.95f, 0f), 0.45f, FVerde);
-            FairBall(d, p + new Vector3(0.15f, 1.25f, 0.05f), 0.3f, FVerdeClaro);
+            if (fairPlantsMat != null)
+            {
+                FairPot(pots, p, 3, 1f, potRng);
+                FairPot(pots, p + new Vector3(0.7f, 0f, -0.05f), potKind++ % 3, 0.85f, potRng);
+                AddSolid(g, "MacetaRedonda", p + new Vector3(0.7f, 0.3f, -0.05f), new Vector3(0.5f, 0.6f, 0.5f));
+            }
+            else
+            {
+                d.Box(p + new Vector3(0f, 0.3f, 0f), new Vector3(0.8f, 0.6f, 0.6f), FConcreto);
+                FairBall(d, p + new Vector3(0f, 0.95f, 0f), 0.45f, FVerde);
+                FairBall(d, p + new Vector3(0.15f, 1.25f, 0.05f), 0.3f, FVerdeClaro);
+            }
             AddSolid(g, "Maceta", p + new Vector3(0f, 0.5f, 0f), new Vector3(0.8f, 1f, 0.6f));
         }
+        if (fairPlantsMat != null) FairDraft(g, "Macetas", pots, fairPlantsMat, true);
 
         // Un cartel de la feria (mapa / programa) antes del arco, de cara a los que llegan (-X).
         d.Box(new Vector3(-35f, 1.0f, -3.9f), new Vector3(0.08f, 2.0f, 0.08f), FMetal);
@@ -197,7 +242,7 @@ public static partial class AtmosphereBuilder
         AddSolid(g, "Carrito", at + new Vector3(0f, 0.9f, 0.1f), new Vector3(2.1f, 1.8f, 1.0f));
         // Farolito rojo colgado del techo.
         var lantern = new List<Matrix4x4> { Matrix4x4.TRS(at + new Vector3(0.75f, 1.45f, -0.55f), Quaternion.identity, Vector3.one) };
-        CombinedChild(g, "FarolitoCarrito", GetOrCreateMesh("Chochin"), lantern, m.farolTela);
+        FairLanterns(g, "FarolitoCarrito", lantern, LanternDesign.Sake, m.farolTela); // Paso 45: con 酒
         if (f.carteles.Count > 0)
         {
             Material sign = f.carteles[f.carteles.Count / 3];

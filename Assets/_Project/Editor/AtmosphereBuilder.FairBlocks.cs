@@ -290,6 +290,7 @@ public static partial class AtmosphereBuilder
         float half = L * 0.5f;
         int bays = Mathf.Max(1, Mathf.RoundToInt(L / 3f));
         int door = rng.Next(bays);
+        var housePlants = new MeshDraft(); // Paso 45: macetas con plantas (FairDetail.cs)
         for (int j = 0; j < bays; j++)
         {
             float zc = -half + 1.5f + j * 3f;
@@ -307,11 +308,16 @@ public static partial class AtmosphereBuilder
                 pal.Box(new Vector3(0.13f, 1.55f, zc - 0.5f + b * 0.25f), new Vector3(0.02f, 1.35f, 0.02f), FMetal);
             if (rng.NextDouble() < 0.5)
             {
-                pal.Box(new Vector3(0.35f, 0.2f, zc - 0.6f), new Vector3(0.3f, 0.4f, 0.3f), FMaderaOscura);
-                FairBall(pal, new Vector3(0.35f, 0.62f, zc - 0.6f), 0.25f, FVerde);
+                if (fairPlantsMat != null) { var pr = DetailRng(3); FairPot(housePlants, new Vector3(0.35f, 0f, zc - 0.6f), pr.Next(3), 0.75f, pr); } // Paso 45
+                else
+                {
+                    pal.Box(new Vector3(0.35f, 0.2f, zc - 0.6f), new Vector3(0.3f, 0.4f, 0.3f), FMaderaOscura);
+                    FairBall(pal, new Vector3(0.35f, 0.62f, zc - 0.6f), 0.25f, FVerde);
+                }
             }
             if (rng.NextDouble() < 0.3) Bicycle(pal, new Vector3(0.45f, 0f, zc + 0.3f), new[] { FRojo, FAzul, FBlanco }[rng.Next(3)]);
         }
+        if (fairPlantsMat != null) FairDraft(side, "Macetas", housePlants, fairPlantsMat, true);
     }
 
     /// <summary>Balcon de un piso: losa que sale 1 m, baranda (llena o de barrotes), y algo adentro.</summary>
@@ -500,7 +506,13 @@ public static partial class AtmosphereBuilder
             {
                 float w = Mathf.Min(6f, L), zc = -half + w * 0.5f;
                 pal.Box(new Vector3(0.03f, 1.45f, zc), new Vector3(0.06f, 2.6f, w - 0.2f), FMaderaOscura);
-                lit.Box(new Vector3(0.07f, 1.4f, zc - w * 0.2f), new Vector3(0.02f, 1.1f, w * 0.42f), FBlanco);
+                if (fairRoomMats.ContainsKey(RoomKind.Restaurante)) // Paso 45: el salon de adentro (FairDetail.cs)
+                {
+                    float wz = zc - w * 0.2f, wh = w * 0.21f;
+                    WindowRoom(side, "VentanaRestaurante", new Vector3(0.081f, 0.85f, wz - wh), new Vector3(0.081f, 0.85f, wz + wh),
+                        new Vector3(0.081f, 1.95f, wz + wh), new Vector3(0.081f, 1.95f, wz - wh), Vector3.right, 0.85f, 0.6f, RoomKind.Restaurante, DetailRng(2).Next(1000));
+                }
+                else lit.Box(new Vector3(0.07f, 1.4f, zc - w * 0.2f), new Vector3(0.02f, 1.1f, w * 0.42f), FBlanco);
                 pal.Box(new Vector3(0.08f, 0.82f, zc - w * 0.2f), new Vector3(0.06f, 0.06f, w * 0.45f), FMadera);
                 BoxChild(side, "PuertaRestaurante", m.hueco, new Vector3(0.065f, 1.05f, zc + w * 0.27f), new Vector3(0.02f, 2.1f, 1.2f), Vector3.zero);
                 pal.Box(new Vector3(0.14f, 2.12f, zc + w * 0.27f), new Vector3(0.03f, 0.03f, 1.4f), FMetal);
@@ -512,7 +524,7 @@ public static partial class AtmosphereBuilder
                     pal.Box(new Vector3(0.25f, 2.3f, z), new Vector3(0.5f, 0.03f, 0.03f), FMetal);
                     lanterns.Add(Matrix4x4.TRS(new Vector3(0.45f, 1.75f, z), Quaternion.identity, Vector3.one * 1.25f));
                 }
-                CombinedChild(side, "FarolesRestaurante", GetOrCreateMesh("Chochin"), lanterns, m.farolTela);
+                FairLanterns(side, "FarolesRestaurante", lanterns, LanternDesign.Sake, m.farolTela); // Paso 45: con 酒
                 ShopSign(side, pal, "CartelRestaurante", zc, w - 1f, rng, f);
                 pal.Box(new Vector3(0.75f, 0.75f, zc - w * 0.45f), new Vector3(0.04f, 0.7f, 0.5f), FNegro); // pizarron
                 pal.Box(new Vector3(0.75f, 0.35f, zc - w * 0.45f), new Vector3(0.3f, 0.7f, 0.04f), FMadera);
@@ -522,7 +534,10 @@ public static partial class AtmosphereBuilder
             {
                 float zc = -half + 1.5f;
                 Material light = Mat("AlmacenLuz", Hex("#E6EEE4"), 0.3f, 0f, null, Hex("#DDE8DA") * 1.3f);
-                BoxChild(side, "VidrieraFarmacia", light, new Vector3(0.04f, 1.25f, zc), new Vector3(0.04f, 2.1f, 2.6f), Vector3.zero);
+                if (fairRoomMats.ContainsKey(RoomKind.Farmacia)) // Paso 45: los estantes de adentro (FairDetail.cs)
+                    WindowRoom(side, "VidrieraFarmacia", new Vector3(0.061f, 0.2f, zc - 1.3f), new Vector3(0.061f, 0.2f, zc + 1.3f),
+                        new Vector3(0.061f, 2.3f, zc + 1.3f), new Vector3(0.061f, 2.3f, zc - 1.3f), Vector3.right, 0.2f, 0.4f, RoomKind.Farmacia, DetailRng(2).Next(1000));
+                else BoxChild(side, "VidrieraFarmacia", light, new Vector3(0.04f, 1.25f, zc), new Vector3(0.04f, 2.1f, 2.6f), Vector3.zero);
                 pal.Box(new Vector3(0.06f, 2.7f, zc), new Vector3(0.12f, 0.5f, 3f), FBlanco);
                 pal.Box(new Vector3(0.125f, 2.6f, zc), new Vector3(0.01f, 0.1f, 3f), FVerde);
                 pal.Box(new Vector3(0.35f, 2.75f, zc + 1.3f), new Vector3(0.6f, 0.04f, 0.04f), FMetal);
@@ -535,7 +550,10 @@ public static partial class AtmosphereBuilder
             case GroundKind.Peluqueria:
             {
                 float zc = -half + 1.5f;
-                lit.Box(new Vector3(0.07f, 1.35f, zc - 0.35f), new Vector3(0.02f, 1.3f, 1.6f), FBlanco);
+                if (fairRoomMats.ContainsKey(RoomKind.Farmacia)) // Paso 45: estantes con productos adentro (FairDetail.cs)
+                    WindowRoom(side, "VidrieraPeluqueria", new Vector3(0.081f, 0.7f, zc - 1.15f), new Vector3(0.081f, 0.7f, zc + 0.45f),
+                        new Vector3(0.081f, 2.0f, zc + 0.45f), new Vector3(0.081f, 2.0f, zc - 1.15f), Vector3.right, 0.7f, 0.5f, RoomKind.Farmacia, DetailRng(2).Next(1000));
+                else lit.Box(new Vector3(0.07f, 1.35f, zc - 0.35f), new Vector3(0.02f, 1.3f, 1.6f), FBlanco);
                 pal.Box(new Vector3(0.06f, 1.05f, zc + 0.9f), new Vector3(0.05f, 2.1f, 0.8f), FMadera);
                 float zp = zc + 1.4f;
                 pal.Cylinder(new Vector3(0.25f, 0.95f, zp), 0.11f, 0.1f, 8, FMetal);
@@ -633,14 +651,21 @@ public static partial class AtmosphereBuilder
         foreach (float s in new[] { -1f, 1f })
             FairTri(pal, new Vector3(-6.6f, 1.7f, s * 0.6f), new Vector3(-7.8f, 1.7f, s * 0.6f), new Vector3(-7.2f, 2.25f, s * 0.6f), new Vector3(0f, 0f, s), FMadera);
         pal.Box(new Vector3(-6.2f, 0.75f, 0f), new Vector3(0.4f, 0.3f, 0.7f), FMaderaOscura);           // caja de ofrendas
-        // Arboles al fondo.
+        // Arboles al fondo. Paso 45: tronco con ramas y matas (FairDetail.cs), mas grandes.
+        var templeTrees = new MeshDraft();
         foreach (float s in new[] { -1f, 1f })
         {
             float z = s * (L * 0.5f - 1.1f);
+            if (fairPlantsMat != null)
+            {
+                FairTree(templeTrees, new Vector3(-8.6f, 0f, z), 1.25f, DetailRng(4), new[] { "Mata2", "MataAlta", "Mata1" });
+                continue;
+            }
             pal.Cylinder(new Vector3(-8.6f, 0f, z), 0.18f, 3f, 6, FMaderaOscura);
             FairBall(pal, new Vector3(-8.6f, 3.6f, z), 1.5f, FVerde);
             FairBall(pal, new Vector3(-8.2f, 4.4f, z * 0.9f), 1.0f, FVerdeClaro);
         }
+        if (fairPlantsMat != null) FairDraft(side, "Arboles", templeTrees, fairPlantsMat, true);
         FairDraft(side, "Templo", pal, f.paleta, true);
         FairDraft(side, "LuzFaroles", glow, f.farolitoAmarillo, false);
     }

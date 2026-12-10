@@ -80,6 +80,8 @@ public static partial class AtmosphereBuilder
             fairObjectsGlowMat = Mat("FeriaObjetosLuz", Color.white, 0.2f, 0f, null, Color.white * 0.85f, sheet, sheet);
         }
         else Debug.LogWarning("[Callejones] Falta " + FairObjectsTexPath + ". Corre Herramientas/generar_objetos.py.");
+
+        SetupFairDetail(); // Paso 45: plantas, interiores y la fiesta (AtmosphereBuilder.FairDetail.cs)
     }
 
     // ================================================================== UV
