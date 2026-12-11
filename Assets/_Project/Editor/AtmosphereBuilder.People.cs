@@ -81,6 +81,8 @@ public static partial class AtmosphereBuilder
         new PeopleLook("Vieja", "Mujer", "vieja", "Rodete"),
         new PeopleLook("TrabajadorMameluco", "Hombre", "trabajador", "Gorra"),
         new PeopleLook("TrabajadorRemera", "Hombre", "trabajador"),
+        // Paso 51: la bailarina del escenario (no sale de gente_looks.py: Herramientas/generar_bailarin.py).
+        new PeopleLook("Bailarin", "Yukata", "especial", "Rodete"),
     };
 
     private static readonly string[] PeopleClipNames =
