@@ -544,6 +544,25 @@ public static partial class AtmosphereBuilder
         wordText.textWrappingMode = TextWrappingModes.Normal;
         note.gameObject.SetActive(false);
         view.SetupWord(note.gameObject, wordText);
+
+        // Paso 48: el celular, a la izquierda: sin señal, el mensaje de mamá y la respuesta que no sale.
+        Color screen = Hex("#1E2830"), light = Hex("#D8E0E4"), dim = Hex("#8A9AA4");
+        RectTransform phone = UiRect(c, "Celular", 12f, 70f, 124f, 206f);
+        phone.localRotation = Quaternion.Euler(0f, 0f, 3f);
+        UiBox(phone, "Sombra", new Color(0f, 0f, 0f, 0.45f), 3f, 3f, 124f, 206f);
+        UiBox(phone, "Carcasa", Hex("#141414"), 0f, 0f, 124f, 206f);
+        UiBox(phone, "Pantalla", screen, 6f, 14f, 112f, 178f);
+        UiText(phone, "Senal", "Sin señal", 6f, 18f, 112f, 12f, 10f, dim, TextAlignmentOptions.Top);
+        UiText(phone, "Contacto", "Mamá", 6f, 32f, 112f, 14f, 11f, light, TextAlignmentOptions.Top);
+        UiBox(phone, "Raya", dim, 14f, 52f, 96f, 1f);
+        UiBox(phone, "Recibido", Hex("#3A4650"), 12f, 58f, 84f, 30f);
+        TMP_Text got = UiText(phone, "RecibidoTexto", "¿Llegaste bien?", 16f, 64f, 78f, 22f, 10f, light, TextAlignmentOptions.TopLeft);
+        got.textWrappingMode = TextWrappingModes.Normal;
+        UiBox(phone, "Enviado", Hex("#2E5A3A"), 28f, 98f, 84f, 44f);
+        TMP_Text sent = UiText(phone, "EnviadoTexto", "Llegué. Tiene mucho puerto.", 32f, 104f, 78f, 36f, 10f, light, TextAlignmentOptions.TopLeft);
+        sent.textWrappingMode = TextWrappingModes.Normal;
+        TMP_Text status = UiText(phone, "Estado", "Enviando...", 12f, 146f, 100f, 14f, 10f, dim, TextAlignmentOptions.TopRight);
+        view.SetupPhone(status);
     }
 
     private static CardRefs BuildChapterCard(Transform panel)

@@ -133,6 +133,7 @@ public static partial class AtmosphereBuilder
         BuildFairTalk(world, f); // Paso 38: la adivina y la gente con la que hablar (FairTalk.cs)
         BuildFairWord(world, f); // Paso 46: la palabra de la feria (Word.cs)
         BuildFairAltar(world, f); // Paso 47: el altar de las ofrendas (Altar.cs)
+        BuildFairArrival(world);  // Paso 48: lo que piensa al bajar del colectivo (Arrival.cs)
 
         // 9. Marcas (solo se ven en Scene): los carriles, el paseo y los lugares de los vendedores.
         BuildFairMarkers(world);

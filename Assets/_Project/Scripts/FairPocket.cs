@@ -9,6 +9,9 @@ using UnityEngine;
 /// Es "static": sobrevive al cambio de escena, asi el capitulo 2 puede preguntar, por ejemplo,
 /// FairPocket.HasItem("Bolita") o FairPocket.PawStamp. Se vacia al cargar la feria (FairUnease).
 ///
+/// Paso 48: al empezar ya lleva la llave del departamento ("Llave") y un mapa ("Mapa"): lo que
+/// cuenta quien es el personaje sin decirlo.
+///
 /// La tarjeta tiene seis sellos (StampIds). Cuando se completa, aparece un septimo que no puso
 /// nadie: una patita de gato (PawStamp). Lo muestra PocketView.
 /// </summary>
@@ -61,6 +64,9 @@ public static class FairPocket
         FairPrizes.Clear();
         FairWord.Reset(); // Paso 46
         Offering = ""; OfferingName = ""; // Paso 47
+        // Paso 48: lo que el personaje trae de antes de la feria (no se puede dejar en el altar).
+        items.Add("Llave");
+        items.Add("Mapa");
         Changed?.Invoke();
     }
 

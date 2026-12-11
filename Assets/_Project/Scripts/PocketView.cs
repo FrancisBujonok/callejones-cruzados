@@ -18,6 +18,10 @@ using UnityEngine.InputSystem;
 /// Paso 46: al lado, una notita con la palabra de la feria (FairWord): el dibujo, como suena y lo
 /// que el personaje cree que quiere decir ahora.
 ///
+/// Paso 48: a la izquierda, el celular: sin señal, el mensaje de mamá ("¿Llegaste bien?") y la
+/// respuesta que no sale. Primero dice "Enviando..."; cuando lo raro de la feria pasa de 0.6,
+/// "No enviado." (y asi queda, tambien en los callejones).
+///
 /// Va en el panel "Bolsillo" de la interfaz. Lo arma Callejones > Menus.
 /// </summary>
 public class PocketView : MonoBehaviour
@@ -37,6 +41,11 @@ public class PocketView : MonoBehaviour
     [Tooltip("La notita de al lado, con el dibujo de la palabra.")]
     [SerializeField] private GameObject wordNote;
     [SerializeField] private TMP_Text wordText;
+    [Header("Paso 48: el celular")]
+    [Tooltip("Debajo del mensaje: Enviando... o No enviado.")]
+    [SerializeField] private TMP_Text phoneStatus;
+
+    private bool saidPhone;
 
     private bool open;
     private float flashUntil, pawAt = -1f;
@@ -45,6 +54,8 @@ public class PocketView : MonoBehaviour
     {
         { "Peluche", "un peluche" }, { "Mascara", "una máscara de zorro" }, { "Pez", "un pez en una bolsita" },
         { "MascaraGato", "una máscara de gato" }, { "Bolita", "la bolita de vidrio de una ramune" },
+        { "Llave", "la llave del departamento, con un pez de metal oxidado" }, // Paso 48
+        { "Mapa", "un mapa de la ciudad donde este barrio no figura" },
     };
 
     /// <summary>Lo usa la herramienta de editor.</summary>
@@ -60,6 +71,9 @@ public class PocketView : MonoBehaviour
     {
         wordNote = note; wordText = text;
     }
+
+    /// <summary>Paso 48: el celular. Lo usa la herramienta de editor.</summary>
+    public void SetupPhone(TMP_Text status) { phoneStatus = status; }
 
     private void Awake()
     {
@@ -103,7 +117,23 @@ public class PocketView : MonoBehaviour
     private void Update()
     {
         bool playing = GameFlow.Instance == null || GameFlow.Instance.Current == GameFlow.State.Playing;
-        if (playing && TabPressed()) { open = !open; Redraw(); }
+        if (playing && TabPressed())
+        {
+            open = !open;
+            Redraw();
+            // Paso 48: la primera vez que abre el bolsillo, mira el celular.
+            if (open && !saidPhone)
+            {
+                saidPhone = true;
+                ThoughtText.Show("Sin señal. El mensaje para mamá sigue ahí, sin salir.", 4f);
+            }
+        }
+        // Paso 48: cuando la feria se pone rara de verdad, el mensaje deja de intentar salir.
+        if (!FairPocket.HasFlag("MensajeNoEnviado") && FairUnease.CurrentLevel >= 0.6f)
+        {
+            FairPocket.SetFlag("MensajeNoEnviado");
+            Redraw();
+        }
         if (!playing) open = false;
 
         // La patita: aparece sola, con el bolsillo abierto, despues del ultimo sello.
@@ -142,6 +172,10 @@ public class PocketView : MonoBehaviour
         if (FairPocket.Offering != "") carried += " En el altar dejé " + FairPocket.OfferingName + "."; // Paso 47
         if (items != null) items.text = carried;
         if (hint != null) hint.text = MaskView.Available() > 0 ? "M: ponerme o sacarme la máscara" : "";
+
+        // Paso 48: el celular. Despues de lo raro (y en los callejones) ya no dice "Enviando...".
+        if (phoneStatus != null)
+            phoneStatus.text = FairPocket.HasFlag("MensajeNoEnviado") ? "No enviado." : "Enviando...";
 
         // Paso 46: la palabra, cuando ya la vio o la escucho. Solo la ultima idea: lo que cree ahora.
         if (wordNote != null) wordNote.SetActive(FairWord.Known);
