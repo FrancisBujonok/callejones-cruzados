@@ -56,6 +56,8 @@ public class StallShop : MonoBehaviour
         if (player == null || buySpot == null || Time.time < againAt) return;
         if (GameFlow.Instance != null && GameFlow.Instance.Current != GameFlow.State.Playing) return;
         if (!Near()) return;
+        // Paso 50: durante el show, el que atiende se fue al escenario.
+        if (FairShow.StallEmpty(transform.position)) { InteractPrompt.Show("No hay nadie atendiendo"); return; }
 
         if (goods == Goods.MascaraGato && FairPocket.HasItem("MascaraGato"))
         {

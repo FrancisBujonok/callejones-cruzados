@@ -135,6 +135,7 @@ public static partial class AtmosphereBuilder
         BuildFairAltar(world, f); // Paso 47: el altar de las ofrendas (Altar.cs)
         BuildFairArrival(world);  // Paso 48: lo que piensa al bajar del colectivo (Arrival.cs)
         BuildFairClock(world, sun); // Paso 49: del atardecer al anochecer, con el gato (Dusk.cs)
+        BuildFairShow(world);       // Paso 50: el show del escenario (Show.cs)
 
         // 9. Marcas (solo se ven en Scene): los carriles, el paseo y los lugares de los vendedores.
         BuildFairMarkers(world);

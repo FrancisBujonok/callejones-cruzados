@@ -90,6 +90,8 @@ public abstract class StallGame : MonoBehaviour
         {
             if (Busy()) Simulate(Time.deltaTime); // lo que todavia cae despues de terminar
             if (Time.time < promptAgainAt || !Near()) return;
+            // Paso 50: durante el show, el que atiende se fue al escenario.
+            if (FairShow.StallEmpty(transform.position)) { InteractPrompt.Show("No hay nadie atendiendo"); return; }
             if (!FairPocket.CanPay(price))
             {
                 InteractPrompt.Show(gameName + " (" + price + " monedas)  -  no me alcanza");

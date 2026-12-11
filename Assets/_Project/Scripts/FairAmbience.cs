@@ -64,6 +64,17 @@ public class FairAmbience : MonoBehaviour
     /// <summary>Paso 36: 0 = normal; 1 = el murmullo de la gente apagado.</summary>
     public static float CrowdFade;
 
+    /// <summary>
+    /// Paso 50: durante el show (FairShow) el tambor y el musico de siempre se callan (el tambor lo
+    /// toca el show) y el murmullo de la gente suena solo frente al escenario (ShowCrowd): lejos de
+    /// ahi, la feria queda en silencio.
+    /// </summary>
+    public static bool ShowOn;
+    public static Vector3 ShowCrowd;
+
+    /// <summary>Paso 50: avisa que sono algo de una capa (lo usa el show para que el del tambor toque).</summary>
+    public static void Announce(string layer, float seconds) => Played?.Invoke(layer, seconds);
+
     [SerializeField] private Layer[] layers;
     [Tooltip("El que escucha (la camara del jugador). Vacio = el AudioListener de la escena.")]
     [SerializeField] private Transform listener;
@@ -115,6 +126,7 @@ public class FairAmbience : MonoBehaviour
                     if (s != null && s.isPlaying) s.volume = Mathf.MoveTowards(s.volume, volume, Time.deltaTime * 0.2f);
 
             if (layer.clips == null || layer.clips.Length == 0 || Time.time < layer.next) continue;
+            if (ShowOn && (layer.name == "Tambor" || layer.name == "Musico")) continue; // Paso 50: los toca el show
             layer.next = Time.time + Random.Range(layer.every.x, layer.every.y);
 
             AudioSource source = FreeSource(layer);
@@ -144,6 +156,12 @@ public class FairAmbience : MonoBehaviour
 
     private Vector3 PickPoint(Layer layer)
     {
+        // Paso 50: durante el show, la gente esta toda frente al escenario.
+        if (ShowOn && layer.name == "Gente")
+        {
+            Vector2 a = Random.insideUnitCircle * 4f;
+            return new Vector3(ShowCrowd.x + a.x, layer.center.y, ShowCrowd.z + a.y * 0.5f);
+        }
         Vector3 r = new Vector3(Random.value - 0.5f, Random.value - 0.5f, Random.value - 0.5f);
         Vector3 p = layer.center + Vector3.Scale(r, layer.size);
         if (layer.nearPlayer <= 0f || listener == null) return p;

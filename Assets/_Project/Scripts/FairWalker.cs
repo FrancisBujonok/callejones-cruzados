@@ -71,6 +71,14 @@ public class FairWalker : MonoBehaviour
     /// <summary>Paso 47: esta quieto mirando al jugador (FairUnease).</summary>
     public bool Frozen => player != null && Time.time < FreezeUntil && rank < FreezeShare;
 
+    /// <summary>Paso 50: deja el desvio (por ejemplo, termina el show) y vuelve a su vuelta.</summary>
+    public void EndDetour()
+    {
+        detour = false;
+        detourArrive = null;
+        waitUntil = 0f;
+    }
+
     /// <summary>
     /// Paso 47: ir hasta 'spot', quedarse 'stay' segundos mirando hacia 'face', llamar a 'arrive'
     /// al llegar y despues seguir la vuelta. Devuelve false si ya estaba en otro desvio.
