@@ -60,6 +60,7 @@ public static class FairPocket
         PawStamp = false;
         FairPrizes.Clear();
         FairWord.Reset(); // Paso 46
+        Offering = ""; OfferingName = ""; // Paso 47
         Changed?.Invoke();
     }
 
@@ -75,6 +76,25 @@ public static class FairPocket
 
     public static bool HasItem(string id) => items.Contains(id);
     public static void AddItem(string id) { if (items.Add(id)) Changed?.Invoke(); }
+
+    /// <summary>Paso 47: ya no lo lleva (lo dejo en el altar). Sin el papelito, tampoco la frase.</summary>
+    public static void RemoveItem(string id)
+    {
+        if (!items.Remove(id)) return;
+        if (id == "Papelito") Fortune = "";
+        Changed?.Invoke();
+    }
+
+    /// <summary>Paso 47: lo que dejo en el altar ("" si no dejo nada) y como se dice ("una moneda").</summary>
+    public static string Offering { get; private set; } = "";
+    public static string OfferingName { get; private set; } = "";
+
+    public static void SetOffering(string id, string name)
+    {
+        Offering = id;
+        OfferingName = name;
+        Changed?.Invoke();
+    }
     public static IEnumerable<string> Items => items;
 
     public static void TakeCard()

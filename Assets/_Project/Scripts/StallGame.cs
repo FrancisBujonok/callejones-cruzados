@@ -14,6 +14,8 @@ public static class FairPrizes
     private static readonly HashSet<string> won = new HashSet<string>();
     public static bool Has(string prize) => won.Contains(prize);
     public static void Add(string prize) => won.Add(prize);
+    /// <summary>Paso 47: lo deja en el altar (ya no lo lleva).</summary>
+    public static void Remove(string prize) => won.Remove(prize);
     public static IEnumerable<string> All => won;
     /// <summary>Paso 37: se vacia al cargar la feria (FairPocket.ResetAll).</summary>
     public static void Clear() => won.Clear();

@@ -139,6 +139,7 @@ public class PocketView : MonoBehaviour
         }
         string carried = list.Count == 0 ? "Nada más." : "Llevo " + Join(list) + ".";
         if (FairPocket.HasItem("Papelito")) carried += " Y el papelito de la adivina: " + FairPocket.Fortune;
+        if (FairPocket.Offering != "") carried += " En el altar dejé " + FairPocket.OfferingName + "."; // Paso 47
         if (items != null) items.text = carried;
         if (hint != null) hint.text = MaskView.Available() > 0 ? "M: ponerme o sacarme la máscara" : "";
 

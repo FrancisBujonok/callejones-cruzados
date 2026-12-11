@@ -15,6 +15,8 @@ using UnityEngine;
 /// El modelo mira hacia +Z. Pivotes: "Cabeza", "BrazoIzq", "BrazoDer", "PiernaIzq", "PiernaDer".
 /// Paso 43: con el cuerpo de Blender (PersonRig) camina con la animacion "Caminar" (al paso de
 /// 'speed') y parado vuelve a "Quieto"; la cabeza gira encima de la animacion.
+/// Paso 47: Detour: se desvia a un punto (el altar), se queda unos segundos mirando para un lado,
+/// avisa al llegar (deja su ofrenda) y despues sigue su vuelta.
 /// Lo arma Callejones > Feria de dia (capitulo 1), dentro de "Gente".
 /// </summary>
 public class FairWalker : MonoBehaviour
@@ -57,6 +59,35 @@ public class FairWalker : MonoBehaviour
     private int target;
     private float phase, waitUntil, glanceYaw, nextGlance;
     private Quaternion headRest, aL, aR, lL, lR;
+
+    // Paso 47: el desvio al altar.
+    private bool detour, detourReached;
+    private Vector3 detourSpot, detourFace;
+    private float detourStay, detourLeaveAt, detourGiveUpAt;
+    private System.Action detourArrive;
+
+    /// <summary>Paso 47: esta yendo (o parado) en un desvio.</summary>
+    public bool OnDetour => detour;
+    /// <summary>Paso 47: esta quieto mirando al jugador (FairUnease).</summary>
+    public bool Frozen => player != null && Time.time < FreezeUntil && rank < FreezeShare;
+
+    /// <summary>
+    /// Paso 47: ir hasta 'spot', quedarse 'stay' segundos mirando hacia 'face', llamar a 'arrive'
+    /// al llegar y despues seguir la vuelta. Devuelve false si ya estaba en otro desvio.
+    /// </summary>
+    public bool Detour(Vector3 spot, Vector3 face, float stay, System.Action arrive)
+    {
+        if (detour || !isActiveAndEnabled) return false;
+        detour = true;
+        detourReached = false;
+        detourSpot = new Vector3(spot.x, transform.position.y, spot.z);
+        detourFace = face;
+        detourStay = stay;
+        detourArrive = arrive;
+        detourGiveUpAt = Time.time + 25f; // si no llega (algo en el camino), sigue su vuelta
+        waitUntil = 0f;
+        return true;
+    }
 
     /// <summary>Lo usa la herramienta de editor.</summary>
     public void Setup(Vector3[] points, int startPoint, float walkSpeed, Transform headPivot,
@@ -104,10 +135,17 @@ public class FairWalker : MonoBehaviour
         if (Time.frameCount != frozenCountFrame) { FrozenInView = frozenCounting; frozenCounting = 0; frozenCountFrame = Time.frameCount; }
         if (frozen && inView && Distance() < 18f) frozenCounting++;
 
-        Vector3 goal = route[target];
+        Vector3 goal = detour ? detourSpot : route[target];
         Vector3 to = goal - transform.position;
         to.y = 0f;
-        bool walking = !frozen && t >= waitUntil && !Blocked();
+        bool blocked = Blocked();
+        if (detour && !detourReached)
+        {
+            // Paso 47: si el jugador esta parado delante del altar, se queda donde llego (cerca).
+            if (blocked && to.magnitude < 2.4f) to = Vector3.zero;
+            else if (t >= detourGiveUpAt) { detour = false; detourArrive = null; goal = route[target]; to = goal - transform.position; to.y = 0f; }
+        }
+        bool walking = !frozen && t >= waitUntil && (!blocked || (detour && to.sqrMagnitude < 0.0001f));
         if (frozen)
         {
             Vector3 toPlayer = player.position - transform.position;
@@ -130,9 +168,34 @@ public class FairWalker : MonoBehaviour
 
             if (to.magnitude < 0.25f)
             {
-                target = (target + 1) % route.Length;
-                if (Random.value < stopChance) waitUntil = t + Random.Range(stopSeconds.x, stopSeconds.y);
+                if (detour)
+                {
+                    // Paso 47: llego al altar: se queda, deja lo suyo y despues sigue.
+                    if (!detourReached)
+                    {
+                        detourReached = true;
+                        detourLeaveAt = t + detourStay;
+                        waitUntil = detourLeaveAt;
+                        walking = false;
+                        detourArrive?.Invoke();
+                    }
+                }
+                else
+                {
+                    target = (target + 1) % route.Length;
+                    if (Random.value < stopChance) waitUntil = t + Random.Range(stopSeconds.x, stopSeconds.y);
+                }
             }
+        }
+
+        // Paso 47: parado en el desvio, mirando el altar; al terminar, vuelve a su vuelta.
+        if (detour && detourReached)
+        {
+            Vector3 f = detourFace - transform.position;
+            f.y = 0f;
+            if (!frozen && f.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(f.normalized), 1f - Mathf.Exp(-4f * dt));
+            if (t >= detourLeaveAt) { detour = false; detourArrive = null; }
         }
 
         // Paso 43: cuerpo de Blender.
