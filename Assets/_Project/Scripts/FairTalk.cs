@@ -100,7 +100,7 @@ public class FairTalk : MonoBehaviour
         string line = current[index];
         // Paso 46: si la linea tiene la palabra, la persona la dice en voz alta.
         if (FairWord.HasWord(line)) WordTrail.SayFrom(transform, voice);
-        ThoughtText.Show(FairWord.Format(line), secondsPerLine);
+        ThoughtText.ShowNow(FairWord.Format(line), secondsPerLine); // Paso 52: la charla no espera en la fila
         nextAt = Time.time + secondsPerLine;
     }
 

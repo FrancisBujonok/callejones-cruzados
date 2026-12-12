@@ -26,6 +26,14 @@ public class FairShow : MonoBehaviour
 {
     /// <summary>El show esta pasando.</summary>
     public static bool Active { get; private set; }
+
+    /// <summary>
+    /// Paso 52: el tambor se calla 'seconds' segundos (lo usa la bailarina cuando para y dice la
+    /// palabra: asi se oye, y el silencio de golpe tambien dice algo).
+    /// </summary>
+    public static void Hush(float seconds) => hushUntil = Time.time + seconds;
+    private static float hushUntil = -1f;
+    private bool hushed;
     private static readonly List<FairPerson> away = new List<FairPerson>();
 
     /// <summary>El que atiende el puesto en 'stall' se fue al show (lo usan StallShop y StallGame).</summary>
@@ -157,6 +165,16 @@ public class FairShow : MonoBehaviour
 
     private void DuringShow()
     {
+        // Paso 52: callado (la bailarina habla): se corta lo que estaba sonando, una vez.
+        if (Time.time < hushUntil)
+        {
+            if (!hushed && drumSources != null) foreach (AudioSource src in drumSources) if (src != null) src.Stop();
+            hushed = true;
+            nextDrum = hushUntil;
+            return;
+        }
+        hushed = false;
+
         // El tambor: una frase atras de la otra.
         if (Time.time >= nextDrum && drums != null && drums.Length > 0 && drumSources != null && drumSources.Length > 0)
         {

@@ -38,6 +38,8 @@ public class CatTrail : MonoBehaviour
     public int Current => current;
     /// <summary>Paso 36: cuantas apariciones hay (FairUnease mide cuanto se avanzo).</summary>
     public int Count => sightings != null ? sightings.Length : 0;
+    /// <summary>Paso 52: la aparicion numero i (la usa PasadaDePrueba para seguir al gato).</summary>
+    public LeadingCat Sighting(int i) => sightings != null && i >= 0 && i < sightings.Length ? sightings[i] : null;
 
     /// <summary>Lo usa la herramienta de editor.</summary>
     public void Setup(LeadingCat[] cats, AlleyGate alleyGate, GameObject exit)

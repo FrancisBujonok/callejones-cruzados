@@ -69,6 +69,11 @@ public class FairClock : MonoBehaviour
     [SerializeField] private float skyStarHeightNight = 28f;
 
     [Header("Pruebas")]
+    [Header("Paso 52: los papeles")]
+    [Tooltip("Los carteles de papel y las fotocopias tienen un poco de brillo propio para que se lean de dia. " +
+             "De noche les queda esta parte de ese brillo (1 = igual que de dia, 0 = nada).")]
+    [SerializeField] private float paperNight = 0.25f;
+
     [SerializeField] private bool debugKeys = true;
 
     private struct Look
@@ -87,6 +92,9 @@ public class FairClock : MonoBehaviour
     private readonly Dictionary<Material, Material> offOf = new Dictionary<Material, Material>();
     private Material[] onMats;
     private bool saidLights;
+    // Paso 52: copias de los materiales de papel (para bajarles el brillo sin tocar los originales).
+    private readonly Dictionary<Material, Material> paperOf = new Dictionary<Material, Material>();
+    private readonly Dictionary<Material, Color> paperDay = new Dictionary<Material, Color>();
     private Camera cam;
 
     /// <summary>Lo usa la herramienta de editor.</summary>
@@ -132,6 +140,7 @@ public class FairClock : MonoBehaviour
             onMats[i] = lamps[i].sharedMaterial;
             lampOn[i] = true;
         }
+        FindPapers();
         dusk = 0f;
         Apply(0f, true);
     }
@@ -141,6 +150,7 @@ public class FairClock : MonoBehaviour
         Dusk = 0f;
         RenderSettings.ambientProbe = dayProbe; // que en el editor no quede la noche
         foreach (Material m in offOf.Values) if (m != null) Destroy(m);
+        foreach (Material m in paperOf.Values) if (m != null) Destroy(m);
         if (sky != null) Destroy(sky);
     }
 
@@ -217,6 +227,10 @@ public class FairClock : MonoBehaviour
             sky.SetFloat("_StarMinHeight", Mathf.Lerp(day.starHeight, skyStarHeightNight, k));
         }
 
+        // Paso 52: los papeles brillan menos de noche (de dia se leen; de noche no son lamparas).
+        foreach (KeyValuePair<Material, Color> p in paperDay)
+            p.Key.SetColor("_EmissionColor", p.Value * Mathf.Lerp(1f, paperNight, k));
+
         // Las luces: cada una se prende en su momento (y queda prendida).
         if (lamps == null) return;
         for (int i = 0; i < lamps.Length; i++)
@@ -230,6 +244,38 @@ public class FairClock : MonoBehaviour
             if (on && !force && !saidLights && r.name == "Bombitas" && SeenNow(r)) SayLights();
         }
     }
+
+    /// <summary>
+    /// Paso 52: busca los carteles de papel y las fotocopias (por el nombre del material) y les pone
+    /// una copia del material, para poder bajarle el brillo de noche.
+    /// </summary>
+    private void FindPapers()
+    {
+        var lampSet = new HashSet<Renderer>();
+        if (lamps != null) foreach (Renderer l in lamps) if (l != null) lampSet.Add(l);
+        foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (lampSet.Contains(r)) continue;
+            Material[] mats = r.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (!IsPaper(mats[i])) continue;
+                if (!paperOf.TryGetValue(mats[i], out Material copy))
+                {
+                    copy = new Material(mats[i]) { name = mats[i].name }; // mismo nombre: SignCatalog y SignInspector buscan por nombre
+                    paperOf[mats[i]] = copy;
+                    paperDay[copy] = mats[i].GetColor("_EmissionColor");
+                }
+                mats[i] = copy;
+                changed = true;
+            }
+            if (changed) r.sharedMaterials = mats;
+        }
+    }
+
+    private static bool IsPaper(Material m) =>
+        m != null && m.HasProperty("_EmissionColor") && (m.name.Contains("_papel") || m.name.Contains("fotocopia"));
 
     private static Color Ratio(Color from, Color to) => new Color(
         to.r / Mathf.Max(0.01f, from.r), to.g / Mathf.Max(0.01f, from.g), to.b / Mathf.Max(0.01f, from.b));

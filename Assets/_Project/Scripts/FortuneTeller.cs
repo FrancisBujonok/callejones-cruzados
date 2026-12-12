@@ -95,7 +95,7 @@ public class FortuneTeller : MonoBehaviour
         if (FairPocket.HasItem("Papelito"))
         {
             InteractPrompt.Show("E  -  La adivina");
-            if (UsePressed()) { ThoughtText.Show(againLine, 3.5f); againAt = Time.time + 4f; }
+            if (UsePressed()) { ThoughtText.ShowNow(againLine, 3.5f); againAt = Time.time + 4f; }
             return;
         }
         if (!FairPocket.CanPay(price))
@@ -135,7 +135,7 @@ public class FortuneTeller : MonoBehaviour
         if (script == null || step >= script.Length) { End(); return; }
         bool isFortune = script[step] == FairPocket.Fortune;
         float seconds = isFortune ? 5.5f : 3.8f;
-        ThoughtText.Show(script[step], seconds);
+        ThoughtText.ShowNow(script[step], seconds); // Paso 52: la lectura no espera en la fila
         nextAt = Time.time + seconds + 0.3f;
         if (isFortune && chimes != null) chimes.Play();
     }

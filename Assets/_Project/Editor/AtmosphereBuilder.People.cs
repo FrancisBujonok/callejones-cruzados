@@ -18,7 +18,8 @@ using UnityEngine.SceneManagement;
 /// - BuildPerson (FairLife.cs) usa esto si el modelo existe; si no, arma la persona de cajas.
 /// - El look sale del nombre de la persona (siempre el mismo para el mismo nombre), de su papel
 ///   (vendedores, clientes, sentados, los que pasean), de si es un nene (escala chica) y de los
-///   especiales: la adivina, el del tambor, el musico, la duena del gato y los trabajadores.
+///   especiales: la adivina, el del tambor, el musico y los trabajadores (Paso 52: sin la duena
+///   del gato, que se fue en el Paso 46; su textura queda en Looks sin usar).
 /// - Menu Callejones > Gente (cuerpos de Blender): cambia los cuerpos de cajas por los de Blender en
 ///   la escena abierta, sin rearmar el resto (deja colliders, charlas, recorridos y papeles).
 ///
@@ -71,7 +72,6 @@ public static partial class AtmosphereBuilder
         new PeopleLook("YukataBlanca", "Yukata", "yukata", "PeloLargo"),
         new PeopleLook("YukataVioleta", "Yukata", "yukata", "Rodete"),
         new PeopleLook("Adivina", "Yukata", "especial", "PeloLargo"),
-        new PeopleLook("DuenaDelGato", "Yukata", "especial", "Rodete"),
         new PeopleLook("NeneRayas", "Nene", "nene"),
         new PeopleLook("NeneGorra", "Nene", "nene", "Gorra"),
         new PeopleLook("NeneJinbei", "Nene", "nene"),
@@ -150,9 +150,6 @@ public static partial class AtmosphereBuilder
         // La guitarra: el mastil a la izquierda del musico (la mano izquierda arma los acordes).
         Transform guitar = root.Find("Guitarra");
         if (guitar != null) guitar.localScale = new Vector3(-1f, 1f, 1f);
-        // Los afiches de la duena del gato: en la mano derecha, adelante (pose "Mostrador").
-        Transform flyers = root.Find("Afiches");
-        if (flyers != null) flyers.localPosition = new Vector3(0.05f, 0.08f, 0.14f);
     }
 
     // ================================================================== eleccion de look y pose
@@ -168,7 +165,6 @@ public static partial class AtmosphereBuilder
     {
         if (personName.StartsWith("Adivina")) return "Adivina";
         if (personName.StartsWith("Tambor")) return "Tambor";
-        if (personName.StartsWith("DuenaDelGato")) return "DuenaDelGato";
         if (personName.StartsWith("Musico")) return "HombreCampera";
         var rng = new System.Random((int)(PeopleHash(personName) & 0x7fffffff));
         string cat;
@@ -193,7 +189,7 @@ public static partial class AtmosphereBuilder
     {
         if (personName.StartsWith("Musico")) return "Guitarra";
         if (pose == Pose.Seated) return "Sentado";
-        if (role == FairPerson.Role.Vendor || personName.StartsWith("DuenaDelGato")) return "Mostrador";
+        if (role == FairPerson.Role.Vendor) return "Mostrador";
         return "Quieto";
     }
 

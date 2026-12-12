@@ -148,7 +148,8 @@ public class FairUnease : MonoBehaviour
         if (!sawSign) CheckChangedSignSeen();
 
         // La gente que se queda quieta mirando.
-        if (Level >= 0.5f && t >= nextFreeze)
+        // Paso 52: no durante el show (ahi todos estan quietos mirando el escenario, y es normal).
+        if (Level >= 0.5f && t >= nextFreeze && !FairShow.Active)
         {
             nextFreeze = t + Random.Range(35f, 60f) * (1.3f - Level * 0.5f);
             FairWalker.Freeze(Random.Range(2.5f, 4f), 0.35f + 0.5f * Ramp(0.5f, 1f));

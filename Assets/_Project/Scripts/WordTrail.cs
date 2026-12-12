@@ -99,7 +99,8 @@ public class WordTrail : MonoBehaviour
             // Si no encontro a nadie cerca, vuelve a probar pronto.
             nextMurmur = Time.time + (Murmur(false) ? Random.Range(everySeconds.x, everySeconds.y) : 3f);
         }
-        else if (stage == 2 && !toldToPlayer)
+        // Paso 52: si la bailarina ya se la dijo (idea 2), el vendedor no la repite.
+        else if (stage == 2 && !toldToPlayer && FairWord.Idea < 2)
         {
             TellPlayer();
         }
@@ -205,15 +206,19 @@ public class WordTrail : MonoBehaviour
     // ------------------------------------------------------------------ la voz
 
     /// <summary>Alguien dice la palabra (lo usa FairTalk). voice -1: segun el nombre.</summary>
-    public static void SayFrom(Transform speaker, int voice)
+    public static void SayFrom(Transform speaker, int voice, float reach = 1.5f)
     {
         if (Instance == null || speaker == null) return;
         if (voice < 0) voice = Mathf.Abs(speaker.name.GetHashCode()) % 2; // hombre o mujer
-        Instance.Say(speaker, voice, 1f);
+        Instance.Say(speaker, voice, 1f, reach);
         FairWord.MarkHeard();
     }
 
-    private void Say(Transform speaker, int voice, float volume)
+    /// <summary>
+    /// 'reach': hasta cuantos metros se oye a todo volumen (Paso 52: la bailarina habla desde el
+    /// escenario con 8; el resto, con 1,5 como siempre).
+    /// </summary>
+    private void Say(Transform speaker, int voice, float volume, float reach = 1.5f)
     {
         if (voices == null || voices.Length == 0 || mouths == null || mouths.Length == 0) return;
         AudioSource mouth = mouths[mouthIndex++ % mouths.Length];
@@ -221,6 +226,8 @@ public class WordTrail : MonoBehaviour
         PersonRig rig = speaker.GetComponent<PersonRig>();
         Vector3 head = rig != null && rig.Head != null ? rig.Head.position : speaker.position + Vector3.up * 1.55f;
         mouth.transform.position = head;
+        mouth.minDistance = reach;
+        mouth.maxDistance = Mathf.Max(14f, reach * 4f);
         mouth.pitch = Random.Range(0.96f, 1.04f);
         mouth.PlayOneShot(voices[Mathf.Clamp(voice, 0, voices.Length - 1)], volume);
     }

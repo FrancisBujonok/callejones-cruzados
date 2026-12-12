@@ -12,7 +12,8 @@ using UnityEngine.InputSystem;
 ///   baile en Gente.fbx): mira la luna con la mano derecha, con la izquierda, empuja, descansa y
 ///   aplaude dos veces. Cada pose dice hacia donde apunta el brazo y el antebrazo, en el espacio del
 ///   cuerpo (x derecha, y arriba, z adelante); el script gira cada hueso para que apunte ahi.
-/// - Si el jugador estuvo mirando el show (a menos de watchNear metros) y se va (mas de leaveAt),
+/// - Si el jugador estuvo mirando el show (a menos de watchNear metros, con ella en pantalla, al menos
+///   watchNeeded segundos: Paso 52) y se va (mas de leaveAt),
 ///   deja de bailar, se da vuelta y lo mira. La primera vez dice la palabra (WordTrail.SayFrom).
 ///   Cuando el jugador ya esta lejos (o no la ve), vuelve a bailar.
 ///
@@ -37,6 +38,8 @@ public class FairDancer : MonoBehaviour
     [Header("Mirar al que se va")]
     [Tooltip("A esta distancia (metros) cuenta que el jugador esta mirando el show.")]
     [SerializeField] private float watchNear = 9f;
+    [Tooltip("Cuantos segundos tiene que estar cerca y mirandola para que cuente que miro el show.")]
+    [SerializeField] private float watchNeeded = 6f;
     [Tooltip("Si el jugador estuvo mirando y se aleja mas que esto, ella deja de bailar y lo mira.")]
     [SerializeField] private float leaveAt = 10.5f;
     [Tooltip("Mas lejos que esto (o si el jugador ya no la ve), vuelve a bailar.")]
@@ -67,7 +70,7 @@ public class FairDancer : MonoBehaviour
     private Camera cam;
     private float danceWeight, turn, watchStart, clock;
     private bool playerWatched, saidWord, toldStare;
-    private readonly System.Collections.Generic.List<string> pending = new System.Collections.Generic.List<string>();
+    private float watchedSeconds;
     private Quaternion stageRotation;
 
     /// <summary>Lo usa la herramienta de editor.</summary>
@@ -103,32 +106,37 @@ public class FairDancer : MonoBehaviour
             case State.Dancing:
                 if (!FairShow.Active && !Seen()) { Hide(); break; }
                 float d = FlatDistance();
-                if (d < watchNear) playerWatched = true;
+                // Paso 52: cuenta como que la miro solo si estuvo cerca Y mirandola un rato (no alcanza
+                // con pasar por el escenario siguiendo al gato).
+                if (d < watchNear && Seen()) watchedSeconds += Time.deltaTime;
+                if (watchedSeconds >= watchNeeded) playerWatched = true;
                 if (playerWatched && d > leaveAt && FairShow.Active) StartWatching();
                 break;
             case State.Watching:
                 float far = FlatDistance();
+                // Si se fue de espaldas, el pensamiento llega cuando se da vuelta y la ve (antes de la palabra).
+                if (!toldStare && Seen()) { toldStare = true; Think("La que baila con la máscara de gato paró. Me está mirando a mí."); }
                 // La palabra, una sola vez, cuando ya se dio vuelta del todo.
                 if (!saidWord && Time.time - watchStart > 2.6f)
                 {
                     saidWord = true;
-                    WordTrail.SayFrom(transform, voice);
+                    toldStare = true; // si no la vio parar, despues ya no tiene sentido decirlo
+                    // Paso 52: la voz llega lejos (desde el escenario, a mas de 10 m).
+                    WordTrail.SayFrom(transform, voice, 8f);
                     Think(FairWord.Format("«{Palabra}». Desde el escenario, con la máscara puesta. Para mí."));
+                    // Paso 52: si todavia no se la habia dicho nadie a el, esta es la idea nueva (el vendedor ya no la repite).
+                    if (FairWord.SetIdea(2)) { Think(FairWord.Ideas[2]); PocketView.Flash(2.5f); }
                 }
-                // Si se fue de espaldas, el pensamiento llega cuando se da vuelta y la ve.
-                if (!toldStare && Seen()) { toldStare = true; Think("La que baila con la máscara de gato paró. Me está mirando a mí."); }
                 bool lost = Time.time - watchStart > 8f && !Seen();
                 if (Time.time - watchStart > 4f && (far > forgetAt || lost || far < watchNear - 2f))
                 {
                     state = State.Dancing;
-                    playerWatched = far < watchNear;
+                    playerWatched = false;
+                    watchedSeconds = 0f;
                 }
                 if (!FairShow.Active && !Seen()) Hide();
                 break;
         }
-
-        // Los pensamientos esperan a que no haya otro en pantalla (los murmullos de WordTrail, por ejemplo).
-        if (pending.Count > 0 && !ThoughtText.Visible) { ThoughtText.Show(pending[0], 4f); pending.RemoveAt(0); }
 
         // El baile entra y sale de a poco; el cuerpo gira hacia el jugador o vuelve al publico.
         float wantDance = state == State.Dancing ? 1f : 0f;
@@ -149,6 +157,8 @@ public class FairDancer : MonoBehaviour
         state = State.Watching;
         watchStart = Time.time;
         toldStare = saidWord; // el pensamiento de que me mira, solo la primera vez
+        // Paso 52: la primera vez que para, el tambor para con ella (y asi la palabra se oye).
+        if (!saidWord) FairShow.Hush(7f);
     }
 
     private void Hide()
@@ -223,7 +233,8 @@ public class FairDancer : MonoBehaviour
 
     // ------------------------------------------------------------------ ayudas
 
-    private void Think(string line) => pending.Add(line);
+    // Paso 52: ThoughtText ya tiene su fila de espera: no pisa la linea que este en pantalla.
+    private void Think(string line) => ThoughtText.Show(line, 4f);
 
     private float FlatDistance()
     {
