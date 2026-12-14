@@ -1,0 +1,38 @@
+{
+ "materials": {
+  "Chica.eyebrow011": {
+   "tex": "eyebrow011.png",
+   "alpha": true
+  },
+  "Chica.eyelashes02": {
+   "tex": "eyelashes02.png",
+   "alpha": true
+  },
+  "Chica.body": {
+   "tex": "young_lightskinned_female_diffuse3.png",
+   "alpha": false
+  },
+  "Chica_ojos": {
+   "tex": "brownlight_eye.png",
+   "alpha": false
+  },
+  "Chica.ponytail01": {
+   "tex": "ponytail01_diffuse.png",
+   "alpha": true
+  },
+  "Chica.shoes03": {
+   "tex": "shoes03_diffuse.png",
+   "alpha": false
+  },
+  "Chica.toigo_basic_tucked_t-shirt": {
+   "tex": "T-shirt_basic.png",
+   "alpha": false
+  },
+  "Chica.toigo_wool_pants": {
+   "tex": "Pants_wool.png",
+   "alpha": false
+  }
+ },
+ "tints": {},
+ "tris": 7879
+}

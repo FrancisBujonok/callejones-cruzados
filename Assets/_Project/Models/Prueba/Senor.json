@@ -1,0 +1,38 @@
+{
+ "materials": {
+  "Senor.eyebrow005.001": {
+   "tex": "eyebrow005.png",
+   "alpha": true
+  },
+  "Senor.eyelashes01.001": {
+   "tex": "eyelashes01.png",
+   "alpha": true
+  },
+  "Senor.fedora01.001": {
+   "tex": "fedora_diffuse.png",
+   "alpha": false
+  },
+  "Senor_ojos.001": {
+   "tex": "grey_eye.png",
+   "alpha": false
+  },
+  "Senor.body.001": {
+   "tex": "old_eurasian_male_diffuse.png",
+   "alpha": false
+  },
+  "Senor.male_casualsuit05.001": {
+   "tex": "male_casualsuit05_diffuse.png",
+   "alpha": false
+  },
+  "Senor.shoes04": {
+   "tex": "shoes04_diffuse.png",
+   "alpha": false
+  },
+  "Senor.short03.001": {
+   "tex": "short03_diffuse.png",
+   "alpha": true
+  }
+ },
+ "tints": {},
+ "tris": 7086
+}

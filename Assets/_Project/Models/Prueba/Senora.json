@@ -1,0 +1,34 @@
+{
+ "materials": {
+  "Senora.bob02.004": {
+   "tex": "bob02_diffuse.png",
+   "alpha": true
+  },
+  "Senora.eyebrow010.004": {
+   "tex": "eyebrow010.png",
+   "alpha": true
+  },
+  "Senora.eyelashes02.004": {
+   "tex": "eyelashes02.png",
+   "alpha": true
+  },
+  "Senora.body.004": {
+   "tex": "old_lightskinned_female_diffuse2.png",
+   "alpha": false
+  },
+  "Senora.female_elegantsuit01.002": {
+   "tex": "female_elegantsuit01_diffuse.png",
+   "alpha": false
+  },
+  "Senora_ojos.004": {
+   "tex": "brown_eye.png",
+   "alpha": false
+  },
+  "Senora.shoes02.004": {
+   "tex": "shoes02_diffuse.png",
+   "alpha": false
+  }
+ },
+ "tints": {},
+ "tris": 6387
+}
