@@ -22,7 +22,7 @@ using UnityEngine.Rendering;
 /// desde Blender. Lo corre solo la feria si hace falta.
 ///
 /// AttachPeopleModel (People.cs) usa una persona nueva cuando hay una para la categoria del look;
-/// si no (nenes y la bailarina, por ahora), usa el cuerpo viejo de Gente.fbx.
+/// si no (la bailarina, por ahora), usa el cuerpo viejo de Gente.fbx.
 /// </summary>
 public static partial class AtmosphereBuilder
 {
@@ -34,14 +34,16 @@ public static partial class AtmosphereBuilder
     private static readonly Dictionary<string, string[]> NewPeopleByCategory = new Dictionary<string, string[]>
     {
         // Una persona repetida en la lista sale mas seguido.
-        { "vendedor", new[] { "Vendedor", "Vendedor", "Muchacho", "Senor" } },
-        { "vendedora", new[] { "Chica", "Chica", "Senora" } },
-        { "hombre", new[] { "Muchacho", "Muchacho", "Vendedor", "Vendedor", "Senor" } },
-        { "mujer", new[] { "Chica", "Chica", "Senora" } },
-        { "yukata", new[] { "Chica", "Chica", "Senora" } }, // hasta que haya yukatas
+        { "vendedor", new[] { "Vendedor", "Vendedor", "HombreMedio", "Muchacho", "Trabajador", "Senor" } },
+        { "vendedora", new[] { "MujerMedia", "MujerMedia", "Chica", "Senora" } },
+        { "hombre", new[] { "Muchacho", "Joven", "Joven", "HombreMedio", "Vendedor", "Senor" } },
+        { "mujer", new[] { "Chica", "MujerJoven", "MujerJoven", "MujerMedia", "Senora" } },
+        { "yukata", new[] { "MujerJoven", "Chica", "MujerMedia" } }, // hasta que haya yukatas
         { "viejo", new[] { "Senor" } },
         { "vieja", new[] { "Senora" } },
-        { "trabajador", new[] { "Muchacho", "Vendedor" } },
+        { "trabajador", new[] { "Trabajador", "Trabajador", "Muchacho" } },
+        { "nene", new[] { "Nene" } },
+        { "nena", new[] { "Nena" } },
     };
 
     // Looks especiales con una persona fija.
@@ -268,7 +270,6 @@ public static partial class AtmosphereBuilder
     /// </summary>
     private static Transform TryAttachNewPerson(Transform root, PeopleLook look, string baseState)
     {
-        if (root.lossyScale.y < 0.8f) return null; // los nenes, todavia con el cuerpo viejo
         if (!NewPeopleByLook.TryGetValue(look.name, out string person))
         {
             if (!NewPeopleByCategory.TryGetValue(look.category, out string[] options)) return null;
@@ -284,6 +285,10 @@ public static partial class AtmosphereBuilder
         model.transform.localPosition = Vector3.zero;
         model.transform.localRotation = Quaternion.identity;
         model.transform.localScale = Vector3.one;
+        // Los nenes nuevos ya tienen tamano de nene: se deshace la escala chica que la feria les pone
+        // a los nenes (pensada para los cuerpos viejos de adulto).
+        bool child = look.category == "nene" || look.category == "nena";
+        if (child && root.lossyScale.y > 0.01f) model.transform.localScale = Vector3.one / root.lossyScale.y;
 
         int tint = (int)(PeopleHash(root.name + "tono") % (uint)ClothesTints.Length);
         foreach (SkinnedMeshRenderer r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
