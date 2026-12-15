@@ -1,0 +1,36 @@
+{
+ "materials": {
+  "Bailarina.eyebrow010": {
+   "tex": "eyebrow010.png",
+   "alpha": true
+  },
+  "Bailarina.eyelashes02": {
+   "tex": "eyelashes02.png",
+   "alpha": true
+  },
+  "Bailarina.body": {
+   "tex": "young_lightskinned_female_diffuse3.png",
+   "alpha": false
+  },
+  "Bailarina_ojos": {
+   "tex": "brown_eye.png",
+   "alpha": false
+  },
+  "Bailarina.ponytail01": {
+   "tex": "ponytail01_diffuse.png",
+   "alpha": true
+  },
+  "Bailarina.shoes03": {
+   "tex": "shoes03_diffuse.png",
+   "alpha": false
+  },
+  "Bailarina.toigo_basic_tucked_t-shirt": {
+   "tex": "Bailarina_yukata_arriba_diffuse.png",
+   "alpha": false
+  },
+  "Bailarina.toigo_harem_pants": {
+   "tex": "Bailarina_yukata_abajo_diffuse.png",
+   "alpha": false
+  }
+ }
+}

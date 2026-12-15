@@ -1,0 +1,36 @@
+{
+ "materials": {
+  "MujerYukata.eyebrow010": {
+   "tex": "eyebrow010.png",
+   "alpha": true
+  },
+  "MujerYukata.eyelashes02": {
+   "tex": "eyelashes02.png",
+   "alpha": true
+  },
+  "MujerYukata.body": {
+   "tex": "young_lightskinned_female_diffuse3.png",
+   "alpha": false
+  },
+  "MujerYukata_ojos": {
+   "tex": "brown_eye.png",
+   "alpha": false
+  },
+  "MujerYukata.ponytail01": {
+   "tex": "ponytail01_diffuse.png",
+   "alpha": true
+  },
+  "MujerYukata.shoes03": {
+   "tex": "shoes03_diffuse.png",
+   "alpha": false
+  },
+  "MujerYukata.toigo_basic_tucked_t-shirt": {
+   "tex": "MujerYukata_yukata_arriba_diffuse.png",
+   "alpha": false
+  },
+  "MujerYukata.toigo_harem_pants": {
+   "tex": "MujerYukata_yukata_abajo_diffuse.png",
+   "alpha": false
+  }
+ }
+}

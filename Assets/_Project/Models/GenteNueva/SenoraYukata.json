@@ -1,0 +1,36 @@
+{
+ "materials": {
+  "SenoraYukata.bob01": {
+   "tex": "bob01_diffuse.png",
+   "alpha": true
+  },
+  "SenoraYukata.eyebrow012": {
+   "tex": "eyebrow012.png",
+   "alpha": true
+  },
+  "SenoraYukata.eyelashes02": {
+   "tex": "eyelashes02.png",
+   "alpha": true
+  },
+  "SenoraYukata.body": {
+   "tex": "middleage_lightskinned_female_diffuse2.png",
+   "alpha": false
+  },
+  "SenoraYukata_ojos": {
+   "tex": "brown_eye.png",
+   "alpha": false
+  },
+  "SenoraYukata.shoes02": {
+   "tex": "shoes02_diffuse.png",
+   "alpha": false
+  },
+  "SenoraYukata.toigo_basic_tucked_t-shirt": {
+   "tex": "SenoraYukata_yukata_arriba_diffuse.png",
+   "alpha": false
+  },
+  "SenoraYukata.toigo_harem_pants": {
+   "tex": "SenoraYukata_yukata_abajo_diffuse.png",
+   "alpha": false
+  }
+ }
+}
