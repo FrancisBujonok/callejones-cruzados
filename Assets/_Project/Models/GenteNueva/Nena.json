@@ -1,0 +1,36 @@
+{
+ "materials": {
+  "Nena.braid01": {
+   "tex": "braid01_diffuse.png",
+   "alpha": true
+  },
+  "Nena.eyebrow011": {
+   "tex": "eyebrow011.png",
+   "alpha": true
+  },
+  "Nena.eyelashes02": {
+   "tex": "eyelashes02.png",
+   "alpha": true
+  },
+  "Nena.body": {
+   "tex": "young_lightskinned_female_diffuse3.png",
+   "alpha": false
+  },
+  "Nena_ojos": {
+   "tex": "brownlight_eye.png",
+   "alpha": false
+  },
+  "Nena.shoes03": {
+   "tex": "shoes03_diffuse.png",
+   "alpha": false
+  },
+  "Nena.toigo_camisole_top": {
+   "tex": "CamisoleTop.png",
+   "alpha": false
+  },
+  "Nena.toigo_harem_pants": {
+   "tex": "HaremPants.png",
+   "alpha": false
+  }
+ }
+}

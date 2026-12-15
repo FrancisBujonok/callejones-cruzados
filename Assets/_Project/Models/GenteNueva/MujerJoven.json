@@ -1,0 +1,32 @@
+{
+ "materials": {
+  "MujerJoven.eyebrow010": {
+   "tex": "eyebrow010.png",
+   "alpha": true
+  },
+  "MujerJoven.eyelashes02": {
+   "tex": "eyelashes02.png",
+   "alpha": true
+  },
+  "MujerJoven.body": {
+   "tex": "young_lightskinned_female_diffuse3.png",
+   "alpha": false
+  },
+  "MujerJoven.female_casualsuit02": {
+   "tex": "female_casualsuit02_diffuse.png",
+   "alpha": false
+  },
+  "MujerJoven.long01": {
+   "tex": "long01_diffuse.png",
+   "alpha": true
+  },
+  "MujerJoven_ojos": {
+   "tex": "brown_eye.png",
+   "alpha": false
+  },
+  "MujerJoven.shoes03": {
+   "tex": "shoes03_diffuse.png",
+   "alpha": false
+  }
+ }
+}

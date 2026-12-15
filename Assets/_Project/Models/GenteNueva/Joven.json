@@ -1,0 +1,32 @@
+{
+ "materials": {
+  "Joven.eyebrow003": {
+   "tex": "eyebrow003.png",
+   "alpha": true
+  },
+  "Joven.eyelashes01": {
+   "tex": "eyelashes01.png",
+   "alpha": true
+  },
+  "Joven_ojos": {
+   "tex": "brown_eye.png",
+   "alpha": false
+  },
+  "Joven.body": {
+   "tex": "young_lightskinned_male_diffuse3.png",
+   "alpha": false
+  },
+  "Joven.male_casualsuit01": {
+   "tex": "male_casualsuit01_diffuse.png",
+   "alpha": false
+  },
+  "Joven.shoes03": {
+   "tex": "shoes03_diffuse.png",
+   "alpha": false
+  },
+  "Joven.short02": {
+   "tex": "short02_diffuse.png",
+   "alpha": true
+  }
+ }
+}

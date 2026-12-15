@@ -1,0 +1,36 @@
+{
+ "materials": {
+  "MujerMedia.bob01": {
+   "tex": "bob01_diffuse.png",
+   "alpha": true
+  },
+  "MujerMedia.eyebrow012": {
+   "tex": "eyebrow012.png",
+   "alpha": true
+  },
+  "MujerMedia.eyelashes02": {
+   "tex": "eyelashes02.png",
+   "alpha": true
+  },
+  "MujerMedia.body": {
+   "tex": "middleage_lightskinned_female_diffuse2.png",
+   "alpha": false
+  },
+  "MujerMedia_ojos": {
+   "tex": "brown_eye.png",
+   "alpha": false
+  },
+  "MujerMedia.shoes05": {
+   "tex": "shoes05_diffuse.png",
+   "alpha": false
+  },
+  "MujerMedia.toigo_basic_tucked_t-shirt": {
+   "tex": "T-shirt_basic.png",
+   "alpha": false
+  },
+  "MujerMedia.toigo_harem_pants": {
+   "tex": "HaremPants.png",
+   "alpha": false
+  }
+ }
+}

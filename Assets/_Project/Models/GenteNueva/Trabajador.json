@@ -1,0 +1,32 @@
+{
+ "materials": {
+  "Trabajador.eyebrow006": {
+   "tex": "eyebrow006.png",
+   "alpha": true
+  },
+  "Trabajador.eyelashes01": {
+   "tex": "eyelashes01.png",
+   "alpha": true
+  },
+  "Trabajador_ojos": {
+   "tex": "brown_eye.png",
+   "alpha": false
+  },
+  "Trabajador.body": {
+   "tex": "middleage_lightskinned_male_diffuse2.png",
+   "alpha": false
+  },
+  "Trabajador.male_worksuit01": {
+   "tex": "male_worksuit01_diffuse.png",
+   "alpha": false
+  },
+  "Trabajador.shoes04": {
+   "tex": "shoes04_diffuse.png",
+   "alpha": false
+  },
+  "Trabajador.short03": {
+   "tex": "short03_diffuse.png",
+   "alpha": true
+  }
+ }
+}

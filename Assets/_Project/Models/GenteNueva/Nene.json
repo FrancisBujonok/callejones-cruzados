@@ -1,0 +1,36 @@
+{
+ "materials": {
+  "Nene.cortu_cargo_pants": {
+   "tex": "cargo_pants_diff.png",
+   "alpha": false
+  },
+  "Nene.eyebrow002.001": {
+   "tex": "eyebrow002.png",
+   "alpha": true
+  },
+  "Nene.eyelashes01.001": {
+   "tex": "eyelashes01.png",
+   "alpha": true
+  },
+  "Nene_ojos.001": {
+   "tex": "brown_eye.png",
+   "alpha": false
+  },
+  "Nene.body.001": {
+   "tex": "young_lightskinned_male_diffuse3.png",
+   "alpha": false
+  },
+  "Nene.shoes01.001": {
+   "tex": "shoes01_diffuse.png",
+   "alpha": false
+  },
+  "Nene.short04.001": {
+   "tex": "short04_diffuse.png",
+   "alpha": true
+  },
+  "Nene.toigo_basic_tucked_t-shirt.001": {
+   "tex": "T-shirt_basic.png",
+   "alpha": false
+  }
+ }
+}
