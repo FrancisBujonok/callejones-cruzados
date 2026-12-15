@@ -3,7 +3,7 @@ Paso 53: arma las personas nuevas de la feria con MPFB2 (MakeHuman para Blender)
 
 Uso: abrir Blender (con la extension MPFB y los paquetes de recursos instalados), ir a Scripting,
 abrir este archivo y darle Run. Arma las personas de la lista PERSONAS y exporta cada una a
-Assets/_Project/Models/Prueba/<Nombre>.fbx (con sus texturas en <Nombre>.fbm y un <Nombre>.json
+Assets/_Project/Models/GenteNueva/<Nombre>.fbx (con sus texturas en <Nombre>.fbm y un <Nombre>.json
 que dice que textura va en cada material; Unity lo lee para armar los materiales PS1).
 
 Recursos (todos CC0) en Documents/Callejones/Blender/mpfb_packs:
@@ -23,7 +23,7 @@ from mathutils import Vector, Matrix
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService
 
 UD = os.path.join(os.environ["APPDATA"], r"Blender Foundation\Blender\5.3\extensions\.user\blender_org\mpfb\data")
-OUT = os.path.expanduser(r"~\Documents\Callejones\Callejones-Cruzados\Assets\_Project\Models\Prueba")
+OUT = os.path.expanduser(r"~\Documents\Callejones\Callejones-Cruzados\Assets\_Project\Models\GenteNueva")
 
 
 def J(*p):

@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Paso 53: Callejones > Gente nueva > Mostrar en la escena. Pone las cinco personas nuevas
-/// (Models/Prueba) en fila, delante de donde empieza el jugador, para verlas. Dale Play: el que
+/// (Models/GenteNueva) en fila, delante de donde empieza el jugador, para verlas. Dale Play: el que
 /// esta en el medio camina en el lugar y los demas hacen otras animaciones (quieto, mostrador,
 /// senalar, saludar), una despues de la otra.
 ///
@@ -13,7 +13,7 @@ using UnityEngine;
 /// </summary>
 public static class GenteNuevaVitrina
 {
-    private const string Dir = "Assets/_Project/Models/Prueba/";
+    private const string Dir = "Assets/_Project/Models/GenteNueva/";
     private const string RootName = "VitrinaGenteNueva";
     private static readonly string[] Names = { "Vendedor", "Senora", "Chica", "Muchacho", "Senor" };
     private static readonly string[] States = { "Mostrador", "Quieto", "Caminar", "Senalar", "Saludar" };

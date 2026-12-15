@@ -25,6 +25,11 @@ using UnityEngine.SceneManagement;
 ///
 /// Los modelos se arman en Blender con Documents/Callejones/Blender/gente.py (cuerpos, pesos y
 /// texturas), gente_looks.py (las vestimentas) y gente_anim.py (las animaciones).
+///
+/// Paso 53: casi toda la gente usa ahora las personas nuevas de Models/GenteNueva (proporciones
+/// reales, piel de foto; ver AtmosphereBuilder.NewPeople.cs). El look elegido aca decide la
+/// categoria (vendedor, mujer, viejo...) y de ahi sale la persona nueva. Los nenes y la bailarina
+/// siguen con estos cuerpos hasta que tengan los suyos.
 /// </summary>
 public static partial class AtmosphereBuilder
 {
@@ -202,6 +207,9 @@ public static partial class AtmosphereBuilder
     private static Transform AttachPeopleModel(Transform root, string lookName, string baseState)
     {
         PeopleLook look = System.Array.Find(PeopleLooks, l => l.name == lookName) ?? PeopleLooks[0];
+        // Paso 53: si hay una persona nueva (MPFB2) para este look, va esa (NewPeople.cs).
+        Transform newHead = TryAttachNewPerson(root, look, baseState);
+        if (newHead != null) return newHead;
         var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(PeopleFbx);
         var model = (GameObject)PrefabUtility.InstantiatePrefab(fbx, root);
         PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
