@@ -32,19 +32,36 @@ public static partial class AtmosphereBuilder
         anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
         // La mascara: delante de la cara, un poco arriba del hueso de la cabeza (que esta en el cuello).
+        // Paso 53: con la cabeza nueva la cara queda 12 cm adelante y 5 cm arriba del hueso; la mascara va
+        // 16 cm adelante (para no quedar detras de los ojos) y mas chica, para tapar solo la cara.
         var d = new MeshDraft();
         MaskModel(d, Vector3.zero, 1f, MaskKind.Gato);
         GameObject mask = FairDraft(head, "Mascara", d, ItemsMaterial(), false);
-        mask.transform.position = head.position + root.forward * 0.115f + Vector3.up * 0.1f;
+        mask.transform.position = head.position + root.forward * 0.16f + Vector3.up * 0.03f;
         mask.transform.rotation = Quaternion.LookRotation(root.forward, Vector3.up);
-        mask.transform.localScale = Vector3.one * 0.85f;
+        mask.transform.localScale = Vector3.one * 0.78f;
 
+        // Paso 53: con el cuerpo nuevo (Humanoid) los huesos se piden por lo que son (cadera, pecho...);
+        // con el viejo, por su nombre.
         root.gameObject.AddComponent<FairDancer>().Setup(model.gameObject,
-            FindDeep(model, "Cadera"), FindDeep(model, "Pecho"), head,
-            FindDeep(model, "BrazoDer"), FindDeep(model, "AntebrazoDer"), FindDeep(model, "ManoDer"),
-            FindDeep(model, "BrazoIzq"), FindDeep(model, "AntebrazoIzq"), FindDeep(model, "ManoIzq"));
+            DancerBone(model, anim, HumanBodyBones.Hips, "Cadera"), DancerBone(model, anim, HumanBodyBones.Chest, "Pecho"), head,
+            DancerBone(model, anim, HumanBodyBones.RightUpperArm, "BrazoDer"), DancerBone(model, anim, HumanBodyBones.RightLowerArm, "AntebrazoDer"),
+            DancerBone(model, anim, HumanBodyBones.RightHand, "ManoDer"),
+            DancerBone(model, anim, HumanBodyBones.LeftUpperArm, "BrazoIzq"), DancerBone(model, anim, HumanBodyBones.LeftLowerArm, "AntebrazoIzq"),
+            DancerBone(model, anim, HumanBodyBones.LeftHand, "ManoIzq"));
         // El cuerpo arranca apagado: aparece con el show (FairDancer).
         model.gameObject.SetActive(false);
+    }
+
+    /// <summary>Un hueso de la bailarina: por su papel si el cuerpo es Humanoid, si no por su nombre.</summary>
+    private static Transform DancerBone(Transform model, Animator anim, HumanBodyBones bone, string oldName)
+    {
+        if (anim != null && anim.isHuman)
+        {
+            Transform t = anim.GetBoneTransform(bone);
+            if (t != null) return t;
+        }
+        return FindDeep(model, oldName);
     }
 
     /// <summary>La textura de 256 px, sin filtro, como las otras vestimentas.</summary>

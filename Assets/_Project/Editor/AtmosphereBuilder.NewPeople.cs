@@ -22,7 +22,7 @@ using UnityEngine.Rendering;
 /// desde Blender. Lo corre solo la feria si hace falta.
 ///
 /// AttachPeopleModel (People.cs) usa una persona nueva cuando hay una para la categoria del look;
-/// si no (la bailarina, por ahora), usa el cuerpo viejo de Gente.fbx.
+/// si no, usa el cuerpo viejo de Gente.fbx (hoy ya no queda ninguno: la bailarina tambien es nueva).
 /// </summary>
 public static partial class AtmosphereBuilder
 {
@@ -34,11 +34,11 @@ public static partial class AtmosphereBuilder
     private static readonly Dictionary<string, string[]> NewPeopleByCategory = new Dictionary<string, string[]>
     {
         // Una persona repetida en la lista sale mas seguido.
-        { "vendedor", new[] { "Vendedor", "Vendedor", "HombreMedio", "Muchacho", "Trabajador", "Senor" } },
-        { "vendedora", new[] { "MujerMedia", "MujerMedia", "Chica", "Senora" } },
+        { "vendedor", new[] { "Vendedor", "Vendedor", "HombreMedio", "HombreHappi", "Muchacho", "Trabajador", "Senor" } },
+        { "vendedora", new[] { "MujerMedia", "MujerMedia", "MujerYukata", "Chica", "Senora" } },
         { "hombre", new[] { "Muchacho", "Joven", "Joven", "HombreMedio", "Vendedor", "Senor" } },
         { "mujer", new[] { "Chica", "MujerJoven", "MujerJoven", "MujerMedia", "Senora" } },
-        { "yukata", new[] { "MujerJoven", "Chica", "MujerMedia" } }, // hasta que haya yukatas
+        { "yukata", new[] { "MujerYukata", "MujerYukata", "SenoraYukata", "SenoraYukata", "MujerJoven", "Chica" } }, // remera + pantalon pintados (mpfb_gente.py); se mezclan caras para no repetir la misma
         { "viejo", new[] { "Senor" } },
         { "vieja", new[] { "Senora" } },
         { "trabajador", new[] { "Trabajador", "Trabajador", "Muchacho" } },
@@ -49,8 +49,13 @@ public static partial class AtmosphereBuilder
     // Looks especiales con una persona fija.
     private static readonly Dictionary<string, string> NewPeopleByLook = new Dictionary<string, string>
     {
-        { "Adivina", "Senora" },
-        { "Tambor", "Muchacho" },
+        { "Adivina", "SenoraYukata" },
+        { "Tambor", "HombreHappi" },
+        { "Bailarin", "Bailarina" },          // la bailarina del show (Paso 51)
+        { "VendedorHappiAzul", "HombreHappi" },
+        { "VendedorHappiRojo", "HombreHappi" },
+        { "VendedorHappiNegro", "HombreHappi" },
+        { "VendedoraHappi", "MujerYukata" },
     };
 
     // Tonos para la ropa (se multiplican con la textura). El 0 es el tono normal.
@@ -291,6 +296,7 @@ public static partial class AtmosphereBuilder
         if (child && root.lossyScale.y > 0.01f) model.transform.localScale = Vector3.one / root.lossyScale.y;
 
         int tint = (int)(PeopleHash(root.name + "tono") % (uint)ClothesTints.Length);
+        if (person == "Bailarina") tint = 0; // su ropa es la del show: siempre igual
         foreach (SkinnedMeshRenderer r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
         {
             if (IsClothes(r.gameObject.name)) r.sharedMaterial = TintedClothes(person, r.sharedMaterial, tint);
