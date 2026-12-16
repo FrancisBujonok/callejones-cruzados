@@ -63,6 +63,8 @@ public class HeldItems : MonoBehaviour
     public void Eat(Item item)
     {
         if (Busy) return;
+        // Paso 54: al rato de comer algo, mamá escribe "Comé algo..." (MamaChat).
+        if (item == Item.Brocheta || item == Item.Manzana) MamaChat.Trigger("comer", 8f);
         current = item;
         started = Time.time;
         bites = 0;

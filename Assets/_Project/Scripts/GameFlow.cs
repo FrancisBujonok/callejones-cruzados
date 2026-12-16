@@ -225,6 +225,8 @@ public class GameFlow : MonoBehaviour
                 playTime += Time.deltaTime;
                 // Paso 25: mientras se mira un cartel de cerca, Esc lo cierra (y ese Esc no pausa).
                 bool inspecting = SignInspector.IsOpen || SignInspector.ClosedFrame == Time.frameCount;
+                // Paso 54: con el celular en la mano, Esc lo guarda (y ese Esc tampoco pausa).
+                inspecting |= PhoneView.IsOpen || PhoneView.ClosedFrame == Time.frameCount;
                 if (EscapePressed() && !inspecting) Pause();
                 // En el editor, al hacer clic afuera del juego se libera el cursor: un clic lo vuelve a tomar.
                 else if (Cursor.lockState != CursorLockMode.Locked && ClickPressed()) SetCursor(true);

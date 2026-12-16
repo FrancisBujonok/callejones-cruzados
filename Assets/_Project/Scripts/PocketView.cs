@@ -22,6 +22,8 @@ using UnityEngine.InputSystem;
 /// respuesta que no sale. Primero dice "Enviando..."; cuando lo raro de la feria pasa de 0.6,
 /// "No enviado." (y asi queda, tambien en los callejones).
 ///
+/// Paso 54: el celular salió del bolsillo: ahora tiene su propia pantalla (Q, PhoneView y MamaChat).
+///
 /// Va en el panel "Bolsillo" de la interfaz. Lo arma Callejones > Menus.
 /// </summary>
 public class PocketView : MonoBehaviour
@@ -121,11 +123,11 @@ public class PocketView : MonoBehaviour
         {
             open = !open;
             Redraw();
-            // Paso 48: la primera vez que abre el bolsillo, mira el celular.
+            // Paso 54: el celular ya no va en el bolsillo: se saca con Q (PhoneView).
             if (open && !saidPhone)
             {
                 saidPhone = true;
-                ThoughtText.Show("Sin señal. El mensaje para mamá sigue ahí, sin salir.", 4f);
+                if (MamaChat.Unread > 0) ThoughtText.Show("El celular lo tengo en el otro bolsillo. Mamá me escribió.", 3.6f);
             }
         }
         // Paso 48: cuando la feria se pone rara de verdad, el mensaje deja de intentar salir.

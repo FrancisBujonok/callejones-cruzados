@@ -82,6 +82,7 @@ public class FairUnease : MonoBehaviour
     private void Awake()
     {
         FairPocket.ResetAll(); // Paso 37: monedas, tarjeta y premios de cero al cargar la feria
+        MamaChat.Reset();      // Paso 54: el chat de mamá, como al bajar del colectivo
         ResetAll();
     }
     // Al salir de la feria se calma todo, pero el bolsillo se queda (lo lleva al capitulo 2).
