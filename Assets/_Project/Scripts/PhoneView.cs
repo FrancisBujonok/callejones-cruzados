@@ -21,7 +21,9 @@ using UnityEngine.InputSystem;
 /// El Canvas mide 1280 x 720 de referencia, como el prototipo del canvas de diseño.
 ///
 /// Toda la parte visual se arma acá al empezar (Build). Va en el objeto "Celular".
-/// Lo arma Callejones > Feria de dia (capitulo 1) (AtmosphereBuilder.Phone.cs).
+/// Lo arma Callejones > Feria de dia (capitulo 1) (AtmosphereBuilder.Phone.cs), y en los callejones
+/// Callejones > Ecos de la feria (capitulo 2). Se da cuenta solo de en que capitulo esta: si en la
+/// escena hay un reloj de la feria (FairClock) es el 1; si no, el 2.
 /// </summary>
 public class PhoneView : MonoBehaviour
 {
@@ -54,6 +56,16 @@ public class PhoneView : MonoBehaviour
     [SerializeField] private float nightAt = 0.6f;
     [Tooltip("Lo raro de la feria (FairUnease) a partir del cual ya no sale nada.")]
     [SerializeField] private float oddAt = 0.6f;
+    [Header("Capitulo 2 (los callejones)")]
+    [Tooltip("Segundos en los callejones antes de que mamá pregunte por el departamento.")]
+    [SerializeField] private float lateAfter = 25f;
+    [Tooltip("Cambios del laberinto descubiertos para el mensaje de 'si te perdés'.")]
+    [SerializeField] private int changesForMessage = 1;
+    [Tooltip("Miedo (0 a 1) para el mensaje de la dirección.")]
+    [SerializeField] private float fearForMessage = 0.55f;
+    [Tooltip("Segundos que tarda en llegar cada mensaje despues del evento.")]
+    [SerializeField] private float chapter2Delay = 6f;
+
     [Tooltip("Segundos de partida antes de mostrar el recordatorio '[Q] Celular · 1 sin leer'.")]
     [SerializeField] private float idleAfter = 16f;
 
@@ -77,6 +89,12 @@ public class PhoneView : MonoBehaviour
     private AudioSource audioSource;
 
     private float openAmount, scroll, maxScroll, toastUntil = -1f;
+    // Capitulo 2: lo que se mira para mandar mensajes (se busca una vez al empezar).
+    private static bool inFair = true;
+    private static float chapter2Played; // segundos jugando en los callejones (sin contar el titulo ni la pausa)
+    private ExitCondition exitCondition;
+    private FearMeter fearMeter;
+    private CorridorTreadmill treadmill;
     private int selected;
     private bool lockedByUs, dirty = true;
 
@@ -100,6 +118,14 @@ public class PhoneView : MonoBehaviour
         audioSource.priority = 40;
         Build();
         IsOpen = false;
+        inFair = FindFirstObjectByType<FairClock>() != null;
+        chapter2Played = 0f;
+        if (!inFair)
+        {
+            exitCondition = FindFirstObjectByType<ExitCondition>();
+            fearMeter = FindFirstObjectByType<FearMeter>();
+            treadmill = FindFirstObjectByType<CorridorTreadmill>();
+        }
     }
 
     private void OnEnable()
@@ -220,9 +246,21 @@ public class PhoneView : MonoBehaviour
 
     private void CheckEvents()
     {
+        if (!inFair) { CheckChapter2(); return; }
         if (FairShow.Active) MamaChat.Trigger("show", showDelay);
         if (FairClock.Dusk >= nightAt) MamaChat.Trigger("noche", nightDelay);
         if (FairUnease.CurrentLevel >= oddAt) MamaChat.Trigger("raro", oddDelay);
+    }
+
+    /// <summary>Capitulo 2: mensajes de ejemplo por tiempo, cambios descubiertos, miedo y la salida.</summary>
+    private void CheckChapter2()
+    {
+        if (GameFlow.Instance != null && GameFlow.Instance.Current != GameFlow.State.Playing) return;
+        chapter2Played += Time.deltaTime;
+        if (chapter2Played >= lateAfter) MamaChat.Trigger("c2_tarde", 0f);
+        if (exitCondition != null && exitCondition.CountedDiscoveries >= changesForMessage) MamaChat.Trigger("c2_cambio", chapter2Delay);
+        if (fearMeter != null && fearMeter.Normalized >= fearForMessage) MamaChat.Trigger("c2_miedo", chapter2Delay);
+        if ((treadmill != null && treadmill.ExitPlaced) || (exitCondition != null && exitCondition.Done)) MamaChat.Trigger("c2_salida", 2f);
     }
 
     private void OnArrived(MamaChat.Message m)
@@ -249,10 +287,16 @@ public class PhoneView : MonoBehaviour
         if (clip != null && audioSource != null) audioSource.PlayOneShot(clip, volume);
     }
 
-    /// <summary>La hora del celular: 17:30 al llegar, 20:00 de noche (sigue a FairClock.Dusk).</summary>
+    /// <summary>
+    /// La hora del celular. En la feria: 17:30 al llegar, 20:00 de noche (sigue a FairClock.Dusk).
+    /// En los callejones: desde las 20:10, un minuto cada 20 segundos.
+    /// </summary>
     public static string Clock()
     {
-        int minutes = 17 * 60 + 30 + Mathf.RoundToInt(Mathf.Clamp01(FairClock.Dusk) * 150f);
+        int minutes = inFair
+            ? 17 * 60 + 30 + Mathf.RoundToInt(Mathf.Clamp01(FairClock.Dusk) * 150f)
+            : 20 * 60 + 10 + Mathf.FloorToInt(chapter2Played / 20f);
+        minutes %= 24 * 60;
         return (minutes / 60).ToString("00") + ":" + (minutes % 60).ToString("00");
     }
 

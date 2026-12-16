@@ -16,6 +16,8 @@ using UnityEngine;
 /// ya no sale nada más, y vuelve a llegar "¿Llegaste bien?" con la misma hora del primero.
 ///
 /// Mensajes por eventos (Trigger): "comer" (HeldItems), "show", "noche" y "raro" (PhoneView los mira).
+/// Capitulo 2 (los callejones): "c2_tarde", "c2_cambio", "c2_miedo" y "c2_salida". Son de ejemplo:
+/// los dialogos de verdad se escriben despues.
 /// Cada uno llega una sola vez, unos segundos después de lo que pasó, como en Fears to Fathom.
 /// </summary>
 public static class MamaChat
@@ -43,6 +45,11 @@ public static class MamaChat
         { "show",  new Script { text = "¿Viste si hay fiesta? Tu abuela decía que en esos barrios siempre hay una.", sent = "16:40", choices = "show" } },
         { "noche", new Script { text = "Avisame cuando estés en el departamento. Aunque sea un punto.", sent = "", choices = "noche" } },
         { "raro",  new Script { text = "¿Llegaste bien?", sent = "14:02", choices = "raro" } },
+        // Capitulo 2 (ejemplos). sent = "" quiere decir "lo mando recien".
+        { "c2_tarde",  new Script { text = "Ya es de noche. ¿Encontraste el departamento?", sent = "", choices = "c2_tarde" } },
+        { "c2_cambio", new Script { text = "Si te perdés, preguntale a alguien. No andes solo de noche.", sent = "", choices = "c2_cambio" } },
+        { "c2_miedo",  new Script { text = "Te mando de nuevo la dirección. Fijate en el mapa.", sent = "19:58", choices = "c2_miedo" } },
+        { "c2_salida", new Script { text = "Bueno. Dormí, mañana me contás.", sent = "", choices = "c2_salida" } },
     };
 
     private static readonly Dictionary<string, string[]> ChoiceSets = new Dictionary<string, string[]>
@@ -52,6 +59,10 @@ public static class MamaChat
         { "show",    new[] { "Hay. Una feria enorme.", "No sé si es este barrio." } },
         { "noche",   new[] { ".", "Te aviso." } },
         { "raro",    new[] { "Ya te contesté, ma.", "Sí." } },
+        { "c2_tarde",  new[] { "Todavía no. Estoy cerca.", "Sí, ya estoy.", NotNow } },
+        { "c2_cambio", new[] { "No hay nadie a quien preguntar.", "Ok." } },
+        { "c2_miedo",  new[] { "Ya la tengo. No figura.", "Gracias, ma." } },
+        { "c2_salida", new[] { "Mañana te cuento.", "." } },
     };
 
     /// <summary>La respuesta que no manda nada: guarda el celular.</summary>
