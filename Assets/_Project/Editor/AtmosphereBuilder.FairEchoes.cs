@@ -14,6 +14,8 @@ using UnityEngine.SceneManagement;
 /// - los carteles con patitas (vertical y horizontal) que muestran los de "no mires atras" cuando
 ///   el jugador tiene la mascara puesta.
 ///
+/// Paso 55: tambien pone el celular de mamá (BuildPhone, AtmosphereBuilder.Phone.cs).
+///
 /// Menu: Callejones > Ecos de la feria (capitulo 2), con la escena Prototipo abierta.
 /// </summary>
 public static partial class AtmosphereBuilder
@@ -29,6 +31,7 @@ public static partial class AtmosphereBuilder
             return;
         }
         BuildFairEchoes(treadmill);
+        BuildPhone(Object.FindFirstObjectByType<FirstPersonController>()); // Paso 55: el celular también acá
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
         Debug.Log("[Callejones] Ecos de la feria listos en " + SceneManager.GetActiveScene().name + ".");
