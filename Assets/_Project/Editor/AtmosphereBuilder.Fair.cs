@@ -322,6 +322,7 @@ public static partial class AtmosphereBuilder
             Debug.LogWarning("[Callejones] Faltan los recursos de TextMeshPro: corre antes Callejones > Menus.");
         EnsureEventSystem();
         GameUI ui = BuildMenus(cam);
+        BuildPhone(controller); // Paso 54: el celular de mamá (Q)
         MenuCamera menuCamera = SetupMenuCamera(cam, ui);
 
         var go = new GameObject("Juego");
