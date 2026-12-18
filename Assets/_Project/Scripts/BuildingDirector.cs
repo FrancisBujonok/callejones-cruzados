@@ -16,6 +16,10 @@ using UnityEngine.InputSystem;
 ///    celular un mensaje tuyo que no escribiste: "Llegué." (Entregado).
 /// 5. La puerta 4B se abre con E. Ahi termina el prototipo.
 ///
+/// Paso 59: el 4B es un cuarto del hospedaje (temporal), no su casa. La llave esta en el mostrador
+/// de la recepcion vacia (1F); sin llave la puerta no se abre. Y el miedo sin medidor: a la segunda
+/// vuelta de la escalera todos los tubos se callan unos segundos, y en el 4F se callan para siempre.
+///
 /// Tambien lleva la hora del celular (desde las 22:40) y le dice a PhoneView que los mensajes los
 /// maneja este script (PhoneView.ExternalEvents). Lo arma AtmosphereBuilder.Building.cs.
 /// </summary>
@@ -34,12 +38,19 @@ public class BuildingDirector : MonoBehaviour
     [SerializeField] private Transform goalDoor;       // la bisagra
     [SerializeField] private float doorReach = 1.8f;
 
+    [Header("La llave (Paso 59)")]
+    [SerializeField] private Transform key;            // la llave 4B sobre el mostrador
+    [SerializeField] private float keyReach = 1.7f;
+
     [Header("Tiempos")]
     [SerializeField] private float signalAfter = 4f;
 
     private Transform player;
     private CharacterController body;
     private bool signal, said3, said5, revealed, hinted, opened;
+    private bool hasKey, keyHinted, sawReception, saidHere, noKeyHinted;
+    private AudioSource[] hums;   // el zumbido de cada tubo (Edificio_Fluorescente)
+    private float[] humVolumes;
 
     private void Awake()
     {
@@ -57,6 +68,13 @@ public class BuildingDirector : MonoBehaviour
     {
         var c = FindFirstObjectByType<FirstPersonController>();
         if (c != null) { player = c.transform; body = c.GetComponent<CharacterController>(); }
+
+        var all = new System.Collections.Generic.List<AudioSource>();
+        foreach (AudioSource a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            if (a.clip != null && a.clip.name == "Edificio_Fluorescente") all.Add(a);
+        hums = all.ToArray();
+        humVolumes = new float[hums.Length];
+        for (int i = 0; i < hums.Length; i++) humVolumes[i] = hums[i].volume;
     }
 
     /// <summary>La hora del celular en el capitulo 3: desde las 22:40, un minuto cada 20 segundos.</summary>
@@ -86,13 +104,40 @@ public class BuildingDirector : MonoBehaviour
             MamaChat.Trigger("c3_porfin", 1.5f);
             ThoughtText.Show("Señal. Cuatro rayitas.", 3f);
         }
+        if (signal && !saidHere && Time.timeSinceLevelLoad >= signalAfter + 6f)
+        {
+            saidHere = true;
+            ThoughtText.Show("Es acá. El hospedaje está en el cuarto piso.", 3.5f);
+        }
+
+        int lvl = Level();
+        if (!hasKey && key != null && lvl == 0)
+        {
+            Vector3 k = key.position - player.position;
+            k.y = 0f;
+            if (!sawReception && k.magnitude < 3.2f)
+            {
+                sawReception = true;
+                ThoughtText.Show("No hay nadie. Dejaron la llave en el mostrador, como decía el mail.", 4f);
+            }
+            if (k.magnitude < keyReach)
+            {
+                if (!keyHinted) { keyHinted = true; ThoughtText.Show("Llave 4B. [E]", 2.5f); }
+                if (UsePressed())
+                {
+                    hasKey = true;
+                    key.gameObject.SetActive(false);
+                    ThoughtText.ShowNow("La 4B. Las otras tres llaves siguen colgadas.", 3.5f);
+                }
+            }
+        }
 
         int level = Level();
         if (level == 2 && !said3) { said3 = true; MamaChat.Trigger("c3_piso", 2f); }
         if (level == 3 && !said5)
         {
             said5 = true;
-            ThoughtText.Show("Del 3 al 5. No hay cuarto piso. Y el departamento es el 4B.", 4.5f);
+            ThoughtText.Show("Del 3 al 5. No hay cuarto piso. Y mi cuarto es el 4B.", 4.5f);
         }
 
         if (revealed && !opened && goalDoor != null)
@@ -100,8 +145,16 @@ public class BuildingDirector : MonoBehaviour
             Vector3 d = goalDoor.position - player.position;
             d.y = 0f;
             bool near = d.magnitude < doorReach && level == 2;
-            if (near && !hinted) { hinted = true; ThoughtText.Show("4B. [E]", 3f); }
-            if (near && UsePressed()) StartCoroutine(OpenDoor());
+            if (!near) noKeyHinted = false;
+            if (near && !hasKey)
+            {
+                if (!noKeyHinted) { noKeyHinted = true; ThoughtText.Show("No tengo la llave. Quedó en la recepción.", 3f); }
+            }
+            else
+            {
+                if (near && !hinted) { hinted = true; ThoughtText.Show("4B. [E]", 3f); }
+                if (near && UsePressed()) StartCoroutine(OpenDoor());
+            }
         }
     }
 
@@ -112,7 +165,11 @@ public class BuildingDirector : MonoBehaviour
             ThoughtText.Show("¿Otra vez el cinco?", 3f);
             MamaChat.Trigger("c3_mira", 1f);
         }
-        else ThoughtText.Show("Bajé. Estoy seguro de que bajé.", 3.5f);
+        else
+        {
+            ThoughtText.Show("Bajé. Estoy seguro de que bajé.", 3.5f);
+            StartCoroutine(Silence(4f)); // los tubos se callan todos juntos
+        }
     }
 
     public void OnReveal()
@@ -123,9 +180,33 @@ public class BuildingDirector : MonoBehaviour
         for (int i = 0; i < doorPlates.Length && i < doorPlates4F.Length; i++)
             if (doorPlates[i] != null) doorPlates[i].sharedMaterial = doorPlates4F[i];
         foreach (Light l in floorLights)
-            if (l != null) { l.color = revealLight; l.intensity = revealIntensity; }
+            if (l != null)
+            {
+                l.color = revealLight;
+                l.intensity = revealIntensity;
+                var hum = l.GetComponent<AudioSource>();
+                if (hum != null) hum.Stop(); // en el 4F los tubos no zumban
+            }
         MamaChat.AddMine("Llegué.", Clock());
         MamaChat.Trigger("c3_dormi", 5f);
+    }
+
+    /// <summary>Todos los zumbidos bajan a cero, esperan y vuelven (los que siguen sonando).</summary>
+    private IEnumerator Silence(float hold)
+    {
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.25f)
+        {
+            for (int i = 0; i < hums.Length; i++) if (hums[i] != null) hums[i].volume = humVolumes[i] * (1f - t);
+            yield return null;
+        }
+        for (int i = 0; i < hums.Length; i++) if (hums[i] != null) hums[i].volume = 0f;
+        yield return new WaitForSeconds(hold);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 1.5f)
+        {
+            for (int i = 0; i < hums.Length; i++) if (hums[i] != null) hums[i].volume = humVolumes[i] * t;
+            yield return null;
+        }
+        for (int i = 0; i < hums.Length; i++) if (hums[i] != null) hums[i].volume = humVolumes[i];
     }
 
     private IEnumerator OpenDoor()
@@ -150,8 +231,9 @@ public class BuildingDirector : MonoBehaviour
 #endif
 
     /// <summary>Lo usa la herramienta de editor.</summary>
-    public void Setup(Renderer[] plates, Material p4, Renderer[] doors, Material[] doors4, Light[] lights, Transform door)
+    public void Setup(Renderer[] plates, Material p4, Renderer[] doors, Material[] doors4, Light[] lights, Transform door, Transform keyOnDesk)
     {
         floorPlates = plates; plate4F = p4; doorPlates = doors; doorPlates4F = doors4; floorLights = lights; goalDoor = door;
+        key = keyOnDesk;
     }
 }

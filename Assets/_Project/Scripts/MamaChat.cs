@@ -71,7 +71,7 @@ public static class MamaChat
         { "c2_cambio", new[] { "No hay nadie a quien preguntar.", "Ok." } },
         { "c2_miedo",  new[] { "Ya la tengo. No figura.", "Gracias, ma." } },
         { "c2_salida", new[] { "Mañana te cuento.", "." } },
-        { "c3_porfin", new[] { "Llegué al edificio.", "Perdón, no tenía señal." } },
+        { "c3_porfin", new[] { "Ya estoy en el hospedaje.", "Perdón, no tenía señal." } },
         { "c3_piso",   new[] { "En el cuarto.", "No me acuerdo." } },
         { "c3_mira",   new[] { "¿Qué números?", "Ok." } },
     };
