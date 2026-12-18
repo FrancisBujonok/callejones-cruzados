@@ -173,3 +173,126 @@ sign("Cartel_Tienda", "24H 便利商店", (512, 64), (236, 240, 236), (20, 110, 
 sign("Cartel_Karaoke", "노래방", (64, 256), (30, 20, 40), (250, 120, 200), CJK, 48, vertical=True)
 sign("Cartel_Hotel", "旅館", (64, 192), (240, 230, 200), (160, 30, 30), CJK, 50, vertical=True)
 sign("Cartel_Rejas", "关 / 立入禁止", (256, 64), (200, 190, 60), (20, 20, 20), CJK, 30)
+
+# ---------------------------------------------------------------------------------------------
+# Paso 59: el hospedaje (recepcion del 1F) y lo que cuelga de las paredes para que el edificio
+# no se vea vacio. Papeles con texto de varios paises; nada que indique un camino.
+
+def paper(name, size, bg, lines, title=None, title_font=CJK, title_size=40, title_color=(20, 20, 20), drawing=None):
+    """Un aviso de papel: titulo grande, renglones (texto o rayitas) y una cinta arriba."""
+    w, h = size
+    im = Image.new("RGB", size, bg); d = ImageDraw.Draw(im)
+    y = 14
+    if title:
+        f = font(title_font, title_size)
+        b = d.textbbox((0, 0), title, font=f)
+        d.text(((w - (b[2] - b[0])) // 2 - b[0], y - b[1]), title, font=f, fill=title_color)
+        y += b[3] - b[1] + 14
+    if drawing: y = drawing(d, y, w)
+    for text, fnt, size_ in lines:
+        if text is None:  # renglon "escrito" que no se lee: rayitas
+            x = 18
+            while x < w - 30:
+                L = R.randint(10, 34)
+                d.line((x, y + 5, min(x + L, w - 18), y + 5), fill=(70, 70, 70), width=3)
+                x += L + 6
+            y += 16
+        else:
+            f = font(fnt, size_)
+            b = d.textbbox((0, 0), text, font=f)
+            d.text(((w - (b[2] - b[0])) // 2 - b[0], y - b[1]), text, font=f, fill=(30, 30, 30))
+            y += b[3] - b[1] + 10
+    d.rectangle((w // 2 - 24, 0, w // 2 + 24, 10), fill=(200, 196, 160))     # cinta
+    im = im.filter(ImageFilter.GaussianBlur(0.4))
+    save(grime(im, 0.12, False), name)
+
+def cat(d, y, w):
+    """Un gato dibujado a mano (como en los carteles de la feria)."""
+    cx = w // 2
+    d.ellipse((cx - 46, y + 30, cx + 46, y + 96), fill=(40, 40, 40))       # cuerpo
+    d.ellipse((cx - 28, y, cx + 28, y + 50), fill=(40, 40, 40))            # cabeza
+    d.polygon([(cx - 26, y + 14), (cx - 20, y - 12), (cx - 6, y + 4)], fill=(40, 40, 40))
+    d.polygon([(cx + 26, y + 14), (cx + 20, y - 12), (cx + 6, y + 4)], fill=(40, 40, 40))
+    d.ellipse((cx - 30, y + 46, cx - 6, y + 66), fill=(236, 232, 220))     # mancha blanca
+    d.line((cx + 44, y + 80, cx + 70, y + 40), fill=(40, 40, 40), width=8)  # cola
+    return y + 112
+
+paper("Aviso_Gato", (256, 320), (236, 232, 214), [("02-2718-?", LAT, 22), (None, 0, 0), (None, 0, 0)], "尋貓", title_size=56, drawing=cat)
+paper("Aviso_Agua", (256, 320), (232, 236, 238), [("12/20  09:00-17:00", LAT, 20), (None, 0, 0), (None, 0, 0), (None, 0, 0), (None, 0, 0)], "停水通知", title_size=46, title_color=(170, 30, 30))
+paper("Aviso_Alquiler", (256, 256), (240, 226, 120), [("Cho thuê phòng", LAT, 26), ("0909 ··· ···", LAT, 22), (None, 0, 0)], None)
+paper("Aviso_Reciclaje", (256, 320), (220, 236, 222), [(None, 0, 0), (None, 0, 0), (None, 0, 0), (None, 0, 0)], "분리수거", title_size=48, title_color=(30, 110, 60))
+paper("Aviso_Checkin", (256, 320), (240, 238, 230), [("自助入住", CJK, 30), ("셀프 체크인", CJK, 28), ("Tự nhận phòng", LAT, 22), (None, 0, 0), ("4F", LAT, 34)], "SELF CHECK-IN", title_font=LAT, title_size=28)
+
+# Recepcion del hospedaje (un cartel de luz arriba de la ventanilla).
+sign("Recepcion_Cartel", "旅館 · 민박 · NHÀ NGHỈ · 4F", (512, 64), (236, 226, 196), (120, 30, 30), CJK, 34)
+# el vietnamita con DejaVu: se rehace encima con las dos fuentes
+im = Image.new("RGB", (512, 64), (236, 226, 196)); d = ImageDraw.Draw(im)
+parts = [("旅館", CJK), (" · ", LAT), ("민박", CJK), (" · ", LAT), ("NHÀ NGHỈ", LAT), (" · 4F", LAT)]
+fs = [font(p[1], 34) for p in parts]
+ws = [d.textbbox((0, 0), p[0], font=f)[2] for p, f in zip(parts, fs)]
+x = (512 - sum(ws)) // 2
+for (t, _), f, w_ in zip(parts, fs, ws):
+    b = d.textbbox((0, 0), t, font=f); d.text((x, (64 - (b[3] - b[1])) // 2 - b[1]), t, font=f, fill=(120, 30, 30)); x += w_
+save(im, "Recepcion_Cartel")
+
+# Tablero de llaves del hospedaje: 4A 4B 4C 4D. La 4B va aparte (se la lleva el jugador).
+im = Image.new("RGB", (256, 128), (120, 82, 50)); d = ImageDraw.Draw(im)
+d.rectangle((0, 0, 255, 127), outline=(70, 46, 28), width=5)
+for _ in range(400): d.point((R.randint(0, 255), R.randint(0, 127)), fill=jitter((120, 82, 50), 18))
+fl = font(LAT, 20)
+for i, L in enumerate("ABCD"):
+    x = 32 + i * 62
+    d.text((x - 12, 12), "4" + L, font=fl, fill=(236, 220, 180))
+    d.ellipse((x - 3, 46, x + 3, 52), fill=(200, 190, 150))                 # gancho
+    if L != "B":
+        d.rectangle((x - 9, 60, x + 9, 96), fill=(200, 60, 50))              # llavero
+        d.text((x - 9, 68), "4" + L, font=font(LAT, 11), fill=(250, 240, 230))
+        d.line((x, 52, x, 60), fill=(190, 180, 140), width=2)
+save(grime(im, 0.2, False), "Tablero_Llaves")
+im = Image.new("RGB", (32, 64), (200, 60, 50)); d = ImageDraw.Draw(im)
+d.rectangle((0, 0, 31, 63), outline=(150, 40, 30), width=2)
+d.text((4, 22), "4B", font=font(LAT, 14), fill=(250, 240, 230))
+d.rectangle((13, 0, 18, 8), fill=(190, 180, 140))
+save(im, "Llave_4B")
+
+# Pared y puertas: fu, talisman, medidor de luz, gabinete de incendio, buzones (sin fila del 4).
+im = Image.new("RGB", (128, 128), (200, 30, 30)); d = ImageDraw.Draw(im)
+d.rectangle((4, 4, 123, 123), outline=(230, 180, 60), width=4)
+f = font(CJK, 78); b = d.textbbox((0, 0), "福", font=f)
+d.text(((128 - (b[2] - b[0])) // 2 - b[0], (128 - (b[3] - b[1])) // 2 - b[1]), "福", font=f, fill=(30, 20, 10))
+save(im, "Fu")   # se cuelga en rombo: el builder lo gira 45 grados
+sign("Talisman", "敕令", (48, 160), (236, 206, 80), (190, 30, 30), CJK, 34, vertical=True)
+im = Image.new("RGB", (96, 128), (150, 152, 150)); d = ImageDraw.Draw(im)
+d.rectangle((2, 2, 93, 125), outline=(90, 92, 92), width=3)
+d.rectangle((18, 22, 78, 62), fill=(40, 46, 44)); d.rectangle((24, 30, 72, 46), fill=(210, 206, 180))
+for i in range(5): d.text((26 + i * 9, 30), str(R.randint(0, 9)), font=font(LAT, 13), fill=(20, 20, 20))
+d.ellipse((40, 78, 56, 94), outline=(60, 60, 60), width=3)
+save(grime(im, 0.35, False), "Medidor")
+sign("Gabinete_Incendio", "消火栓", (128, 160), (180, 30, 26), (246, 240, 230), CJK, 34)
+im = Image.new("RGB", (256, 128), (130, 136, 134)); d = ImageDraw.Draw(im)
+rows = ["2", "3", "5", "6"]
+for r, fl_ in enumerate(rows):
+    for c, L in enumerate("ABCD"):
+        x0, y0 = 8 + c * 62, 6 + r * 30
+        d.rectangle((x0, y0, x0 + 56, y0 + 26), fill=jitter((150, 156, 154), 10), outline=(80, 84, 84))
+        d.rectangle((x0 + 18, y0 + 4, x0 + 38, y0 + 8), fill=(40, 40, 40))
+        d.text((x0 + 4, y0 + 12), fl_ + L, font=font(LAT, 11), fill=(30, 30, 30))
+        if R.random() < 0.3: d.rectangle((x0 + 40, y0 + 2, x0 + 54, y0 + 10), fill=(236, 232, 220))  # papel asomando
+save(grime(im, 0.3, False), "Buzones")
+im = Image.new("RGB", (128, 160), (240, 238, 232)); d = ImageDraw.Draw(im)
+d.rectangle((0, 0, 127, 40), fill=(190, 40, 36))
+f = font(CJK, 28); d.text((30, 4), "12月", font=f, fill=(250, 240, 230))
+for i in range(31):
+    x, y = 8 + (i % 7) * 17, 48 + (i // 7) * 21
+    d.text((x, y), str(i + 1), font=font(LAT, 9), fill=(190, 30, 30) if i % 7 == 0 else (30, 30, 30))
+save(im, "Calendario")
+sign("Altar", "福德正神", (64, 224), (150, 24, 20), (236, 196, 90), CJK, 30, vertical=True)
+im = Image.new("RGB", (64, 48)); px = im.load()
+for y in range(48):
+    for x in range(64):
+        v = R.randint(40, 220); px[x, y] = (v, v, v + 10)
+save(im, "TV_Estatica")
+im = Image.new("RGB", (128, 64), (90, 70, 50)); d = ImageDraw.Draw(im)
+for y in range(0, 64, 4): d.line((0, y, 127, y), fill=jitter((100, 78, 56), 12))
+d.rectangle((0, 0, 127, 63), outline=(60, 46, 32), width=4)
+save(grime(im, 0.4, False), "Felpudo")
