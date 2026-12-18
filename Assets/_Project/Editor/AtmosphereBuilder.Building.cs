@@ -96,6 +96,7 @@ public static partial class AtmosphereBuilder
         BuildBuildingPeople(world);
         Transform key = BuildReception(world);
         BuildDecorations(world);
+        BuildMoreDecorations(world);
         FlushDrafts(world);
 
         // Lo que pasa: la señal, mamá, el 3F que es el 4F, la escalera que vuelve.
@@ -128,7 +129,7 @@ public static partial class AtmosphereBuilder
         RenderSettings.ambientLight = new Color(0.075f, 0.08f, 0.1f);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = 0.028f;
+        RenderSettings.fogDensity = 0.02f; // Paso 60: menos niebla, para que se vea la ciudad lejos
         RenderSettings.fogColor = new Color(0.05f, 0.055f, 0.07f);
         foreach (Camera c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
             if (c.CompareTag("MainCamera"))
@@ -159,81 +160,7 @@ public static partial class AtmosphereBuilder
 
     // ================================================================== la calle
 
-    private static void BuildStreet(Transform world)
-    {
-        Transform g = BGroup(world, "Calle");
-        D("asfalto", 4f).Box(new Vector3(-32f, -0.2f, -12f), new Vector3(32f, 0f, -2f));
-        D("vereda").Box(new Vector3(-32f, -0.2f, -2f), new Vector3(32f, 0.02f, 2f));
-        D("vereda").Box(new Vector3(-32f, -0.2f, -14f), new Vector3(32f, 0.02f, -12f));
-        for (float x = -30f; x < 30f; x += 6f) // linea de la calle
-            D("pintura").Box(new Vector3(x, 0f, -7.1f), new Vector3(x + 3f, 0.012f, -6.9f));
-
-        // Enfrente: una tienda 24 h y maquinas expendedoras (lo unico muy iluminado).
-        D("oscuro", 2f).Box(new Vector3(-32f, 0f, -34f), new Vector3(32f, 14f, -14f));
-        BSign(g, "VidrioTienda", BMat("TiendaLuz", null, new Color(0.9f, 0.97f, 0.95f), true, 1.6f),
-            new Vector3(-3f, 1.35f, -13.98f), new Vector2(6f, 2.6f), Vector3.forward);
-        BSign(g, "CartelTienda", SignMat("Cartel_Tienda", true), new Vector3(-3f, 3.05f, -13.97f), new Vector2(6f, 0.75f), Vector3.forward);
-        BLight(g, "LuzTienda", new Vector3(-3f, 2.4f, -12.6f), new Color(0.85f, 0.95f, 1f), 2.2f, 9f);
-        for (int i = 0; i < 2; i++)
-        {
-            float x = 1.2f + i * 1.1f;
-            D("maquina").Box(new Vector3(x, 0f, -14f), new Vector3(x + 1f, 1.85f, -13.25f));
-            BSign(g, "Maquina" + i, BMat("MaquinaLuz", null, new Color(0.8f, 0.9f, 1f), true, 1.2f),
-                new Vector3(x + 0.5f, 1.2f, -13.24f), new Vector2(0.8f, 0.9f), Vector3.forward);
-        }
-        BLight(g, "LuzMaquinas", new Vector3(2.3f, 1.6f, -12.8f), new Color(0.8f, 0.9f, 1f), 0.9f, 4f);
-        // persianas bajas al lado de la tienda
-        for (int i = 0; i < 4; i++)
-            BSign(g, "Persiana" + i, BMat("Persiana", "Hormigon", new Color(0.45f, 0.47f, 0.5f)),
-                new Vector3(-18f + i * 7.5f + (i >= 2 ? 6f : 0f), 1.4f, -13.98f), new Vector2(4.5f, 2.8f), Vector3.forward);
-
-        // Faroles de la calle.
-        foreach (float x in new[] { -18f, -6f, 9f, 21f }) // ninguno tapa la entrada (x 0)
-        {
-            D("metal").Box(new Vector3(x - 0.08f, 0f, -1.75f), new Vector3(x + 0.08f, 6f, -1.6f));
-            D("metal").Box(new Vector3(x - 0.06f, 5.85f, -3.2f), new Vector3(x + 0.06f, 6f, -1.6f));
-            BSign(g, "Lampara", BMat("LamparaCalle", null, new Color(1f, 0.92f, 0.75f), true, 2f),
-                new Vector3(x, 5.83f, -3f), new Vector2(0.3f, 0.5f), Vector3.down);
-            BLight(g, "Farol", new Vector3(x, 5.6f, -3f), new Color(1f, 0.88f, 0.7f), 2.4f, 13f);
-        }
-
-        // Paredes invisibles en las puntas de la calle.
-        BInvisible(g, "LimiteOeste", new Vector3(-31f, 2f, -6f), new Vector3(0.5f, 4f, 16f));
-        BInvisible(g, "LimiteEste", new Vector3(31f, 2f, -6f), new Vector3(0.5f, 4f, 16f));
-
-        // La ciudad, lejos: un rumor sin voces (Paso 58).
-        BSound(g, "Ciudad", "Edificio_Ciudad", new Vector3(0f, 2f, -7f), 0.22f, 10f, 45f, false);
-    }
-
-    /// <summary>Edificios vecinos (mismo lado), con ventanas y carteles de varios paises.</summary>
-    private static void BuildNeighbors(Transform world)
-    {
-        Transform g = BGroup(world, "Vecinos");
-        var rng = new System.Random(57);
-        float[,] blocks = { { -30f, -19f, 21f }, { -19f, -11.2f, 12f }, { 8f, 17f, 24f }, { 17f, 30f, 15f } };
-        string[] verticals = { "V5_tw_01_rojo", "V5_kr_01_rojo", "V2_jp_01_papel", "V5_tw_04_rojo", "V2_kr_02_papel", "V5_jp_02_papel" };
-        string[] boxes = { "S_kr_02_neon-cian", "S_tw_06_neon-rosa", "N_jp_01_neon-verde", "S_jp_01_caja-rojo" };
-        for (int b = 0; b < 4; b++)
-        {
-            float x0 = blocks[b, 0], x1 = blocks[b, 1], h = blocks[b, 2];
-            D("oscuro", 2f).Box(new Vector3(x0, 0f, 2.2f), new Vector3(x1, h, 22f));
-            for (float y = 4f; y < h - 1f; y += 3f)
-                for (float x = x0 + 1.5f; x < x1 - 1f; x += 2.6f)
-                {
-                    double r = rng.NextDouble();
-                    string tex = r < 0.18 ? "Ventana_Luz" : r < 0.28 ? "Ventana_Fria" : "Ventana_Oscura";
-                    BSign(g, "Ventana", WindowMat(tex), new Vector3(x, y, 2.18f), new Vector2(1.3f, 1.3f), Vector3.back);
-                }
-            // planta baja: persiana o local, y un cartel colgando
-            BSign(g, "Local" + b, BMat("Persiana", "Hormigon", new Color(0.45f, 0.47f, 0.5f)),
-                new Vector3((x0 + x1) / 2f, 1.4f, 2.18f), new Vector2(x1 - x0 - 3f, 2.8f), Vector3.back);
-            Material v = CartelMat(verticals[rng.Next(verticals.Length)]);
-            float sx = b < 2 ? x1 - 1.2f : x0 + 1.2f;
-            BDoubleSign(g, "Vertical" + b, v, new Vector3(sx, 6f, 1.5f), 4f, Vector3.right);
-            Material s = CartelMat(boxes[b]);
-            if (s != null) BSign(g, "Caja" + b, s, new Vector3((x0 + x1) / 2f, 3.3f, 2.17f), CartelSize(s, 0.7f), Vector3.back);
-        }
-    }
+    // BuildStreet y BuildNeighbors: en AtmosphereBuilder.BuildingStreet.cs (Paso 60).
 
     // ================================================================== el edificio
 
@@ -259,7 +186,7 @@ public static partial class AtmosphereBuilder
         for (int k = 1; k <= 4; k++)
             foreach (float x in new[] { -9.4f, -6.6f, -3.6f, 3.6f, 6.2f })
             {
-                string tex = rng.NextDouble() < 0.3 ? "Ventana_Luz" : "Ventana_Oscura";
+                string tex = StreetWindows[rng.Next(StreetWindows.Length)]; // Paso 60: ventanas variadas
                 BSign(g, "Ventana", WindowMat(tex), new Vector3(x, k * FloorH + 1.4f, 1.83f), new Vector2(1.3f, 1.3f), Vector3.back);
             }
         foreach (float x in new[] { -10.4f, 2.1f, 7.5f })
@@ -961,6 +888,9 @@ public static partial class AtmosphereBuilder
             case "pintura": return BMat("Pintura", null, new Color(0.85f, 0.85f, 0.8f));
             case "negro": return BMat("Negro", null, new Color(0.01f, 0.01f, 0.012f));
             case "tubo": return BMat("Tubo", null, new Color(0.9f, 1f, 0.95f), true, 1.5f);
+            case "tiendapiso": return BMat("TiendaPiso", "Azulejo_Blanco", new Color(0.92f, 0.92f, 0.9f));
+            case "lejos": return BMat("CiudadLejos", "Ciudad_Lejos", Color.white, true, 0.9f);
+            case "negrobolsa": return BMat("BolsaNegra", "Hormigon", new Color(0.08f, 0.08f, 0.09f));
             default: return BMat(key, null, Color.magenta);
         }
     }
