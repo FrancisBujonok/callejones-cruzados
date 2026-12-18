@@ -28,6 +28,10 @@ using UnityEngine.InputSystem;
 public class PhoneView : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
+    /// <summary>Paso 57: los mensajes los maneja otro script (BuildingDirector, capitulo 3).</summary>
+    public static bool ExternalEvents;
+    /// <summary>Paso 57: otra hora para el celular (capitulo 3).</summary>
+    public static System.Func<string> ClockOverride;
     /// <summary>El cuadro en que se guardó: ese Esc no tiene que pausar (lo mira GameFlow).</summary>
     public static int ClosedFrame { get; private set; } = -1;
 
@@ -246,6 +250,7 @@ public class PhoneView : MonoBehaviour
 
     private void CheckEvents()
     {
+        if (ExternalEvents) return;
         if (!inFair) { CheckChapter2(); return; }
         if (FairShow.Active) MamaChat.Trigger("show", showDelay);
         if (FairClock.Dusk >= nightAt) MamaChat.Trigger("noche", nightDelay);
@@ -293,6 +298,7 @@ public class PhoneView : MonoBehaviour
     /// </summary>
     public static string Clock()
     {
+        if (ClockOverride != null) return ClockOverride();
         int minutes = inFair
             ? 17 * 60 + 30 + Mathf.RoundToInt(Mathf.Clamp01(FairClock.Dusk) * 150f)
             : 20 * 60 + 10 + Mathf.FloorToInt(chapter2Played / 20f);
@@ -305,7 +311,7 @@ public class PhoneView : MonoBehaviour
     private void RefreshStatus()
     {
         clockText.text = Clock();
-        int level = MamaChat.HasSignal ? (MamaChat.SignalUntil - Time.time > 12f ? 2 : 1) : 0;
+        int level = MamaChat.FullSignal ? 4 : MamaChat.HasSignal ? (MamaChat.SignalUntil - Time.time > 12f ? 2 : 1) : 0;
         for (int i = 0; i < bars.Length; i++) bars[i].color = i < level ? Hex("#E8E2D6") : Hex("#3B3F46");
         signalText.text = level > 0 ? "" : "Sin señal";
     }

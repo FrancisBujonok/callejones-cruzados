@@ -18,6 +18,9 @@ using UnityEngine;
 /// Mensajes por eventos (Trigger): "comer" (HeldItems), "show", "noche" y "raro" (PhoneView los mira).
 /// Capitulo 2 (los callejones): "c2_tarde", "c2_cambio", "c2_miedo" y "c2_salida". Son de ejemplo:
 /// los dialogos de verdad se escriben despues.
+/// Capitulo 3 (el edificio, prototipo): "c3_porfin", "c3_piso", "c3_mira" y "c3_dormi", mas
+/// Chapter3Signal (vuelve la señal para siempre) y AddMine (un mensaje tuyo que no escribiste).
+/// Los dispara BuildingDirector.
 /// Cada uno llega una sola vez, unos segundos después de lo que pasó, como en Fears to Fathom.
 /// </summary>
 public static class MamaChat
@@ -50,6 +53,11 @@ public static class MamaChat
         { "c2_cambio", new Script { text = "Si te perdés, preguntale a alguien. No andes solo de noche.", sent = "", choices = "c2_cambio" } },
         { "c2_miedo",  new Script { text = "Te mando de nuevo la dirección. Fijate en el mapa.", sent = "19:58", choices = "c2_miedo" } },
         { "c2_salida", new Script { text = "Bueno. Dormí, mañana me contás.", sent = "", choices = "c2_salida" } },
+        // Capitulo 3 (prototipo).
+        { "c3_porfin", new Script { text = "¡Por fin! Ya me estaba preocupando.", sent = "", choices = "c3_porfin" } },
+        { "c3_piso",   new Script { text = "Qué bueno. ¿En qué piso era?", sent = "", choices = "c3_piso" } },
+        { "c3_mira",   new Script { text = "Mirá bien los números.", sent = "", choices = "c3_mira" } },
+        { "c3_dormi",  new Script { text = "Ahora sí. Dormí.", sent = "", choices = "" } },
     };
 
     private static readonly Dictionary<string, string[]> ChoiceSets = new Dictionary<string, string[]>
@@ -63,6 +71,9 @@ public static class MamaChat
         { "c2_cambio", new[] { "No hay nadie a quien preguntar.", "Ok." } },
         { "c2_miedo",  new[] { "Ya la tengo. No figura.", "Gracias, ma." } },
         { "c2_salida", new[] { "Mañana te cuento.", "." } },
+        { "c3_porfin", new[] { "Llegué al edificio.", "Perdón, no tenía señal." } },
+        { "c3_piso",   new[] { "En el cuarto.", "No me acuerdo." } },
+        { "c3_mira",   new[] { "¿Qué números?", "Ok." } },
     };
 
     /// <summary>La respuesta que no manda nada: guarda el celular.</summary>
@@ -183,6 +194,28 @@ public static class MamaChat
         Arrived?.Invoke(m);
         Changed?.Invoke();
     }
+
+    /// <summary>Capitulo 3: vuelve la señal para siempre y sale todo lo que habia quedado sin salir.</summary>
+    public static void Chapter3Signal()
+    {
+        Broken = false;
+        SignalUntil = float.MaxValue;
+        foreach (Message m in Messages)
+            if (m.status == Status.Sending || m.status == Status.NotSent) m.status = Status.Delivered;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Un mensaje "tuyo" que aparece solo, ya entregado (capitulo 3: "Llegué.").</summary>
+    public static void AddMine(string text, string clock)
+    {
+        Messages.Add(new Message { kind = Kind.Mine, text = text, sent = clock, status = Status.Delivered });
+        Choices.Clear();
+        SentSomething?.Invoke(true); // suena el "mandar", aunque el celular este en el bolsillo
+        Changed?.Invoke();
+    }
+
+    /// <summary>Hay señal fija (capitulo 3): cuatro rayitas.</summary>
+    public static bool FullSignal => SignalUntil > 1e30f;
 
     /// <summary>El jugador eligió la respuesta 'index'. Devuelve false si era "no contestar todavía".</summary>
     public static bool Send(int index, string clock)
