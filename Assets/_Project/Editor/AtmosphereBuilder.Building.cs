@@ -12,11 +12,13 @@ using UnityEngine.SceneManagement;
 /// barcitos adentro (inspirado en un edificio de Dogenzaka, Shibuya, y en The Exit 8, mezclado con
 /// carteles de Corea, Taiwan, Vietnam y Japon). Sirve para ver escalas y medidas del mapa.
 ///
-/// Medidas (en metros; el edificio va de x -8 a 8 y de z 2 a 20, la fachada mira a -Z):
+/// Medidas (en metros; el edificio va de x -11 a 8 y de z 2 a 20, la fachada mira a -Z):
 /// - Cada piso mide 3 m. Se pisa en 5 niveles: 1F (y 0), 2F (3), 3F (6), 5F (9), 6F (12): no hay 4.
 /// - Pasillo de entrada: 2.4 de ancho, 2.75 de alto, de z 2 a z 8, con dos barcitos a los costados.
-/// - Galeria de cada piso: una franja al sur (z 8 a 10, x -6 a 6) y otra al oeste (x -6 a -3, z 10
-///   a 16), alrededor del patio de luz (x -3 a 3, z 10 a 16), abierto al cielo.
+/// - Galeria de cada piso: una franja al sur (z 8 a 10, x -9 a 6) y otra al oeste (x -9 a -6, z 10
+///   a 16), alrededor del patio de luz (x -6 a 3, z 10 a 16), abierto al cielo.
+/// - Paso 59: 3 m mas ancho hacia el oeste. Abajo de la franja oeste, la recepcion del hospedaje
+///   (el "旅館" del cuarto piso), vacia, con la llave 4B esperando en el mostrador.
 /// - Caja de escalera: x 3 a 6, z 10 a 16, cerrada. Dos tramos por piso de 10 escalones (0.15 de alto
 ///   y 0.30 de pisada) con descanso a media altura (z 14.5 a 16). StairLoop esta en el descanso
 ///   entre el 3F y el 5F.
@@ -92,6 +94,8 @@ public static partial class AtmosphereBuilder
         BuildStairShaft(world);
         BuildPatio(world);
         BuildBuildingPeople(world);
+        Transform key = BuildReception(world);
+        BuildDecorations(world);
         FlushDrafts(world);
 
         // Lo que pasa: la señal, mamá, el 3F que es el 4F, la escalera que vuelve.
@@ -99,7 +103,7 @@ public static partial class AtmosphereBuilder
         director.transform.SetParent(world, false);
         var doors4 = new Material[4];
         for (int i = 0; i < 4; i++) doors4[i] = SignMat("Puerta_4" + "ABCD"[i]);
-        director.Setup(plates3, SignMat("Piso_4F"), doors3, doors4, floor3Lights, goalDoor);
+        director.Setup(plates3, SignMat("Piso_4F"), doors3, doors4, floor3Lights, goalDoor, key);
         var loop = new GameObject("EscaleraQueVuelve").AddComponent<StairLoop>();
         loop.transform.SetParent(world, false);
         float m2 = 2 * FloorH + 1.5f; // el descanso entre el 3F y el 5F
@@ -206,7 +210,7 @@ public static partial class AtmosphereBuilder
     {
         Transform g = BGroup(world, "Vecinos");
         var rng = new System.Random(57);
-        float[,] blocks = { { -30f, -19f, 21f }, { -19f, -8f, 12f }, { 8f, 17f, 24f }, { 17f, 30f, 15f } };
+        float[,] blocks = { { -30f, -19f, 21f }, { -19f, -11.2f, 12f }, { 8f, 17f, 24f }, { 17f, 30f, 15f } };
         string[] verticals = { "V5_tw_01_rojo", "V5_kr_01_rojo", "V2_jp_01_papel", "V5_tw_04_rojo", "V2_kr_02_papel", "V5_jp_02_papel" };
         string[] boxes = { "S_kr_02_neon-cian", "S_tw_06_neon-rosa", "N_jp_01_neon-verde", "S_jp_01_caja-rojo" };
         for (int b = 0; b < 4; b++)
@@ -238,36 +242,36 @@ public static partial class AtmosphereBuilder
     {
         Transform g = BGroup(world, "Fachada");
         // Fachada (z 2), con la entrada (x -1.2 a 1.2, 2.6 de alto). Sube a 18 m (pretil).
-        D("azulejo").Box(new Vector3(-8f, 0f, 1.85f), new Vector3(-1.4f, 18f, 2.15f));
+        D("azulejo").Box(new Vector3(-11f, 0f, 1.85f), new Vector3(-1.4f, 18f, 2.15f));
         D("azulejo").Box(new Vector3(1.4f, 0f, 1.85f), new Vector3(8f, 18f, 2.15f));
         D("azulejo").Box(new Vector3(-1.4f, 2.75f, 1.85f), new Vector3(1.4f, 18f, 2.15f));
-        D("hormigon", 2f).Box(new Vector3(-8.2f, 0f, 2f), new Vector3(-8f, 18f, 20f));
+        D("hormigon", 2f).Box(new Vector3(-11.2f, 0f, 2f), new Vector3(-11f, 18f, 20f));
         D("hormigon", 2f).Box(new Vector3(8f, 0f, 2f), new Vector3(8.2f, 18f, 20f));
-        D("hormigon", 2f).Box(new Vector3(-8f, 0f, 19.8f), new Vector3(8f, 18f, 20f));
+        D("hormigon", 2f).Box(new Vector3(-11f, 0f, 19.8f), new Vector3(8f, 18f, 20f));
         // techo (y 15), con el agujero del patio
-        D("hormigon", 2f).Box(new Vector3(-8f, 15f, 2f), new Vector3(8f, 15.3f, 10f));
-        D("hormigon", 2f).Box(new Vector3(-8f, 15f, 10f), new Vector3(-3f, 15.3f, 16f));
+        D("hormigon", 2f).Box(new Vector3(-11f, 15f, 2f), new Vector3(8f, 15.3f, 10f));
+        D("hormigon", 2f).Box(new Vector3(-11f, 15f, 10f), new Vector3(-6f, 15.3f, 16f));
         D("hormigon", 2f).Box(new Vector3(3f, 15f, 10f), new Vector3(8f, 15.3f, 16f));
-        D("hormigon", 2f).Box(new Vector3(-8f, 15f, 16f), new Vector3(8f, 15.3f, 20f));
+        D("hormigon", 2f).Box(new Vector3(-11f, 15f, 16f), new Vector3(8f, 15.3f, 20f));
 
         // Ventanas de los departamentos que dan a la calle, y caños por fuera (como en el video).
         var rng = new System.Random(7);
         for (int k = 1; k <= 4; k++)
-            foreach (float x in new[] { -6.2f, -3.6f, 3.6f, 6.2f })
+            foreach (float x in new[] { -9.4f, -6.6f, -3.6f, 3.6f, 6.2f })
             {
                 string tex = rng.NextDouble() < 0.3 ? "Ventana_Luz" : "Ventana_Oscura";
                 BSign(g, "Ventana", WindowMat(tex), new Vector3(x, k * FloorH + 1.4f, 1.83f), new Vector2(1.3f, 1.3f), Vector3.back);
             }
-        foreach (float x in new[] { -7.4f, 2.1f, 7.5f })
+        foreach (float x in new[] { -10.4f, 2.1f, 7.5f })
             D("metal").Box(new Vector3(x - 0.07f, 0f, 1.7f), new Vector3(x + 0.07f, 17.5f, 1.84f));
         for (int k = 1; k <= 4; k++)
-            D("metal").Box(new Vector3(-7.4f, k * FloorH + 2.6f, 1.72f), new Vector3(2.1f, k * FloorH + 2.7f, 1.82f));
+            D("metal").Box(new Vector3(-10.4f, k * FloorH + 2.6f, 1.72f), new Vector3(2.1f, k * FloorH + 2.7f, 1.82f));
 
         // Placa y carteles de la fachada (Taiwan, Vietnam, Corea).
         BSign(g, "Placa", SignMat("Placa_Edificio"), new Vector3(0f, 3.15f, 1.83f), new Vector2(2f, 0.5f), Vector3.back);
         BSign(g, "Pho", SignMat("Cartel_Pho", true), new Vector3(-4.4f, 2.6f, 1.83f), new Vector2(2.4f, 0.6f), Vector3.back);
         BDoubleSign(g, "Karaoke", SignMat("Cartel_Karaoke", true), new Vector3(6.6f, 6.5f, 1.3f), 3f, Vector3.right);
-        BDoubleSign(g, "Hotel", SignMat("Cartel_Hotel", true), new Vector3(-6.8f, 9.5f, 1.3f), 2.4f, Vector3.right);
+        BDoubleSign(g, "Hotel", SignMat("Cartel_Hotel", true), new Vector3(-9.8f, 9.5f, 1.3f), 2.4f, Vector3.right);
         BLight(g, "LuzKaraoke", new Vector3(6.6f, 6.5f, 0.6f), new Color(1f, 0.45f, 0.8f), 1.2f, 5f);
         BLight(g, "LuzEntrada", new Vector3(0f, 2.4f, 1.2f), new Color(1f, 0.85f, 0.6f), 1.2f, 5f);
     }
@@ -276,9 +280,10 @@ public static partial class AtmosphereBuilder
     private static void BuildEntrance(Transform world)
     {
         Transform g = BGroup(world, "PlantaBaja");
-        D("baldosa").Box(new Vector3(-8f, -0.2f, 2f), new Vector3(8f, 0f, 16f));
+        D("baldosa").Box(new Vector3(-11f, -0.2f, 2f), new Vector3(8f, 0f, 16f));
         // techo bajo del pasillo (es el piso del 2F)
-        D("techo").Box(new Vector3(-8f, 2.75f, 2f), new Vector3(8f, 3f, 8f));
+        D("techo").Box(new Vector3(-11f, 2.75f, 2f), new Vector3(8f, 3f, 8f));
+        D("techo").Box(new Vector3(-9f, 2.7f, 8f), new Vector3(3f, 2.75f, 10f)); // el pasillo que cruza
 
         // Pasillo: paredes con las aberturas de los barcitos.
         // Oeste (x -1.4 a -1.2): barcito coreano de z 3.5 a 6.5.
@@ -304,6 +309,7 @@ public static partial class AtmosphereBuilder
 
         // Pasillo que cruza (z 8 a 10): las paredes son las de la galeria (BuildGalleries).
         BTube(g, "LuzCruce", new Vector3(-2.5f, 2.6f, 9f), 0.8f, 6f, false);
+        BTube(g, "LuzCruceOeste", new Vector3(-7f, 2.6f, 9f), 0.7f, 5f, false);
     }
 
     /// <summary>
@@ -357,12 +363,12 @@ public static partial class AtmosphereBuilder
         goalDoor = null;
 
         // Pared de las puertas (z 7.8 a 8) y pared oeste (x -6.2 a -6), toda la altura.
-        D("azulejo").Box(new Vector3(-6f, 0f, 7.8f), new Vector3(-1.4f, 3f, 8f));
+        D("azulejo").Box(new Vector3(-9f, 0f, 7.8f), new Vector3(-1.4f, 3f, 8f));
         D("azulejo").Box(new Vector3(1.4f, 0f, 7.8f), new Vector3(6f, 3f, 8f));
         D("azulejo").Box(new Vector3(-1.4f, 2.75f, 7.8f), new Vector3(1.4f, 3f, 8f));
-        D("azulejo").Box(new Vector3(-6.2f, 0f, 7.8f), new Vector3(-6f, 15f, 16f));
+        D("azulejo").Box(new Vector3(-9.2f, 0f, 7.8f), new Vector3(-9f, 15f, 16f));
         D("azulejo").Box(new Vector3(6f, 0f, 7.8f), new Vector3(6.2f, 15f, 10f));
-        D("zocalo").Box(new Vector3(-6f, 0f, 8f), new Vector3(-1.4f, 0.12f, 8.02f));
+        D("zocalo").Box(new Vector3(-9f, 0f, 8f), new Vector3(-1.4f, 0.12f, 8.02f));
         D("zocalo").Box(new Vector3(1.4f, 0f, 8f), new Vector3(6f, 0.12f, 8.02f));
         D("zocalo").Box(new Vector3(-1.2f, 0f, 2.2f), new Vector3(-1.18f, 0.12f, 3.5f));
         D("zocalo").Box(new Vector3(-1.2f, 0f, 6.5f), new Vector3(-1.18f, 0.12f, 7.8f));
@@ -377,14 +383,14 @@ public static partial class AtmosphereBuilder
             Transform lg = BGroup(g, BuildingFloors[k]);
 
             // piso de la galeria (losa de 0.25)
-            D("baldosa", 1f, k).Box(new Vector3(-6f, y - 0.25f, 8f), new Vector3(6f, y, 10f));
-            D("baldosa", 1f, k).Box(new Vector3(-6f, y - 0.25f, 10f), new Vector3(-3f, y, 16f));
+            D("baldosa", 1f, k).Box(new Vector3(-9f, y - 0.25f, 8f), new Vector3(6f, y, 10f));
+            D("baldosa", 1f, k).Box(new Vector3(-9f, y - 0.25f, 10f), new Vector3(-6f, y, 16f));
 
             // pared de las puertas, con el hueco de la 3B (la del final) en el 3F
             if (k == 2)
             {
                 float hx0 = doorX[1] - 0.5f, hx1 = doorX[1] + 0.5f;
-                D("azulejo", 1f, k).Box(new Vector3(-6f, y, 7.8f), new Vector3(hx0, y + 3f, 8f));
+                D("azulejo", 1f, k).Box(new Vector3(-9f, y, 7.8f), new Vector3(hx0, y + 3f, 8f));
                 D("azulejo", 1f, k).Box(new Vector3(hx1, y, 7.8f), new Vector3(6f, y + 3f, 8f));
                 D("azulejo", 1f, k).Box(new Vector3(hx0, y + 2.05f, 7.8f), new Vector3(hx1, y + 3f, 8f));
                 // atras de la puerta: un cuarto oscuro (lo que hay adentro, despues)
@@ -393,28 +399,28 @@ public static partial class AtmosphereBuilder
                 D("negro", 1f, k).Box(new Vector3(hx1 + 1f, y, 5f), new Vector3(hx1 + 1.2f, y + 2.6f, 7.8f));
                 D("negro", 1f, k).Box(new Vector3(hx0 - 1f, y + 2.6f, 5f), new Vector3(hx1 + 1f, y + 2.8f, 7.8f));
             }
-            else D("azulejo", 1f, k).Box(new Vector3(-6f, y, 7.8f), new Vector3(6f, y + 3f, 8f));
+            else D("azulejo", 1f, k).Box(new Vector3(-9f, y, 7.8f), new Vector3(6f, y + 3f, 8f));
 
             // zocalo oscuro al pie de las paredes (la mugre de abajo); en el 3F se corta en la puerta 3B
             if (k == 2)
             {
-                D("zocalo", 1f, k).Box(new Vector3(-6f, y, 8f), new Vector3(doorX[1] - 0.5f, y + 0.12f, 8.02f));
+                D("zocalo", 1f, k).Box(new Vector3(-9f, y, 8f), new Vector3(doorX[1] - 0.5f, y + 0.12f, 8.02f));
                 D("zocalo", 1f, k).Box(new Vector3(doorX[1] + 0.5f, y, 8f), new Vector3(6f, y + 0.12f, 8.02f));
             }
-            else D("zocalo", 1f, k).Box(new Vector3(-6f, y, 8f), new Vector3(6f, y + 0.12f, 8.02f));
-            D("zocalo", 1f, k).Box(new Vector3(-6f, y, 8f), new Vector3(-5.98f, y + 0.12f, 16f));
+            else D("zocalo", 1f, k).Box(new Vector3(-9f, y, 8f), new Vector3(6f, y + 0.12f, 8.02f));
+            D("zocalo", 1f, k).Box(new Vector3(-9f, y, 8f), new Vector3(-8.98f, y + 0.12f, 16f));
 
             // barandas: al borde del patio (sur y oeste)
-            D("baranda", 1f, k).Box(new Vector3(-3f, y, 9.94f), new Vector3(2.85f, y + 1.0f, 10f));
-            D("baranda", 1f, k).Box(new Vector3(-3.06f, y, 10f), new Vector3(-3f, y + 1.0f, 16f));
-            D("metal", 1f, k).Box(new Vector3(-3.1f, y + 1.0f, 9.9f), new Vector3(2.85f, y + 1.06f, 10.05f));
-            D("metal", 1f, k).Box(new Vector3(-3.1f, y + 1.0f, 10f), new Vector3(-2.95f, y + 1.06f, 16f));
+            D("baranda", 1f, k).Box(new Vector3(-6f, y, 9.94f), new Vector3(2.85f, y + 1.0f, 10f));
+            D("baranda", 1f, k).Box(new Vector3(-6.06f, y, 10f), new Vector3(-6f, y + 1.0f, 16f));
+            D("metal", 1f, k).Box(new Vector3(-6.1f, y + 1.0f, 9.9f), new Vector3(2.85f, y + 1.06f, 10.05f));
+            D("metal", 1f, k).Box(new Vector3(-6.1f, y + 1.0f, 10f), new Vector3(-5.95f, y + 1.06f, 16f));
 
             // puertas A, B, C (pared sur) y D (pared oeste), con su numero arriba
             for (int i = 0; i < 4; i++)
             {
                 string label = F + "ABCD"[i];
-                Vector3 pos = i < 3 ? new Vector3(doorX[i], y + 1f, 8.02f) : new Vector3(-5.98f, y + 1f, 13.5f);
+                Vector3 pos = i < 3 ? new Vector3(doorX[i], y + 1f, 8.02f) : new Vector3(-8.98f, y + 1f, 13.5f);
                 Vector3 face = i < 3 ? Vector3.forward : Vector3.right;
                 Renderer plate = BSign(lg, "Numero" + label, SignMat("Puerta_" + label), pos + Vector3.up * 1.28f + face * 0.01f, new Vector2(0.5f, 0.25f), face);
                 if (k == 2) d3[i] = plate;
@@ -436,14 +442,14 @@ public static partial class AtmosphereBuilder
             if (k == 2) p3.Add(fp);
 
             // luces de la galeria
-            foreach (Vector3 lp in new[] { new Vector3(-1f, y + 2.7f, 9f), new Vector3(-4.5f, y + 2.7f, 13f) })
+            foreach (Vector3 lp in new[] { new Vector3(-1f, y + 2.7f, 9f), new Vector3(-7.5f, y + 2.7f, 13f) })
             {
                 D("tubo", 1f, k).Box(lp + new Vector3(-0.5f, 0.05f, -0.06f), lp + new Vector3(0.5f, 0.12f, 0.06f));
                 Light l = BTube(lg, "Tubo", lp, 0.9f, 6f, k == 3 && lp.z > 10f); // en el 5F, uno titila
                 if (k == 2) lights3.Add(l);
             }
             // aire acondicionado y algo en la galeria
-            D("maquina", 1f, k).Box(new Vector3(-5.95f, y + 2.0f, 15.2f), new Vector3(-5.6f, y + 2.6f, 15.9f));
+            D("maquina", 1f, k).Box(new Vector3(-8.95f, y + 2.0f, 15.2f), new Vector3(-8.6f, y + 2.6f, 15.9f));
         }
         // el 1F tambien tiene cartel
         BSign(g, "Piso1F", SignMat("Piso_1F"), new Vector3(5.4f, 1.9f, 9.83f), new Vector2(0.5f, 0.25f), Vector3.back);
@@ -451,13 +457,13 @@ public static partial class AtmosphereBuilder
         // El barcito del 5F: el mismo de la planta baja, con la misma gente.
         Transform same = BGroup(g, "BarcitoRepetido");
         float y5 = 3 * FloorH;
-        D("madera", 1f, 3).Box(new Vector3(-5.35f, y5, 11.6f), new Vector3(-4.9f, y5 + 1f, 14.4f));
-        BSign(same, "Noren", SignMat("Noren_Pocha"), new Vector3(-4.7f, y5 + 2.2f, 13f), new Vector2(2.6f, 0.7f), Vector3.right, true);
-        Lantern(same, new Vector3(-4.6f, y5 + 2.25f, 14.6f));
-        BLight(same, "Luz", new Vector3(-5f, y5 + 2.3f, 13f), new Color(0.55f, 0.75f, 1f), 1.4f, 4f);
-        StillPerson(same, "Vendedor_Pocha", new Vector3(-5.7f, y5, 13.4f), 90f, RandomLook(new System.Random("Pocha".Length * 31), true), Pose.Standing, FairPerson.Role.Vendor);
-        D("metal", 1f, 3).Box(new Vector3(-4.17f, y5, 12.23f), new Vector3(-3.83f, y5 + 0.48f, 12.57f));
-        StillPerson(same, "Cliente_Pocha", new Vector3(-4f, y5, 12.4f), -90f, RandomLook(new System.Random("Pocha".Length * 17), false), Pose.Seated, FairPerson.Role.Seated);
+        D("madera", 1f, 3).Box(new Vector3(-8.35f, y5, 11.6f), new Vector3(-7.9f, y5 + 1f, 14.4f));
+        BSign(same, "Noren", SignMat("Noren_Pocha"), new Vector3(-7.7f, y5 + 2.2f, 13f), new Vector2(2.6f, 0.7f), Vector3.right, true);
+        Lantern(same, new Vector3(-7.6f, y5 + 2.25f, 14.6f));
+        BLight(same, "Luz", new Vector3(-8f, y5 + 2.3f, 13f), new Color(0.55f, 0.75f, 1f), 1.4f, 4f);
+        StillPerson(same, "Vendedor_Pocha", new Vector3(-8.7f, y5, 13.4f), 90f, RandomLook(new System.Random("Pocha".Length * 31), true), Pose.Standing, FairPerson.Role.Vendor);
+        D("metal", 1f, 3).Box(new Vector3(-7.17f, y5, 12.23f), new Vector3(-6.83f, y5 + 0.48f, 12.57f));
+        StillPerson(same, "Cliente_Pocha", new Vector3(-7f, y5, 12.4f), -90f, RandomLook(new System.Random("Pocha".Length * 17), false), Pose.Seated, FairPerson.Role.Seated);
 
         plates3 = p3.ToArray();
         doors3 = d3;
@@ -525,7 +531,7 @@ public static partial class AtmosphereBuilder
     {
         Transform g = BGroup(world, "Patio");
         // pared norte del patio (z 16), con la ventana del cuarto "entre pisos" (y 8.2 a 9.4)
-        D("azulejo").Box(new Vector3(-6f, 0f, 16f), new Vector3(-1f, 15f, 16.2f));
+        D("azulejo").Box(new Vector3(-9f, 0f, 16f), new Vector3(-1f, 15f, 16.2f));
         D("azulejo").Box(new Vector3(1f, 0f, 16f), new Vector3(3f, 15f, 16.2f));
         D("azulejo").Box(new Vector3(-1f, 0f, 16f), new Vector3(1f, 8.2f, 16.2f));
         D("azulejo").Box(new Vector3(-1f, 9.4f, 16f), new Vector3(1f, 15f, 16.2f));
@@ -545,9 +551,9 @@ public static partial class AtmosphereBuilder
         // ventanas oscuras de los pisos de verdad (alineadas con los pisos: la de arriba no)
         var rng = new System.Random(11);
         for (int k = 0; k <= 4; k++)
-            foreach (float x in new[] { -4.4f, 2f })
+            foreach (float x in new[] { -7.6f, -4.4f, 2f })
             {
-                if (k == 0 && x > 0f) continue;
+                if (k == 0 && (x > 0f || x < -6f)) continue; // abajo: la recepcion y la escalera
                 string tex = rng.NextDouble() < 0.25 ? "Ventana_Fria" : "Ventana_Oscura";
                 BSign(g, "Ventana", WindowMat(tex), new Vector3(x, k * FloorH + 1.5f, 15.98f), new Vector2(1.1f, 1.1f), Vector3.back);
             }
@@ -575,6 +581,185 @@ public static partial class AtmosphereBuilder
         StillPerson(g, "Fumando_Tienda", new Vector3(-6.8f, 0f, -12.9f), 160f, RandomLook(new System.Random(3), false), Pose.Standing, FairPerson.Role.Idle);
         StillPerson(g, "Esperando_Tienda", new Vector3(3.8f, 0f, -12.8f), 200f, RandomLook(new System.Random(5), false), Pose.Standing, FairPerson.Role.Idle);
         StillPerson(g, "Mirando_Patio", new Vector3(0.6f, FloorH, 9.45f), 0f, RandomLook(new System.Random(9), false), Pose.Standing, FairPerson.Role.Idle);
+    }
+
+    // ================================================================== Paso 59: el hospedaje y las paredes
+
+    /// <summary>
+    /// La recepcion del hospedaje, abajo de la franja oeste (x -9 a -6, z 10 a 16), abierta al pasillo
+    /// que cruza. No hay nadie: un mostrador con el timbre, el aviso de "self check-in", la llave 4B
+    /// sobre el mostrador, el tablero con las otras tres llaves colgadas, una tele con lluvia y el
+    /// altarcito de Tudigong (dios de la tierra, de Taiwan y el sur de China) con su luz roja.
+    /// Devuelve la llave (la levanta BuildingDirector).
+    /// </summary>
+    private static Transform BuildReception(Transform world)
+    {
+        Transform g = BGroup(world, "Recepcion");
+        // pared con ventana hacia el patio (x -6.2 a -6)
+        D("azulejo").Box(new Vector3(-6.2f, 0f, 10f), new Vector3(-6f, 2.75f, 11.5f));
+        D("azulejo").Box(new Vector3(-6.2f, 0f, 14.5f), new Vector3(-6f, 2.75f, 16f));
+        D("azulejo").Box(new Vector3(-6.2f, 0f, 11.5f), new Vector3(-6f, 1f, 14.5f));
+        D("azulejo").Box(new Vector3(-6.2f, 2.2f, 11.5f), new Vector3(-6f, 2.75f, 14.5f));
+        D("metal").Box(new Vector3(-6.15f, 1f, 12.98f), new Vector3(-6.05f, 2.2f, 13.02f)); // marco
+        D("techo").Box(new Vector3(-9f, 2.7f, 10f), new Vector3(-6.2f, 2.75f, 16f));
+        D("zocalo").Box(new Vector3(-9f, 0f, 10f), new Vector3(-8.98f, 0.12f, 16f));
+
+        // mostrador (no se puede pasar atras) y lo que hay arriba
+        D("madera").Box(new Vector3(-9f, 0f, 12.9f), new Vector3(-6.2f, 1.05f, 13.3f));
+        D("maquina").Box(new Vector3(-7.25f, 1.05f, 13.0f), new Vector3(-7.13f, 1.12f, 13.12f));      // timbre
+        D("papel").Box(new Vector3(-8.5f, 1.05f, 13.0f), new Vector3(-8.1f, 1.08f, 13.25f));          // libro de huespedes
+        BSign(g, "AvisoCheckin", SignMat("Aviso_Checkin"), new Vector3(-8.0f, 0.62f, 12.88f), new Vector2(0.26f, 0.32f), Vector3.back);
+        Renderer key = BSign(g, "Llave4B", SignMat("Llave_4B"), new Vector3(-7.6f, 1.056f, 13.1f), new Vector2(0.06f, 0.12f), Vector3.up);
+        key.transform.rotation = Quaternion.Euler(0f, 25f, 0f);
+
+        // atras: tablero de llaves (falta la 4B), tele con lluvia, silla, altar y calendario
+        BSign(g, "TableroLlaves", SignMat("Tablero_Llaves"), new Vector3(-7.6f, 1.65f, 15.97f), new Vector2(0.64f, 0.32f), Vector3.back);
+        D("metal").Box(new Vector3(-7.9f, 0f, 14.2f), new Vector3(-7.5f, 0.48f, 14.6f));             // silla
+        D("metal").Box(new Vector3(-7.9f, 0.48f, 14.55f), new Vector3(-7.5f, 0.95f, 14.6f));
+        D("madera").Box(new Vector3(-6.95f, 1.5f, 15.4f), new Vector3(-6.25f, 1.55f, 16f));          // estante
+        D("maquina").Box(new Vector3(-6.85f, 1.55f, 15.5f), new Vector3(-6.35f, 1.95f, 15.95f));     // tele
+        BSign(g, "TeleLluvia", BMat("TeleLluvia", "TV_Estatica", Color.white, true, 0.9f), new Vector3(-6.6f, 1.75f, 15.49f), new Vector2(0.4f, 0.3f), Vector3.back);
+        Light tv = BLight(g, "LuzTele", new Vector3(-6.6f, 1.75f, 15.1f), new Color(0.6f, 0.7f, 0.9f), 0.5f, 2.5f);
+        tv.gameObject.AddComponent<TubeFlicker>();
+        D("madera").Box(new Vector3(-8.95f, 1.9f, 15.45f), new Vector3(-8.3f, 1.95f, 16f));          // altar
+        BSign(g, "Altar", SignMat("Altar"), new Vector3(-8.62f, 2.28f, 15.97f), new Vector2(0.14f, 0.48f), Vector3.back);
+        Material vela = BMat("VelaRoja", null, new Color(1f, 0.15f, 0.1f), true, 2.2f);
+        foreach (float x in new[] { -8.85f, -8.4f })
+            BSign(g, "Vela", vela, new Vector3(x, 2.05f, 15.7f), new Vector2(0.04f, 0.18f), Vector3.back, true);
+        BLight(g, "LuzAltar", new Vector3(-8.6f, 2.15f, 15.5f), new Color(1f, 0.2f, 0.15f), 0.9f, 2.8f);
+        BSign(g, "Calendario", SignMat("Calendario"), new Vector3(-8.98f, 1.6f, 14.3f), new Vector2(0.3f, 0.38f), Vector3.right);
+
+        // cartel arriba de la entrada a la recepcion, y su tubo
+        Material cartel = SignMat("Recepcion_Cartel", true);
+        BSign(g, "Cartel", cartel, new Vector3(-7.6f, 2.48f, 10.02f), CartelSize(cartel, 0.3f), Vector3.back, true);
+        D("tubo").Box(new Vector3(-8.1f, 2.63f, 11.9f), new Vector3(-7.1f, 2.7f, 12.02f));
+        BTube(g, "TuboRecepcion", new Vector3(-7.6f, 2.5f, 12f), 0.7f, 5f, false);
+        return key.transform;
+    }
+
+    /// <summary>
+    /// Lo que la gente cuelga y deja: felpudos, zapatos, 福 en rombo, talismanes, plantas,
+    /// paraguas, medidores de luz, gabinetes de incendio, avisos de papel y ropa tendida en el patio.
+    /// Todo al azar con semilla (sale igual cada vez). Cerca de la escalera (x > 1.5) no se pone
+    /// nada distinto entre pisos, para que el salto de StairLoop no se note.
+    /// </summary>
+    private static void BuildDecorations(Transform world)
+    {
+        Transform g = BGroup(world, "Decoracion");
+        var rng = new System.Random(59);
+        float[] doorX = { -4.6f, -2.0f, 0.8f };
+        string[] papers = { "Aviso_Agua", "Aviso_Alquiler", "Aviso_Reciclaje" };
+        Material zapato = BMat("Zapato", "Hormigon", new Color(0.18f, 0.16f, 0.15f));
+        Material maceta = BMat("Maceta", "Hormigon", new Color(0.55f, 0.3f, 0.2f));
+        Material rojo = BMat("GabineteRojo", "Hormigon", new Color(0.7f, 0.12f, 0.1f));
+        Color[] ropa = { new Color(0.55f, 0.6f, 0.65f), new Color(0.75f, 0.72f, 0.62f), new Color(0.45f, 0.25f, 0.25f), new Color(0.3f, 0.35f, 0.45f), new Color(0.8f, 0.8f, 0.78f) };
+
+        // ---- planta baja: buzones (sin fila del 4), avisos y un gabinete de incendio
+        Transform pb = BGroup(g, "1F");
+        D("metal").Box(new Vector3(-4.48f, 0.85f, 8f), new Vector3(-3.52f, 1.35f, 8.12f));
+        BSign(pb, "Buzones", SignMat("Buzones"), new Vector3(-4f, 1.1f, 8.13f), new Vector2(0.94f, 0.47f), Vector3.forward);
+        BSign(pb, "AvisoGato", SignMat("Aviso_Gato"), new Vector3(-5.5f, 1.5f, 8.02f), new Vector2(0.26f, 0.32f), Vector3.forward);
+        BSign(pb, "AvisoAgua", SignMat("Aviso_Agua"), new Vector3(-5.85f, 1.55f, 8.02f), new Vector2(0.26f, 0.32f), Vector3.forward);
+        BSign(pb, "AvisoReciclaje", SignMat("Aviso_Reciclaje"), new Vector3(-2.6f, 1.5f, 8.02f), new Vector2(0.26f, 0.32f), Vector3.forward);
+        Cabinet(pb, rojo, new Vector3(-8.2f, 0f, 8f));
+        foreach (float x in new[] { 2.3f, 2.7f }) Meter(pb, new Vector3(x, 0f, 8f));
+        BSign(pb, "AvisoAlquiler", SignMat("Aviso_Alquiler"), new Vector3(5.2f, 1.5f, 8.02f), new Vector2(0.26f, 0.26f), Vector3.forward);
+        // cajas de carton apiladas al lado de la escalera
+        Material carton = BMat("Carton", "Hormigon", new Color(0.62f, 0.48f, 0.32f));
+        var cajas = new BDraft { tile = 1f };
+        cajas.Box(new Vector3(5.2f, 0f, 8.05f), new Vector3(5.8f, 0.4f, 8.5f));
+        cajas.Box(new Vector3(5.28f, 0.4f, 8.08f), new Vector3(5.72f, 0.7f, 8.42f));
+        BCommit(pb, "Cajas", cajas, carton, true);
+
+        // ---- galerias del 2F al 6F
+        for (int k = 1; k <= 4; k++)
+        {
+            float y = k * FloorH;
+            Transform lg = BGroup(g, BuildingFloors[k]);
+
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 face = i < 3 ? Vector3.forward : Vector3.right;
+                Vector3 side = i < 3 ? Vector3.right : Vector3.back;
+                Vector3 b = i < 3 ? new Vector3(doorX[i], y, 8.02f) : new Vector3(-8.98f, y, 13.5f);
+                bool goal = k == 2 && i == 1; // la 3B/4B tiene bisagra: nada pegado a la puerta
+
+                if (rng.NextDouble() < 0.7) // felpudo
+                    BSign(lg, "Felpudo", SignMat("Felpudo"), b + face * 0.3f + Vector3.up * 0.012f, i < 3 ? new Vector2(0.7f, 0.4f) : new Vector2(0.4f, 0.7f), Vector3.up);
+                if (rng.NextDouble() < 0.6) // un par de zapatos al costado
+                {
+                    var zd = new BDraft { tile = 1f };
+                    Vector3 c = b + face * 0.25f + side * 0.75f;
+                    for (int z = 0; z < 2; z++)
+                    {
+                        Vector3 o = c + side * (z * 0.13f);
+                        zd.Box(o - side * 0.05f, o + side * 0.05f + face * 0.26f + Vector3.up * 0.08f);
+                    }
+                    BCommit(lg, "Zapatos", zd, zapato, false);
+                }
+                if (!goal && rng.NextDouble() < 0.45) // 福 en rombo
+                {
+                    Renderer fu = BSign(lg, "Fu", SignMat("Fu"), b + Vector3.up * 1.45f + face * 0.012f, new Vector2(0.26f, 0.26f), face);
+                    fu.transform.rotation = Quaternion.AngleAxis(45f, face);
+                }
+                if (rng.NextDouble() < 0.3) // talisman arriba del marco
+                    BSign(lg, "Talisman", SignMat("Talisman"), b + Vector3.up * 2.25f + face * 0.012f - side * 0.35f, new Vector2(0.09f, 0.3f), face);
+                double r = rng.NextDouble();
+                if (r < 0.3) // maceta con planta
+                {
+                    Vector3 c = b + face * 0.3f - side * 0.8f;
+                    var md = new BDraft { tile = 1f };
+                    md.Box(c - new Vector3(0.16f, 0f, 0.16f), c + new Vector3(0.16f, 0.3f, 0.16f));
+                    BCommit(lg, "Maceta", md, maceta, true);
+                    D("planta", 1f, k).Box(c + new Vector3(-0.2f, 0.3f, -0.2f), c + new Vector3(0.2f, 0.75f, 0.2f));
+                }
+                else if (r < 0.5) // paraguas apoyado
+                {
+                    Vector3 c = b + face * 0.08f - side * 0.65f;
+                    D("metal", 1f, k).Box(c - new Vector3(0.03f, 0f, 0.03f), c + new Vector3(0.03f, 0.85f, 0.03f));
+                }
+            }
+
+            // al oeste de la puerta A: medidores, gabinete de incendio y un aviso (distinto por piso)
+            foreach (float x in new[] { -8.5f, -8.1f }) Meter(lg, new Vector3(x, y, 8f));
+            Cabinet(lg, rojo, new Vector3(-6.4f, y, 8f));
+            string paper = k == 3 ? "Aviso_Gato" : papers[rng.Next(papers.Length)]; // el gato otra vez en el 5F
+            BSign(lg, "Aviso", SignMat(paper), new Vector3(-7.3f, y + 1.5f, 8.02f), new Vector2(0.26f, paper == "Aviso_Alquiler" ? 0.26f : 0.32f), Vector3.forward);
+
+            // ropa tendida sobre la baranda (del lado del patio)
+            for (int i = 0; i < 2; i++)
+            {
+                float x = -5.4f + (float)rng.NextDouble() * 5.5f;
+                Material m = BMat("Ropa" + rng.Next(ropa.Length), "Hormigon", ropa[rng.Next(ropa.Length)]);
+                BSign(lg, "Ropa", m, new Vector3(x, y + 0.78f, 10.03f), new Vector2(0.45f, 0.5f), Vector3.forward, true);
+            }
+            // y una soga de lado a lado del patio, con ropa
+            float zl = k % 2 == 0 ? 12.2f : 13.8f;
+            D("metal", 1f, k).Box(new Vector3(-6f, y + 2.3f, zl - 0.01f), new Vector3(2.85f, y + 2.32f, zl + 0.01f));
+            for (int i = 0; i < 4; i++)
+            {
+                float x = -5.2f + i * 2f + (float)rng.NextDouble() * 0.8f;
+                float h = 0.4f + (float)rng.NextDouble() * 0.4f;
+                Material m = BMat("Ropa" + rng.Next(ropa.Length), "Hormigon", ropa[rng.Next(ropa.Length)]);
+                BSign(lg, "Tendida", m, new Vector3(x, y + 2.3f - h / 2f, zl), new Vector2(0.45f, h), Vector3.forward, true);
+            }
+        }
+    }
+
+    /// <summary>Medidor de luz en la pared sur (mirando +Z): caja gris con su cartel.</summary>
+    private static void Meter(Transform parent, Vector3 floor)
+    {
+        D("maquina").Box(floor + new Vector3(-0.15f, 1.55f, 0f), floor + new Vector3(0.15f, 1.95f, 0.1f));
+        BSign(parent, "Medidor", SignMat("Medidor"), floor + new Vector3(0f, 1.75f, 0.11f), new Vector2(0.28f, 0.37f), Vector3.forward);
+    }
+
+    /// <summary>Gabinete de incendio rojo (消火栓) en la pared sur.</summary>
+    private static void Cabinet(Transform parent, Material red, Vector3 floor)
+    {
+        var d = new BDraft { tile = 1f };
+        d.Box(floor + new Vector3(-0.3f, 0.6f, 0f), floor + new Vector3(0.3f, 1.4f, 0.18f));
+        BCommit(parent, "Gabinete", d, red, true);
+        BSign(parent, "GabineteCartel", SignMat("Gabinete_Incendio"), floor + new Vector3(0f, 1.0f, 0.19f), new Vector2(0.5f, 0.62f), Vector3.forward);
     }
 
     // ================================================================== piezas
@@ -872,6 +1057,8 @@ public static partial class AtmosphereBuilder
         /// <summary>Caja de 'min' a 'max' (en el mundo), con las 6 caras hacia afuera.</summary>
         public void Box(Vector3 min, Vector3 max)
         {
+            Vector3 lo = Vector3.Min(min, max), hi = Vector3.Max(min, max); // Paso 59: en cualquier orden
+            min = lo; max = hi;
             float x0 = min.x, y0 = min.y, z0 = min.z, x1 = max.x, y1 = max.y, z1 = max.z;
             Face(new Vector3(x1, y1, z0), new Vector3(x1, y1, z1), new Vector3(x1, y0, z1), new Vector3(x1, y0, z0), Vector3.right, 2, 1);
             Face(new Vector3(x0, y1, z1), new Vector3(x0, y1, z0), new Vector3(x0, y0, z0), new Vector3(x0, y0, z1), Vector3.left, 2, 1);
