@@ -101,7 +101,7 @@ public static partial class AtmosphereBuilder
                     string tex = StreetWindows[rng.Next(StreetWindows.Length)];
                     BSign(g, "Ventana", WindowMat(tex), new Vector3(x, y, 2.18f), new Vector2(1.3f, 1.3f), Vector3.back);
                     if (rng.NextDouble() < 0.2)
-                        D("maquina").Box(new Vector3(x - 0.4f, y - 1.2f, 1.8f), new Vector3(x + 0.4f, y - 0.7f, 2.2f));
+                        Prop(g, "Aire", "AireAcondicionado", new Vector3(x, y - 1.25f, 2.0f), 180f, false);
                 }
             // planta baja: persianas, y un cartel colgando cada tanto
             float w = x1 - x0;
@@ -185,7 +185,7 @@ public static partial class AtmosphereBuilder
                     string tex = StreetWindows[rng.Next(StreetWindows.Length)];
                     BSign(lg, "Ventana", WindowMat(tex), new Vector3(x, y, -13.98f), new Vector2(1.3f, 1.3f), Vector3.forward);
                     if (rng.NextDouble() < 0.25)
-                        D("maquina").Box(new Vector3(x - 0.4f, y - 1.2f, -14f), new Vector3(x + 0.4f, y - 0.7f, -13.6f));
+                        Prop(lg, "Aire", "AireAcondicionado", new Vector3(x, y - 1.25f, -13.8f), 0f, false);
                 }
         }
         // carteles verticales que salen de la pared (de los que ya habia en la feria)
@@ -232,11 +232,14 @@ public static partial class AtmosphereBuilder
         // caja (mostrador) a la derecha, con la cajera
         D("madera").Box(new Vector3(x1 - 1.7f, 0f, -17.4f), new Vector3(x1 - 1.1f, 1.0f, -14.8f));
         D("maquina").Box(new Vector3(x1 - 1.6f, 1.0f, -16.4f), new Vector3(x1 - 1.2f, 1.25f, -16f));
-        StillPerson(g, "Cajera_Tienda", new Vector3(x1 - 0.55f, 0f, -16.2f), -90f, RandomLook(new System.Random(24), true), Pose.Standing, FairPerson.Role.Vendor);
+        Npc(StillPerson(g, "Cajera_Tienda", new Vector3(x1 - 0.55f, 0f, -16.2f), -90f, RandomLook(new System.Random(24), true), Pose.Standing, FairPerson.Role.Vendor),
+            BuildingNPC.Act.Cashier, new[] { new Vector3(x1 - 1.4f, 1.3f, -16.2f) });
         // revistas contra el vidrio y alguien que mira la calle (no lee)
         D("metal").Box(new Vector3(x0 + 0.2f, 0f, -14.75f), new Vector3(x0 + 1.9f, 1.15f, -14.35f));
         BSign(g, "Revistas", SignMat("Revistas"), new Vector3(x0 + 1.05f, 0.8f, -14.34f), new Vector2(1.6f, 0.6f), Vector3.forward);
-        StillPerson(g, "Mirando_Calle", new Vector3(x0 + 1.1f, 0f, -15.3f), 0f, RandomLook(new System.Random(44), false), Pose.Standing, FairPerson.Role.Idle);
+        // Paso 61: cada vez que el jugador no lo mira, esta un paso mas cerca del vidrio
+        Npc(StillPerson(g, "Mirando_Calle", new Vector3(x0 + 2.3f, 0f, -15.6f), 0f, RandomLook(new System.Random(44), false), Pose.Standing, FairPerson.Role.Idle),
+            BuildingNPC.Act.Glass, new[] { new Vector3(x0 + 2.4f, 0f, -14.4f) });
         // tubos del techo (luz fuerte, fria) y la luz que sale a la vereda
         foreach (float z in new[] { -15.5f, -18f, -20.3f })
         {
@@ -301,23 +304,14 @@ public static partial class AtmosphereBuilder
             D("negro").Box(new Vector3(x - 0.01f, 7.4f, -12.6f), new Vector3(x + 0.01f, 7.42f, -1.4f));            // cables que cruzan
 
         // autos estacionados contra la vereda de enfrente y uno del otro lado del cruce
-        Car(g, new Vector3(-22f, 0f, -10.9f), new Color(0.85f, 0.85f, 0.82f), false);
-        Car(g, new Vector3(17f, 0f, -10.9f), new Color(0.85f, 0.75f, 0.2f), true);
-        Car(g, new Vector3(-54f, 0f, -10.9f), new Color(0.15f, 0.2f, 0.32f), false);
-        Car(g, new Vector3(52f, 0f, -3.1f), new Color(0.5f, 0.12f, 0.1f), false);
-        // motos contra el edificio vecino
+        // Paso 61: modelos de Blender (Meshes/Edificio)
+        Prop(g, "Auto", "Auto", new Vector3(-22f, 0f, -10.9f), 0f, true);
+        Prop(g, "Taxi", "Taxi", new Vector3(17f, 0f, -10.9f), 0f, true);
+        Prop(g, "Auto", "Auto", new Vector3(-54f, 0f, -10.9f), 0f, true);
+        Prop(g, "Taxi", "Taxi", new Vector3(52f, 0f, -3.1f), 180f, true);
+        // motos contra el edificio vecino, con la trompa hacia la pared (Paso 61: de Blender)
         for (int i = 0; i < 3; i++)
-        {
-            float x = 10.2f + i * 0.9f;
-            Material m = BMat("Moto" + i, "Hormigon", i == 1 ? new Color(0.7f, 0.15f, 0.12f) : new Color(0.25f, 0.28f, 0.3f));
-            var d = new BDraft { tile = 1f };
-            d.Box(new Vector3(x - 0.15f, 0.25f, 0.2f), new Vector3(x + 0.15f, 0.75f, 1.7f));
-            d.Box(new Vector3(x - 0.2f, 0.75f, 0.35f), new Vector3(x + 0.2f, 0.95f, 1.1f));
-            d.Box(new Vector3(x - 0.3f, 1.0f, 1.55f), new Vector3(x + 0.3f, 1.05f, 1.6f));
-            BCommit(g, "Moto", d, m, true);
-            D("negro").Box(new Vector3(x - 0.05f, 0f, 0.2f), new Vector3(x + 0.05f, 0.45f, 0.65f));
-            D("negro").Box(new Vector3(x - 0.05f, 0f, 1.35f), new Vector3(x + 0.05f, 0.45f, 1.8f));
-        }
+            Prop(g, "Moto", "Moto", new Vector3(10.2f + i * 0.95f, 0f, 1.0f), 90f + (i - 1) * 6f, true);
         // bolsas de basura y tachos de reciclaje al pie de algunos postes
         Material verde = BMat("TachoVerde", "Hormigon", new Color(0.2f, 0.45f, 0.25f));
         foreach (float x in new[] { -24f, 15f, -12f })
@@ -331,21 +325,6 @@ public static partial class AtmosphereBuilder
             t.Box(new Vector3(x - 1.2f, 0f, -13.7f), new Vector3(x - 0.6f, 0.95f, -13.1f));
             BCommit(g, "Tacho", t, verde, true);
         }
-    }
-
-    /// <summary>Auto de cajas: carroceria, cabina oscura, ruedas y faros. 'taxi' le pone el cartelito.</summary>
-    private static void Car(Transform g, Vector3 c, Color color, bool taxi)
-    {
-        var d = new BDraft { tile = 1f };
-        d.Box(c + new Vector3(-2.1f, 0.3f, -0.85f), c + new Vector3(2.1f, 0.95f, 0.85f));
-        d.Box(c + new Vector3(-1.0f, 0.95f, -0.75f), c + new Vector3(1.1f, 1.45f, 0.75f));
-        if (taxi) d.Box(c + new Vector3(-0.2f, 1.45f, -0.2f), c + new Vector3(0.3f, 1.62f, 0.2f));
-        BCommit(g, "Auto", d, BMat("Auto_" + ColorUtility.ToHtmlStringRGB(color), "Hormigon", color), true);
-        BSign(g, "Vidrio", BMat("VidrioAuto", null, new Color(0.05f, 0.07f, 0.1f)), c + new Vector3(0.05f, 1.2f, 0.76f), new Vector2(1.9f, 0.42f), Vector3.forward);
-        BSign(g, "Vidrio", BMat("VidrioAuto", null, new Color(0.05f, 0.07f, 0.1f)), c + new Vector3(0.05f, 1.2f, -0.76f), new Vector2(1.9f, 0.42f), Vector3.back);
-        foreach (float wx in new[] { -1.35f, 1.35f })
-            foreach (float wz in new[] { -0.8f, 0.7f })
-                D("negro").Box(c + new Vector3(wx - 0.32f, 0f, wz), c + new Vector3(wx + 0.32f, 0.62f, wz + 0.12f));
     }
 
     /// <summary>Semaforo en amarillo intermitente (como a la madrugada).</summary>
@@ -445,18 +424,8 @@ public static partial class AtmosphereBuilder
         // el reloj del pasillo que cruza, parado en las 4:44 (y el mismo en el 5F)
         BSign(g, "Reloj", SignMat("Reloj_444"), new Vector3(-3.1f, 2.2f, 8.02f), new Vector2(0.35f, 0.35f), Vector3.forward);
         BSign(g, "Reloj5F", SignMat("Reloj_444"), new Vector3(-3.1f, 3 * FloorH + 2.2f, 8.02f), new Vector2(0.35f, 0.35f), Vector3.forward);
-        // una bici apoyada en el pasillo que cruza
-        Material bici = BMat("Bici", "Hormigon", new Color(0.2f, 0.35f, 0.45f));
-        var b = new BDraft { tile = 1f };
-        b.Box(new Vector3(-8.7f, 0f, 9.55f), new Vector3(-8.65f, 0.62f, 9.62f));
-        b.Box(new Vector3(-7.4f, 0f, 9.55f), new Vector3(-7.35f, 0.62f, 9.62f));
-        b.Box(new Vector3(-8.68f, 0.3f, 9.56f), new Vector3(-7.37f, 0.36f, 9.6f));
-        b.Box(new Vector3(-8.2f, 0.36f, 9.56f), new Vector3(-8.15f, 0.85f, 9.6f));
-        b.Box(new Vector3(-7.55f, 0.36f, 9.56f), new Vector3(-7.5f, 0.95f, 9.6f));
-        b.Box(new Vector3(-8.35f, 0.85f, 9.5f), new Vector3(-8.0f, 0.9f, 9.66f));
-        BCommit(g, "Bici", b, bici, true);
-        D("negro").Box(new Vector3(-9f, 0f, 9.5f), new Vector3(-8.4f, 0.62f, 9.52f));
-        D("negro").Box(new Vector3(-7.65f, 0f, 9.5f), new Vector3(-7.05f, 0.62f, 9.52f));
+        // una bici de paseo (con canasto) apoyada en el pasillo que cruza (Paso 61: de Blender)
+        Prop(g, "Bici", "Bicicleta", new Vector3(-7.9f, 0f, 9.62f), 4f, true);
         // cables y un caño a lo largo del techo de cada galeria (iguales en todos los pisos)
         for (int k = 1; k <= 4; k++)
         {

@@ -272,8 +272,9 @@ public static partial class AtmosphereBuilder
 
         // la gente: mismos nombres = mismas personas (el barcito del 5F usa los mismos)
         float yaw = side < 0 ? 90f : -90f;
-        StillPerson(g, "Vendedor_" + name, new Vector3(bx + side * 0.75f, y, front.z + 0.4f), yaw, RandomLook(new System.Random(name.Length * 31), true), Pose.Standing, FairPerson.Role.Vendor);
-        StillPerson(g, "Cliente_" + name, new Vector3(sx, y, front.z - 0.6f), -yaw, RandomLook(new System.Random(name.Length * 17), false), Pose.Seated, FairPerson.Role.Seated);
+        // Paso 61: el cocinero revuelve y el cliente come (BuildingNPC)
+        Npc(StillPerson(g, "Vendedor_" + name, new Vector3(bx + side * 0.75f, y, front.z + 0.4f), yaw, RandomLook(new System.Random(name.Length * 31), true), Pose.Standing, FairPerson.Role.Vendor), BuildingNPC.Act.Cook);
+        Npc(StillPerson(g, "Cliente_" + name, new Vector3(sx, y, front.z - 0.6f), -yaw, RandomLook(new System.Random(name.Length * 17), false), Pose.Seated, FairPerson.Role.Seated), BuildingNPC.Act.Eat);
     }
 
     /// <summary>
@@ -388,9 +389,9 @@ public static partial class AtmosphereBuilder
         BSign(same, "Noren", SignMat("Noren_Pocha"), new Vector3(-7.7f, y5 + 2.2f, 13f), new Vector2(2.6f, 0.7f), Vector3.right, true);
         Lantern(same, new Vector3(-7.6f, y5 + 2.25f, 14.6f));
         BLight(same, "Luz", new Vector3(-8f, y5 + 2.3f, 13f), new Color(0.55f, 0.75f, 1f), 1.4f, 4f);
-        StillPerson(same, "Vendedor_Pocha", new Vector3(-8.7f, y5, 13.4f), 90f, RandomLook(new System.Random("Pocha".Length * 31), true), Pose.Standing, FairPerson.Role.Vendor);
+        Npc(StillPerson(same, "Vendedor_Pocha", new Vector3(-8.7f, y5, 13.4f), 90f, RandomLook(new System.Random("Pocha".Length * 31), true), Pose.Standing, FairPerson.Role.Vendor), BuildingNPC.Act.Cook);
         D("metal", 1f, 3).Box(new Vector3(-7.17f, y5, 12.23f), new Vector3(-6.83f, y5 + 0.48f, 12.57f));
-        StillPerson(same, "Cliente_Pocha", new Vector3(-7f, y5, 12.4f), -90f, RandomLook(new System.Random("Pocha".Length * 17), false), Pose.Seated, FairPerson.Role.Seated);
+        Npc(StillPerson(same, "Cliente_Pocha", new Vector3(-7f, y5, 12.4f), -90f, RandomLook(new System.Random("Pocha".Length * 17), false), Pose.Seated, FairPerson.Role.Seated), BuildingNPC.Act.Eat);
 
         plates3 = p3.ToArray();
         doors3 = d3;
@@ -473,7 +474,7 @@ public static partial class AtmosphereBuilder
         D("madera").Box(new Vector3(-0.45f, 7.5f, 17.1f), new Vector3(0.45f, 8.2f, 17.7f));
         D("madera").Box(new Vector3(-0.17f, 7.5f, 18.13f), new Vector3(0.17f, 7.98f, 18.47f));
         BLight(room, "Luz", new Vector3(0f, 9.6f, 17.6f), new Color(1f, 0.72f, 0.45f), 1.6f, 4f);
-        StillPerson(room, "Cenando_EntrePisos", new Vector3(0f, 7.5f, 18.3f), 180f, RandomLook(new System.Random(404), false), Pose.Seated, FairPerson.Role.Seated, false);
+        Npc(StillPerson(room, "Cenando_EntrePisos", new Vector3(0f, 7.5f, 18.3f), 180f, RandomLook(new System.Random(404), false), Pose.Seated, FairPerson.Role.Seated, false), BuildingNPC.Act.Dinner);
 
         // ventanas oscuras de los pisos de verdad (alineadas con los pisos: la de arriba no)
         var rng = new System.Random(11);
@@ -505,9 +506,21 @@ public static partial class AtmosphereBuilder
     private static void BuildBuildingPeople(Transform world)
     {
         Transform g = BGroup(world, "Gente");
-        StillPerson(g, "Fumando_Tienda", new Vector3(-6.8f, 0f, -12.9f), 160f, RandomLook(new System.Random(3), false), Pose.Standing, FairPerson.Role.Idle);
-        StillPerson(g, "Esperando_Tienda", new Vector3(3.8f, 0f, -12.8f), 200f, RandomLook(new System.Random(5), false), Pose.Standing, FairPerson.Role.Idle);
-        StillPerson(g, "Mirando_Patio", new Vector3(0.6f, FloorH, 9.45f), 0f, RandomLook(new System.Random(9), false), Pose.Standing, FairPerson.Role.Idle);
+        // Paso 61: el que fuma (con la brasa), la que camina por la vereda de enfrente y el que mira el patio
+        Rig smoker = StillPerson(g, "Fumando_Tienda", new Vector3(-7.4f, 0f, -13.45f), 15f, RandomLook(new System.Random(3), false), Pose.Standing, FairPerson.Role.Idle);
+        Transform ember = SmallGlow(g, "Brasa", new Vector3(0.012f, 0.012f, 0.012f), new Color(1f, 0.4f, 0.1f), out Light emberLight, 0.4f, 0.7f);
+        Npc(smoker, BuildingNPC.Act.Smoke, null, ember, emberLight);
+        Rig walker = StillPerson(g, "Esperando_Tienda", new Vector3(3.8f, 0f, -12.8f), 200f, RandomLook(new System.Random(5), false), Pose.Standing, FairPerson.Role.Idle);
+        AudioSource can = BSound(g, "Lata", "Edificio_Lata", new Vector3(1.7f, 0.4f, -13.3f), 0.6f, 1f, 12f, true);
+        if (can != null) { can.loop = false; can.playOnAwake = false; }
+        Npc(walker, BuildingNPC.Act.Pedestrian, new[]
+        {
+            new Vector3(1.7f, 0f, -12.55f), new Vector3(1.7f, 1.25f, -13.2f), new Vector3(7f, 0f, -12.75f),
+            new Vector3(-20f, 0f, -12.9f), new Vector3(-2f, 10.5f, 2f),
+        }, null, null, can, 0.85f);
+        Npc(StillPerson(g, "Mirando_Patio", new Vector3(0.6f, FloorH, 9.45f), 0f, RandomLook(new System.Random(9), false), Pose.Standing, FairPerson.Role.Idle),
+            BuildingNPC.Act.StarePatio, new[] { new Vector3(-1.5f, 0f, 13f) });
+        BuildBuildingLife(world);
     }
 
     // ================================================================== Paso 59: el hospedaje y las paredes
