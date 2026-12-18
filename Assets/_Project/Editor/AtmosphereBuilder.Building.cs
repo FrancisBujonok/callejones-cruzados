@@ -22,6 +22,9 @@ using UnityEngine.SceneManagement;
 ///   entre el 3F y el 5F.
 /// - La calle: vereda de 4 m, calle de 10 m, y enfrente una tienda 24 h.
 ///
+/// Paso 58: suena a tubos fluorescentes (uno titila), a un aire acondicionado y a la ciudad lejos;
+/// sin charla de gente. Techo de placas, baranda de reja, zocalo y azulejo mas parecido al real.
+///
 /// Menu: Callejones > Edificio (capitulo 3, prototipo). La primera vez copia la escena de la feria
 /// (jugador, interfaz, celular y flujo) y le saca el mundo de la feria; despues solo rehace "Edificio".
 /// </summary>
@@ -194,8 +197,8 @@ public static partial class AtmosphereBuilder
         BInvisible(g, "LimiteOeste", new Vector3(-31f, 2f, -6f), new Vector3(0.5f, 4f, 16f));
         BInvisible(g, "LimiteEste", new Vector3(31f, 2f, -6f), new Vector3(0.5f, 4f, 16f));
 
-        // El ruido de la ciudad, de fondo.
-        BSound(g, "Ciudad", "Auto_Motor", new Vector3(0f, 1f, -7f), 0.12f, 6f, 40f, false);
+        // La ciudad, lejos: un rumor sin voces (Paso 58).
+        BSound(g, "Ciudad", "Edificio_Ciudad", new Vector3(0f, 2f, -7f), 0.22f, 10f, 45f, false);
     }
 
     /// <summary>Edificios vecinos (mismo lado), con ventanas y carteles de varios paises.</summary>
@@ -294,13 +297,13 @@ public static partial class AtmosphereBuilder
         foreach (float z in new[] { 3.4f, 6.8f })
         {
             D("tubo").Box(new Vector3(-0.08f, 2.68f, z - 0.6f), new Vector3(0.08f, 2.75f, z + 0.6f));
-            BLight(g, "Tubo", new Vector3(0f, 2.5f, z), new Color(0.85f, 0.95f, 0.9f), 0.9f, 5f);
+            BTube(g, "Tubo", new Vector3(0f, 2.5f, z), 0.9f, 5f, z < 4f); // el de la entrada titila
         }
         foreach (float x in new[] { -1.05f, 1.05f })
             D("metal").Box(new Vector3(x - 0.05f, 2.45f, 2f), new Vector3(x + 0.05f, 2.55f, 8f));
 
         // Pasillo que cruza (z 8 a 10): las paredes son las de la galeria (BuildGalleries).
-        BLight(g, "LuzCruce", new Vector3(-2.5f, 2.6f, 9f), new Color(0.85f, 0.95f, 0.9f), 0.8f, 6f);
+        BTube(g, "LuzCruce", new Vector3(-2.5f, 2.6f, 9f), 0.8f, 6f, false);
     }
 
     /// <summary>
@@ -331,7 +334,8 @@ public static partial class AtmosphereBuilder
         BSign(g, "Noren", SignMat(noren), new Vector3(x0 - side * 0.05f, y + 2.15f, front.z), new Vector2(width - 0.4f, 0.7f), facing, true);
         Lantern(g, new Vector3(x0 - side * 0.3f, y + 2.2f, z1 - 0.25f));
         BLight(g, "Luz", new Vector3(x0 + side * 1.3f, y + 2.3f, front.z), light, 1.6f, 4.5f);
-        BChatter(g, new Vector3(x0 + side * 1.3f, y + 1.3f, front.z));
+        // Paso 58: sin charla. Solo el tubo de la barra.
+        BTube(g, "TuboBarra", new Vector3(x0 + side * 1.9f, y + 2.6f, front.z), 0.5f, 3.5f, false);
 
         // la gente: mismos nombres = mismas personas (el barcito del 5F usa los mismos)
         float yaw = side < 0 ? 90f : -90f;
@@ -358,6 +362,12 @@ public static partial class AtmosphereBuilder
         D("azulejo").Box(new Vector3(-1.4f, 2.75f, 7.8f), new Vector3(1.4f, 3f, 8f));
         D("azulejo").Box(new Vector3(-6.2f, 0f, 7.8f), new Vector3(-6f, 15f, 16f));
         D("azulejo").Box(new Vector3(6f, 0f, 7.8f), new Vector3(6.2f, 15f, 10f));
+        D("zocalo").Box(new Vector3(-6f, 0f, 8f), new Vector3(-1.4f, 0.12f, 8.02f));
+        D("zocalo").Box(new Vector3(1.4f, 0f, 8f), new Vector3(6f, 0.12f, 8.02f));
+        D("zocalo").Box(new Vector3(-1.2f, 0f, 2.2f), new Vector3(-1.18f, 0.12f, 3.5f));
+        D("zocalo").Box(new Vector3(-1.2f, 0f, 6.5f), new Vector3(-1.18f, 0.12f, 7.8f));
+        D("zocalo").Box(new Vector3(1.18f, 0f, 2.2f), new Vector3(1.2f, 0.12f, 4f));
+        D("zocalo").Box(new Vector3(1.18f, 0f, 7f), new Vector3(1.2f, 0.12f, 7.8f));
 
         float[] doorX = { -4.6f, -2.0f, 0.8f };
         for (int k = 1; k <= 4; k++)
@@ -384,6 +394,15 @@ public static partial class AtmosphereBuilder
                 D("negro", 1f, k).Box(new Vector3(hx0 - 1f, y + 2.6f, 5f), new Vector3(hx1 + 1f, y + 2.8f, 7.8f));
             }
             else D("azulejo", 1f, k).Box(new Vector3(-6f, y, 7.8f), new Vector3(6f, y + 3f, 8f));
+
+            // zocalo oscuro al pie de las paredes (la mugre de abajo); en el 3F se corta en la puerta 3B
+            if (k == 2)
+            {
+                D("zocalo", 1f, k).Box(new Vector3(-6f, y, 8f), new Vector3(doorX[1] - 0.5f, y + 0.12f, 8.02f));
+                D("zocalo", 1f, k).Box(new Vector3(doorX[1] + 0.5f, y, 8f), new Vector3(6f, y + 0.12f, 8.02f));
+            }
+            else D("zocalo", 1f, k).Box(new Vector3(-6f, y, 8f), new Vector3(6f, y + 0.12f, 8.02f));
+            D("zocalo", 1f, k).Box(new Vector3(-6f, y, 8f), new Vector3(-5.98f, y + 0.12f, 16f));
 
             // barandas: al borde del patio (sur y oeste)
             D("baranda", 1f, k).Box(new Vector3(-3f, y, 9.94f), new Vector3(2.85f, y + 1.0f, 10f));
@@ -420,7 +439,7 @@ public static partial class AtmosphereBuilder
             foreach (Vector3 lp in new[] { new Vector3(-1f, y + 2.7f, 9f), new Vector3(-4.5f, y + 2.7f, 13f) })
             {
                 D("tubo", 1f, k).Box(lp + new Vector3(-0.5f, 0.05f, -0.06f), lp + new Vector3(0.5f, 0.12f, 0.06f));
-                Light l = BLight(lg, "Tubo", lp, new Color(0.85f, 0.95f, 0.9f), 0.9f, 6f);
+                Light l = BTube(lg, "Tubo", lp, 0.9f, 6f, k == 3 && lp.z > 10f); // en el 5F, uno titila
                 if (k == 2) lights3.Add(l);
             }
             // aire acondicionado y algo en la galeria
@@ -436,7 +455,6 @@ public static partial class AtmosphereBuilder
         BSign(same, "Noren", SignMat("Noren_Pocha"), new Vector3(-4.7f, y5 + 2.2f, 13f), new Vector2(2.6f, 0.7f), Vector3.right, true);
         Lantern(same, new Vector3(-4.6f, y5 + 2.25f, 14.6f));
         BLight(same, "Luz", new Vector3(-5f, y5 + 2.3f, 13f), new Color(0.55f, 0.75f, 1f), 1.4f, 4f);
-        BChatter(same, new Vector3(-5f, y5 + 1.3f, 13f));
         StillPerson(same, "Vendedor_Pocha", new Vector3(-5.7f, y5, 13.4f), 90f, RandomLook(new System.Random("Pocha".Length * 31), true), Pose.Standing, FairPerson.Role.Vendor);
         D("metal", 1f, 3).Box(new Vector3(-4.17f, y5, 12.23f), new Vector3(-3.83f, y5 + 0.48f, 12.57f));
         StillPerson(same, "Cliente_Pocha", new Vector3(-4f, y5, 12.4f), -90f, RandomLook(new System.Random("Pocha".Length * 17), false), Pose.Seated, FairPerson.Role.Seated);
@@ -490,9 +508,8 @@ public static partial class AtmosphereBuilder
 
             // el tubo del descanso y su zumbido: iguales en todos
             D("tubo", 1f, k).Box(new Vector3(4f, ym + 2.55f, 15.2f), new Vector3(5f, ym + 2.62f, 15.32f));
-            BLight(lg, "TuboDescanso", new Vector3(4.5f, ym + 2.4f, 15.2f), new Color(0.85f, 0.95f, 0.9f), 0.8f, 4.5f);
+            BTube(lg, "TuboDescanso", new Vector3(4.5f, ym + 2.4f, 15.2f), 0.8f, 4.5f, false);
             BLight(lg, "TuboPiso", new Vector3(4.5f, y + 2.6f, 10.7f), new Color(0.85f, 0.95f, 0.9f), 0.6f, 4f);
-            BSound(lg, "Zumbido", "Farol_Zumbido", new Vector3(4.5f, ym + 2.4f, 15.2f), 0.18f, 1f, 6f, true);
         }
         // arriba del 6F no se sigue: una reja en el descanso de arriba (no se ve desde el de abajo)
         float yTop = 4 * FloorH + 1.5f;
@@ -547,6 +564,8 @@ public static partial class AtmosphereBuilder
         D("planta").Box(new Vector3(-1.6f, 0f, 15.3f), new Vector3(-1.1f, 0.5f, 15.8f));
         D("metal").Box(new Vector3(0.5f, 0f, 15.6f), new Vector3(2.1f, 0.9f, 15.7f));
         BLight(g, "LuzPatio", new Vector3(0f, 14f, 13f), new Color(0.5f, 0.6f, 0.85f), 0.6f, 16f);
+        // el aire acondicionado del patio: un motor grave que se oye desde las galerias
+        BSound(g, "AireAcondicionado", "Edificio_Aire", new Vector3(2.6f, 4.4f, 12.4f), 0.35f, 1.5f, 14f, true);
     }
 
     /// <summary>Gente de la calle y alguien mirando el patio desde el 2F.</summary>
@@ -575,10 +594,29 @@ public static partial class AtmosphereBuilder
         r.shadowCastingMode = ShadowCastingMode.Off;
     }
 
-    private static void BChatter(Transform parent, Vector3 pos)
+    /// <summary>
+    /// Paso 58: un tubo fluorescente (luz fria) con su zumbido en el mismo objeto. 'flicker' = titila
+    /// (TubeFlicker). El zumbido se oye solo de cerca: el edificio suena a tubos, no a gente.
+    /// </summary>
+    private static Light BTube(Transform parent, string name, Vector3 pos, float intensity, float range, bool flicker)
     {
-        AudioSource s = BSound(parent, "Charla", "Reales/Feria_1", pos, 0.3f, 1.5f, 11f, true);
-        if (s != null) s.gameObject.AddComponent<BarChatter>();
+        Light l = BLight(parent, name, pos, new Color(0.85f, 0.95f, 0.9f), intensity, range);
+        var c = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/Edificio_Fluorescente.wav");
+        if (c != null)
+        {
+            var s = l.gameObject.AddComponent<AudioSource>();
+            s.clip = c;
+            s.loop = true;
+            s.playOnAwake = true;
+            s.volume = 0.22f;
+            s.spatialBlend = 1f;
+            s.rolloffMode = AudioRolloffMode.Linear;
+            s.minDistance = 0.4f;
+            s.maxDistance = 5f;
+            s.dopplerLevel = 0f;
+        }
+        if (flicker) l.gameObject.AddComponent<TubeFlicker>();
+        return l;
     }
 
     private static AudioSource BSound(Transform parent, string name, string clip, Vector3 pos, float volume, float min, float max, bool spatial)
@@ -718,12 +756,19 @@ public static partial class AtmosphereBuilder
             case "baldosa": return BMat("Baldosa", "Baldosa_Amarilla", Color.white);
             case "hormigon": return BMat("Hormigon", "Hormigon", Color.white);
             case "escalon": return BMat("Escalon", "Hormigon", new Color(0.85f, 0.84f, 0.8f));
-            case "techo": return BMat("Techo", "Azulejo_Blanco", new Color(0.8f, 0.8f, 0.78f));
+            case "techo": return BMat("Techo", "Techo_Placa", Color.white);
             case "asfalto": return BMat("Asfalto", "Asfalto", Color.white);
             case "vereda": return BMat("Vereda", "Vereda", Color.white);
             case "oscuro": return BMat("Vecinos", "Hormigon", new Color(0.42f, 0.42f, 0.45f));
             case "metal": return BMat("Metal", "Hormigon", new Color(0.45f, 0.5f, 0.5f));
-            case "baranda": return BMat("Baranda", "Hormigon", new Color(0.35f, 0.42f, 0.4f));
+            case "baranda":
+            {
+                // reja con transparencia (los barrotes); el collider sigue siendo la caja entera
+                Material m = BMat("Baranda", "Baranda_Reja", Color.white);
+                Cutout(m);
+                return m;
+            }
+            case "zocalo": return BMat("Zocalo", "Hormigon", new Color(0.32f, 0.31f, 0.3f));
             case "madera": return BMat("Madera", "Hormigon", new Color(0.55f, 0.36f, 0.22f));
             case "papel": return BMat("PapelPared", "Hormigon", new Color(0.86f, 0.74f, 0.55f));
             case "maquina": return BMat("Maquina", "Hormigon", new Color(0.82f, 0.82f, 0.78f));
