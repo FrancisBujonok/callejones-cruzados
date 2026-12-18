@@ -34,25 +34,64 @@ def grime(im, amount=0.35, streaks=True):
     dark = Image.new("RGB", (w, h), (70, 62, 48))
     return Image.composite(dark, im, g.point(lambda v: int(v * amount * 2)))
 
-# 1) azulejo blanco chiquito (mosaico), 1 m de pared = 256 px = 16 azulejos
-im = Image.new("RGB", (256, 256), (150, 146, 136)); d = ImageDraw.Draw(im)
+# 1) azulejo blanco chiquito (mosaico), 1 m de pared = 256 px = 16 azulejos de 6 cm.
+#    Paso 58: mas parecido al edificio del video: junta gris, cada azulejo con un brillo arriba y una
+#    sombra abajo (esmaltado), algunos amarillentos o rajados, y chorreaduras de oxido.
+im = Image.new("RGB", (256, 256), (128, 126, 120)); d = ImageDraw.Draw(im)
 for i in range(16):
     for j in range(16):
-        c = jitter((222, 220, 210), 10)
-        d.rectangle((i * 16 + 1, j * 16 + 1, i * 16 + 14, j * 16 + 14), fill=c)
-        d.line((i * 16 + 2, j * 16 + 2, i * 16 + 13, j * 16 + 2), fill=jitter((238, 236, 228), 6))
-save(grime(im, 0.3), "Azulejo_Blanco")
+        x0, y0 = i * 16 + 1, j * 16 + 1
+        r = R.random()
+        base = (214, 214, 206) if r > 0.12 else (206, 200, 178) if r > 0.04 else (186, 184, 176)
+        c = jitter(base, 6)
+        d.rectangle((x0, y0, x0 + 13, y0 + 13), fill=c)
+        d.line((x0, y0, x0 + 13, y0), fill=jitter((236, 236, 230), 3))           # brillo arriba
+        d.line((x0, y0, x0, y0 + 13), fill=jitter((230, 230, 224), 3))
+        d.line((x0, y0 + 13, x0 + 13, y0 + 13), fill=tuple(v - 22 for v in c))   # sombra abajo
+        if R.random() < 0.025:                                                  # rajado
+            d.line((x0 + R.randint(0, 6), y0, x0 + R.randint(6, 13), y0 + 13), fill=(110, 108, 100))
+for _ in range(3):                                                              # oxido que chorrea
+    x = R.randint(0, 255); y = R.randint(0, 120)
+    for k in range(R.randint(40, 120)):
+        a = max(0, 90 - k)
+        px = im.getpixel((x % 256, (y + k) % 256))
+        im.putpixel((x % 256, (y + k) % 256), tuple(int(v * (1 - a / 400) + rc * a / 400) for v, rc in zip(px, (120, 80, 40))))
+save(grime(im, 0.22), "Azulejo_Blanco")
 
-# 2) baldosa del piso: ocre/amarillo gastado, 1 m = 4 baldosas
-im = Image.new("RGB", (256, 256), (90, 80, 60)); d = ImageDraw.Draw(im)
-for i in range(4):
-    for j in range(4):
-        c = jitter((176, 150, 92), 14)
-        d.rectangle((i * 64 + 2, j * 64 + 2, i * 64 + 61, j * 64 + 61), fill=c)
-        for _ in range(40):
-            x, y = i * 64 + R.randint(4, 58), j * 64 + R.randint(4, 58)
-            d.point((x, y), fill=jitter(c, 25))
-save(grime(im, 0.4, False), "Baldosa_Amarilla")
+# 2) baldosa del piso: ocre, 8 por metro (12.5 cm), junta marron, gastada en el medio.
+im = Image.new("RGB", (256, 256), (92, 78, 56)); d = ImageDraw.Draw(im)
+for i in range(8):
+    for j in range(8):
+        c = jitter((182, 152, 88), 7)
+        d.rectangle((i * 32 + 1, j * 32 + 1, i * 32 + 30, j * 32 + 30), fill=c)
+        d.line((i * 32 + 2, j * 32 + 2, i * 32 + 29, j * 32 + 2), fill=tuple(min(255, v + 14) for v in c))
+        for _ in range(14):
+            d.point((i * 32 + R.randint(3, 28), j * 32 + R.randint(3, 28)), fill=jitter(c, 20))
+save(grime(im, 0.32, False), "Baldosa_Amarilla")
+
+# 2b) techo: placas pintadas de 50 cm con agujeritos y una mancha de humedad.
+im = Image.new("RGB", (256, 256), (150, 148, 140)); d = ImageDraw.Draw(im)
+for i in range(2):
+    for j in range(2):
+        d.rectangle((i * 128 + 2, j * 128 + 2, i * 128 + 125, j * 128 + 125), fill=jitter((206, 204, 194), 5))
+        for _ in range(160):
+            d.point((i * 128 + R.randint(6, 121), j * 128 + R.randint(6, 121)), fill=(150, 148, 140))
+mask = Image.new("L", (256, 256), 0); ImageDraw.Draw(mask).ellipse((150, 30, 230, 95), fill=90)
+mask = mask.filter(ImageFilter.GaussianBlur(9))
+im = Image.composite(Image.new("RGB", (256, 256), (150, 120, 80)), im, mask)
+ImageDraw.Draw(im).ellipse((150, 30, 230, 95), outline=(140, 110, 75))
+save(im, "Techo_Placa")
+
+# 2c) baranda de reja (con transparencia): pasamanos, zocalo y barrotes cada 8 cm.
+im = Image.new("RGBA", (256, 256), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+paint = (62, 78, 72, 255)
+d.rectangle((0, 0, 255, 14), fill=paint); d.rectangle((0, 236, 255, 255), fill=paint)
+for x in range(4, 256, 21):
+    d.rectangle((x, 14, x + 4, 236), fill=paint)
+for _ in range(60):                                       # pintura saltada (oxido)
+    x, y = R.randint(0, 255), R.randint(0, 255)
+    if im.getpixel((x, y))[3] > 0: d.rectangle((x, y, x + 2, y + 1), fill=(120, 70, 40, 255))
+save(im, "Baranda_Reja")
 
 # 3) hormigon (losas, escaleras), 2 m
 im = Image.new("RGB", (256, 256)); px = im.load()
@@ -78,14 +117,20 @@ for i in range(4):
         d.rectangle((i * 64 + 1, j * 64 + 1, i * 64 + 62, j * 64 + 62), fill=jitter((132, 128, 120), 8))
 save(grime(im, 0.3, False), "Vereda")
 
-# 5) puerta de chapa (1 x 2 m)
-im = Image.new("RGB", (128, 256), (92, 104, 106)); d = ImageDraw.Draw(im)
-d.rectangle((0, 0, 127, 255), outline=(50, 56, 58), width=4)
-d.rectangle((14, 20, 113, 120), outline=(70, 80, 82), width=2)
-d.rectangle((14, 136, 113, 236), outline=(70, 80, 82), width=2)
-d.rectangle((96, 124, 110, 134), fill=(170, 160, 120))  # picaporte
-d.rectangle((52, 60, 76, 66), fill=(30, 30, 30))       # mirilla
-save(grime(im, 0.45), "Puerta_Chapa")
+# 5) puerta de chapa (1 x 2 m): pintada de verde gris, ranura para cartas, mirilla, picaporte
+#    y oxido abajo (Paso 58).
+im = Image.new("RGB", (128, 256), (96, 110, 108)); d = ImageDraw.Draw(im)
+d.rectangle((0, 0, 127, 255), outline=(52, 58, 58), width=4)
+d.rectangle((10, 14, 117, 242), outline=(82, 94, 92), width=2)
+d.rectangle((40, 150, 88, 158), fill=(40, 42, 42)); d.rectangle((40, 150, 88, 152), fill=(130, 130, 120))  # ranura
+d.ellipse((60, 58, 68, 66), fill=(30, 30, 30)); d.ellipse((62, 60, 66, 64), fill=(160, 160, 150))         # mirilla
+d.rectangle((98, 118, 112, 124), fill=(176, 166, 128)); d.rectangle((104, 124, 108, 136), fill=(150, 140, 110))
+d.rectangle((24, 40, 52, 52), fill=(214, 208, 188))                                                      # etiqueta vieja
+for _ in range(120):
+    x, y = R.randint(4, 123), R.randint(215, 252)
+    d.point((x, y), fill=(126, 78, 46))
+im = im.filter(ImageFilter.GaussianBlur(0.3))
+save(grime(im, 0.35), "Puerta_Chapa")
 
 # 6) ventanas: oscura, con luz calida y con cortina
 def window(name, glass, glow=None, curtain=None):
