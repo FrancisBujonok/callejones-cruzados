@@ -296,3 +296,127 @@ im = Image.new("RGB", (128, 64), (90, 70, 50)); d = ImageDraw.Draw(im)
 for y in range(0, 64, 4): d.line((0, y, 127, y), fill=jitter((100, 78, 56), 12))
 d.rectangle((0, 0, 127, 63), outline=(60, 46, 32), width=4)
 save(grime(im, 0.4, False), "Felpudo")
+
+# ---------------------------------------------------------------------------------------------
+# Paso 60: la calle de enfrente (la tienda 24 h por dentro, locales cerrados), lo que sigue a lo
+# lejos y algunas mejoras de lo que ya habia (ventanas, persianas, maquinas expendedoras).
+R2 = random.Random(60)
+
+def rgb(c, a=10):
+    k = R2.randint(-a, a); return tuple(max(0, min(255, v + k)) for v in c)
+
+# Ventanas nuevas: con persiana americana (luz detras) y con cosas en el balcon.
+im = Image.new("RGB", (128, 128), (60, 62, 64)); d = ImageDraw.Draw(im)
+d.rectangle((8, 8, 119, 119), fill=(220, 200, 150))
+for y in range(10, 118, 6): d.line((8, y, 119, y), fill=(160, 140, 100), width=2)
+d.line((64, 8, 64, 119), fill=(50, 52, 54), width=4)
+save(grime(im, 0.2, False), "Ventana_Persiana")
+im = Image.new("RGB", (128, 128), (60, 62, 64)); d = ImageDraw.Draw(im)
+d.rectangle((8, 8, 119, 119), fill=(26, 30, 36))
+d.rectangle((14, 30, 60, 100), fill=(70, 90, 110))                      # ropa colgada
+d.rectangle((70, 70, 112, 119), fill=(80, 80, 76))                       # cajas
+for x in range(8, 120, 8): d.line((x, 60, x, 119), fill=(90, 96, 96), width=2)  # reja
+d.line((8, 60, 119, 60), fill=(90, 96, 96), width=3)
+save(grime(im, 0.25, False), "Ventana_Reja")
+
+# Persiana metalica de local cerrado: chapas, un candado, un grafiti tímido y un aviso.
+im = Image.new("RGB", (256, 160), (120, 124, 126)); d = ImageDraw.Draw(im)
+for y in range(0, 160, 8):
+    d.rectangle((0, y, 255, y + 6), fill=rgb((124, 128, 130), 6)); d.line((0, y + 7, 255, y + 7), fill=(80, 84, 86))
+d.rectangle((120, 150, 136, 159), fill=(60, 60, 60))
+x = R2.randint(20, 120)
+for i in range(6):
+    d.arc((x + i * 14, 60, x + i * 14 + 26, 96), R2.randint(0, 180), R2.randint(181, 360), fill=(40, 60, 140), width=4)
+d.rectangle((190, 40, 236, 98), fill=(236, 232, 214))
+for yy in range(50, 92, 8): d.line((196, yy, 230, yy), fill=(80, 80, 80), width=2)
+save(grime(im, 0.4), "Persiana_Local")
+
+# Maquina expendedora: filas de bebidas con botones (va con luz propia).
+im = Image.new("RGB", (128, 192), (230, 232, 236)); d = ImageDraw.Draw(im)
+colors = [(200, 40, 40), (40, 120, 200), (240, 200, 40), (60, 160, 80), (240, 240, 240), (120, 60, 30)]
+for r in range(4):
+    y = 10 + r * 30
+    d.rectangle((6, y, 121, y + 26), fill=(250, 250, 250))
+    for c in range(7):
+        x = 10 + c * 16
+        d.rectangle((x, y + 3, x + 10, y + 20), fill=colors[R2.randrange(len(colors))])
+        d.rectangle((x + 2, y + 22, x + 8, y + 25), fill=(250, 70, 50))
+d.rectangle((6, 132, 121, 186), fill=(60, 64, 70)); d.rectangle((90, 140, 116, 152), fill=(30, 30, 30))
+d.rectangle((14, 160, 80, 180), fill=(20, 20, 24))
+save(im, "Maquina_Bebidas")
+
+# Interior de la tienda 24 h.
+im = Image.new("RGB", (256, 128), (210, 212, 214)); d = ImageDraw.Draw(im)
+for r in range(4):
+    y = 4 + r * 31
+    d.rectangle((0, y + 26, 255, y + 30), fill=(150, 152, 156))           # estante
+    x = 2
+    while x < 250:
+        w = R2.randint(8, 18); h = R2.randint(12, 24)
+        d.rectangle((x, y + 26 - h, x + w, y + 26), fill=rgb(colors[R2.randrange(len(colors))], 30))
+        if R2.random() < 0.5: d.rectangle((x + 2, y + 26 - h + 3, x + w - 2, y + 26 - h + 7), fill=(250, 250, 250))
+        x += w + 2
+    d.rectangle((0, y + 30, 255, y + 31), fill=(250, 220, 60))            # cartelitos de precio
+save(im, "Estante_Productos")
+im = Image.new("RGB", (256, 128), (40, 44, 50)); d = ImageDraw.Draw(im)
+for c in range(4):
+    x0 = 4 + c * 63
+    d.rectangle((x0, 4, x0 + 58, 123), fill=(200, 230, 240))
+    for r in range(5):
+        y = 10 + r * 23
+        for k in range(5):
+            d.rectangle((x0 + 4 + k * 11, y, x0 + 12 + k * 11, y + 18), fill=colors[R2.randrange(len(colors))])
+        d.line((x0, y + 20, x0 + 58, y + 20), fill=(160, 180, 190), width=2)
+    d.line((x0 + 58, 4, x0 + 58, 123), fill=(60, 64, 70), width=3)
+save(im, "Heladera_Bebidas")
+im = Image.new("RGB", (256, 96), (230, 230, 226)); d = ImageDraw.Draw(im)
+for i in range(14):
+    x = 4 + i * 18
+    d.rectangle((x, 8 + R2.randint(0, 8), x + 15, 92), fill=rgb(colors[R2.randrange(len(colors))], 40))
+    d.rectangle((x + 2, 20, x + 13, 30), fill=(250, 250, 250))
+save(im, "Revistas")
+paper("Poster_Oferta", (256, 320), (250, 220, 40), [("$39", LAT, 60), ("1+1", LAT, 40)], "特價", title_size=80, title_color=(200, 20, 20))
+im = Image.new("RGB", (96, 160), (70, 90, 110)); d = ImageDraw.Draw(im)
+d.rectangle((14, 14, 82, 64), fill=(120, 200, 230)); d.text((20, 30), "ATM", font=font(LAT, 22), fill=(20, 40, 60))
+for r in range(3):
+    for c in range(3): d.rectangle((24 + c * 18, 80 + r * 14, 36 + c * 18, 90 + r * 14), fill=(200, 200, 196))
+d.rectangle((20, 130, 76, 136), fill=(20, 20, 20))
+save(im, "Cajero_ATM")
+
+# Carteles de la calle de enfrente.
+im = Image.new("RGB", (256, 64), (30, 120, 70)); d = ImageDraw.Draw(im)
+d.rectangle((12, 14, 48, 50), fill=(250, 250, 250)); d.rectangle((24, 18, 36, 46), fill=(30, 160, 80)); d.rectangle((16, 26, 44, 38), fill=(30, 160, 80))
+f = font(CJK, 40); b = d.textbbox((0, 0), "藥局", font=f); d.text((150 - (b[2] - b[0]) // 2 - b[0], 32 - (b[3] - b[1]) // 2 - b[1]), "藥局", font=f, fill=(250, 250, 250))
+save(im, "Cartel_Farmacia")
+sign("Cartel_Lavanderia", "コインランドリー", (512, 64), (40, 110, 180), (250, 250, 250), CJK, 38)
+sign("Cartel_Bun", "BÁNH MÌ", (256, 64), (220, 60, 40), (250, 236, 200), LAT, 36)
+sign("Cartel_Hof", "치킨 · 호프", (256, 64), (250, 190, 40), (60, 30, 20), CJK, 36)
+
+# Obras: barrera de rayas y su cartel (asi la calle "sigue", pero no se puede pasar).
+im = Image.new("RGB", (256, 64), (240, 240, 236)); d = ImageDraw.Draw(im)
+for x in range(-64, 256, 32): d.polygon([(x, 0), (x + 16, 0), (x + 80, 64), (x + 64, 64)], fill=(220, 50, 30))
+d.rectangle((0, 0, 255, 63), outline=(40, 40, 40), width=3)
+save(im, "Barrera_Obras")
+sign("Cartel_Obras", "施工中 · 공사중", (256, 64), (250, 200, 30), (20, 20, 20), CJK, 36)
+
+# La ciudad lejos: edificios oscuros con algunas ventanas prendidas (va lejos, en la niebla).
+im = Image.new("RGB", (256, 256), (16, 18, 24)); d = ImageDraw.Draw(im)
+for y in range(6, 250, 12):
+    for x in range(4, 250, 10):
+        r = R2.random()
+        if r < 0.16: d.rectangle((x, y, x + 5, y + 6), fill=rgb((230, 190, 120), 20))
+        elif r < 0.22: d.rectangle((x, y, x + 5, y + 6), fill=rgb((170, 200, 220), 20))
+save(im, "Ciudad_Lejos")
+sign("Cartel_Lejos", "大 福 銀 行", (512, 96), (20, 20, 30), (240, 60, 60), CJK, 64)
+
+# Detalles del edificio: reloj parado en las 4:44 y los menus de los barcitos.
+im = Image.new("RGB", (96, 96), (40, 40, 40)); d = ImageDraw.Draw(im)
+d.ellipse((4, 4, 91, 91), fill=(236, 232, 220), outline=(30, 30, 30), width=4)
+import math
+for i in range(12):
+    a = math.radians(i * 30); d.line((48 + 36 * math.sin(a), 48 - 36 * math.cos(a), 48 + 41 * math.sin(a), 48 - 41 * math.cos(a)), fill=(30, 30, 30), width=3)
+for ang, L, w in [((4 + 44 / 60) * 30, 22, 5), (44 * 6, 34, 3)]:
+    a = math.radians(ang); d.line((48, 48, 48 + L * math.sin(a), 48 - L * math.cos(a)), fill=(20, 20, 20), width=w)
+save(im, "Reloj_444")
+paper("Menu_Pocha", (256, 320), (40, 40, 44), [("떡볶이  5,000", CJK, 22), ("순대  6,000", CJK, 22), ("오뎅  4,000", CJK, 22), ("소주  5,000", CJK, 22)], "메뉴", title_size=46, title_color=(250, 220, 80))
+paper("Menu_Fideos", (256, 320), (236, 226, 200), [("牛肉麵  180", CJK, 24), ("滷肉飯  60", CJK, 24), ("餛飩湯  70", CJK, 24), ("燙青菜  40", CJK, 24)], "菜單", title_size=46, title_color=(160, 30, 30))
