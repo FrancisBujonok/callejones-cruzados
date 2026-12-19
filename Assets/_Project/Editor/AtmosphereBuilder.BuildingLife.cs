@@ -63,7 +63,7 @@ public static partial class AtmosphereBuilder
         if (knock != null) { knock.loop = false; knock.playOnAwake = false; }
         Npc(neighbor, BuildingNPC.Act.Knocker, new[]
         {
-            new Vector3(-4.6f, y2, 8.65f), new Vector3(-7.5f, y2, 9.0f), new Vector3(-8.3f, y2, 13f), new Vector3(-4.6f, y2 + 1.45f, 8.08f),
+            new Vector3(-4.6f, y2, 8.65f), new Vector3(-7.5f, y2, 9.25f), // Paso 62: esquina mas lejos de la maceta new Vector3(-8.3f, y2, 13f), new Vector3(-4.6f, y2 + 1.45f, 8.08f),
         }, null, null, knock, 0.8f);
 
         // Alguien en la vereda del edificio mirando el celular (la luz de la pantalla en la cara).

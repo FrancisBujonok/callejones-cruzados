@@ -105,6 +105,11 @@ public static partial class AtmosphereBuilder
         var doors4 = new Material[4];
         for (int i = 0; i < 4; i++) doors4[i] = SignMat("Puerta_4" + "ABCD"[i]);
         director.Setup(plates3, SignMat("Piso_4F"), doors3, doors4, floor3Lights, goalDoor, key);
+        // Paso 62: una luz chiquita y calida arriba de la 4B, apagada hasta que aparece el 4F
+        // (con la luz roja, la puerta se veia como un agujero negro)
+        Light doorLight = BLight(director.transform, "LuzPuerta4B", new Vector3(-2.0f, 2 * FloorH + 2.45f, 8.55f), new Color(1f, 0.82f, 0.55f), 0.6f, 2.2f);
+        doorLight.enabled = false;
+        director.SetDoorLight(doorLight);
         var loop = new GameObject("EscaleraQueVuelve").AddComponent<StairLoop>();
         loop.transform.SetParent(world, false);
         float m2 = 2 * FloorH + 1.5f; // el descanso entre el 3F y el 5F
@@ -255,12 +260,13 @@ public static partial class AtmosphereBuilder
         float back = x1 + side * 0.2f;
         D("azulejo").Box(new Vector3(Mathf.Min(x1, back), y, z0), new Vector3(Mathf.Max(x1, back), y + 2.75f, z1));
         D("techo").Box(new Vector3(xa, y + 2.75f, z0), new Vector3(xb, y + 3f, z1));
-        // barra a 1.9 m de la abertura, el cocinero detras y un taburete adelante
-        float bx = x0 + side * 1.9f;
+        // barra a 1.5 m de la abertura, el cocinero detras (con lugar hasta la pared) y un taburete adelante.
+        // Paso 62: antes el cocinero quedaba metido en la pared y el estante le cortaba la cara.
+        float bx = x0 + side * 1.5f;
         D("madera").Box(new Vector3(Mathf.Min(bx, bx + side * 0.45f), y, z0 + 0.3f), new Vector3(Mathf.Max(bx, bx + side * 0.45f), y + 1.0f, z1 - 0.3f));
-        D("madera").Box(new Vector3(Mathf.Min(x1, x1 - side * 0.35f), y + 1.3f, z0 + 0.2f), new Vector3(Mathf.Max(x1, x1 - side * 0.35f), y + 1.35f, z1 - 0.2f));
-        float sx = x0 + side * 1.35f;
-        D("metal").Box(new Vector3(sx - 0.17f, y, front.z - 0.6f - 0.17f), new Vector3(sx + 0.17f, y + 0.48f, front.z - 0.6f + 0.17f));
+        D("madera").Box(new Vector3(Mathf.Min(x1, x1 - side * 0.25f), y + 1.9f, z0 + 0.2f), new Vector3(Mathf.Max(x1, x1 - side * 0.25f), y + 1.95f, z1 - 0.2f));
+        float sx = x0 + side * 1.05f;
+        Prop(g, "Taburete", "Taburete", new Vector3(sx, y, front.z - 0.6f), 0f, true);
 
         // cortina (noren) colgando de la abertura, del lado del pasillo
         Vector3 facing = side < 0 ? Vector3.right : Vector3.left;
@@ -273,7 +279,10 @@ public static partial class AtmosphereBuilder
         // la gente: mismos nombres = mismas personas (el barcito del 5F usa los mismos)
         float yaw = side < 0 ? 90f : -90f;
         // Paso 61: el cocinero revuelve y el cliente come (BuildingNPC)
-        Npc(StillPerson(g, "Vendedor_" + name, new Vector3(bx + side * 0.75f, y, front.z + 0.4f), yaw, RandomLook(new System.Random(name.Length * 31), true), Pose.Standing, FairPerson.Role.Vendor), BuildingNPC.Act.Cook);
+        Vector3 cook = new Vector3(bx + side * 0.75f, y, front.z + 0.4f);
+        Npc(StillPerson(g, "Vendedor_" + name, cook, yaw, RandomLook(new System.Random(name.Length * 31), true), Pose.Standing, FairPerson.Role.Vendor), BuildingNPC.Act.Cook);
+        Quaternion q = Quaternion.Euler(0f, yaw, 0f);
+        Prop(g, "Olla", "Olla", cook + q * new Vector3(0.12f, 1.0f, 0.5f), 0f, false); // donde revuelve (BuildingNPC.Cook)
         Npc(StillPerson(g, "Cliente_" + name, new Vector3(sx, y, front.z - 0.6f), -yaw, RandomLook(new System.Random(name.Length * 17), false), Pose.Seated, FairPerson.Role.Seated), BuildingNPC.Act.Eat);
     }
 
@@ -390,7 +399,8 @@ public static partial class AtmosphereBuilder
         Lantern(same, new Vector3(-7.6f, y5 + 2.25f, 14.6f));
         BLight(same, "Luz", new Vector3(-8f, y5 + 2.3f, 13f), new Color(0.55f, 0.75f, 1f), 1.4f, 4f);
         Npc(StillPerson(same, "Vendedor_Pocha", new Vector3(-8.7f, y5, 13.4f), 90f, RandomLook(new System.Random("Pocha".Length * 31), true), Pose.Standing, FairPerson.Role.Vendor), BuildingNPC.Act.Cook);
-        D("metal", 1f, 3).Box(new Vector3(-7.17f, y5, 12.23f), new Vector3(-6.83f, y5 + 0.48f, 12.57f));
+        Prop(same, "Olla", "Olla", new Vector3(-8.2f, y5 + 1.0f, 13.28f), 0f, false);
+        Prop(same, "Taburete", "Taburete", new Vector3(-7f, y5, 12.4f), 0f, true);
         Npc(StillPerson(same, "Cliente_Pocha", new Vector3(-7f, y5, 12.4f), -90f, RandomLook(new System.Random("Pocha".Length * 17), false), Pose.Seated, FairPerson.Role.Seated), BuildingNPC.Act.Eat);
 
         plates3 = p3.ToArray();
@@ -442,8 +452,8 @@ public static partial class AtmosphereBuilder
 
             // el tubo del descanso y su zumbido: iguales en todos
             D("tubo", 1f, k).Box(new Vector3(4f, ym + 2.55f, 15.2f), new Vector3(5f, ym + 2.62f, 15.32f));
-            BTube(lg, "TuboDescanso", new Vector3(4.5f, ym + 2.4f, 15.2f), 0.8f, 4.5f, false);
-            BLight(lg, "TuboPiso", new Vector3(4.5f, y + 2.6f, 10.7f), new Color(0.85f, 0.95f, 0.9f), 0.6f, 4f);
+            BTube(lg, "TuboDescanso", new Vector3(4.5f, ym + 2.4f, 15.2f), 1.2f, 5.5f, false); // Paso 62: mas luz
+            BLight(lg, "TuboPiso", new Vector3(4.5f, y + 2.6f, 10.7f), new Color(0.85f, 0.95f, 0.9f), 1.0f, 5f);
         }
         // arriba del 6F no se sigue: una reja en el descanso de arriba (no se ve desde el de abajo)
         float yTop = 4 * FloorH + 1.5f;
@@ -490,8 +500,9 @@ public static partial class AtmosphereBuilder
             D("metal").Box(new Vector3(2.7f, 0f, z - 0.06f), new Vector3(2.84f, 15f, z + 0.06f));
         for (int k = 1; k <= 4; k++)
         {
-            D("maquina").Box(new Vector3(2.4f, k * FloorH - 0.9f, 12f + (k % 2) * 1.6f), new Vector3(2.85f, k * FloorH - 0.3f, 12.8f + (k % 2) * 1.6f));
-            D("maquina").Box(new Vector3(-0.4f + k * 0.5f, k * FloorH + 1.8f, 15.6f), new Vector3(0.4f + k * 0.5f, k * FloorH + 2.4f, 16f));
+            // Paso 62: aires de Blender (las cajas se veian como cuadrados negros flotando en el patio)
+            Prop(g, "AirePatio", "AireAcondicionado", new Vector3(2.65f, k * FloorH - 0.9f, 12.4f + (k % 2) * 1.6f), -90f, false);
+            Prop(g, "AirePatio", "AireAcondicionado", new Vector3(k == 2 ? 2.1f : k * 0.5f, k * FloorH + 1.8f, 15.8f), 180f, false); // el del 3F no tapa la ventana
         }
         // macetas y una bici vieja (cajas) en el piso del patio
         D("planta").Box(new Vector3(-2.6f, 0f, 15.2f), new Vector3(-2f, 0.7f, 15.8f));
@@ -568,6 +579,11 @@ public static partial class AtmosphereBuilder
             BSign(g, "Vela", vela, new Vector3(x, 2.05f, 15.7f), new Vector2(0.04f, 0.18f), Vector3.back, true);
         BLight(g, "LuzAltar", new Vector3(-8.6f, 2.15f, 15.5f), new Color(1f, 0.2f, 0.15f), 0.9f, 2.8f);
         BSign(g, "Calendario", SignMat("Calendario"), new Vector3(-8.98f, 1.6f, 14.3f), new Vector2(0.3f, 0.38f), Vector3.right);
+        // Paso 62: una lampara de escritorio en el mostrador (antes la llave casi no se veia)
+        D("metal").Box(new Vector3(-8.75f, 1.05f, 13.0f), new Vector3(-8.6f, 1.07f, 13.15f));
+        D("metal").Box(new Vector3(-8.69f, 1.07f, 13.06f), new Vector3(-8.66f, 1.45f, 13.09f));
+        D("planta").Box(new Vector3(-8.78f, 1.42f, 12.98f), new Vector3(-8.5f, 1.52f, 13.18f));
+        BLight(g, "LamparaMostrador", new Vector3(-8.3f, 1.4f, 13.05f), new Color(1f, 0.85f, 0.6f), 1.1f, 2.4f);
 
         // cartel arriba de la entrada a la recepcion, y su tubo
         Material cartel = SignMat("Recepcion_Cartel", true);
@@ -670,20 +686,29 @@ public static partial class AtmosphereBuilder
             for (int i = 0; i < 2; i++)
             {
                 float x = -5.4f + (float)rng.NextDouble() * 5.5f;
-                Material m = BMat("Ropa" + rng.Next(ropa.Length), "Hormigon", ropa[rng.Next(ropa.Length)]);
+                Material m = RopaMat(rng, ropa);
                 BSign(lg, "Ropa", m, new Vector3(x, y + 0.78f, 10.03f), new Vector2(0.45f, 0.5f), Vector3.forward, true);
             }
-            // y una soga de lado a lado del patio, con ropa
+            // y una soga de lado a lado del patio, con ropa (Paso 62: no en el 3F, que tapaba la
+            // ventana del que cena entre pisos)
+            if (k == 2) continue;
             float zl = k % 2 == 0 ? 12.2f : 13.8f;
             D("metal", 1f, k).Box(new Vector3(-6f, y + 2.3f, zl - 0.01f), new Vector3(2.85f, y + 2.32f, zl + 0.01f));
             for (int i = 0; i < 4; i++)
             {
                 float x = -5.2f + i * 2f + (float)rng.NextDouble() * 0.8f;
                 float h = 0.4f + (float)rng.NextDouble() * 0.4f;
-                Material m = BMat("Ropa" + rng.Next(ropa.Length), "Hormigon", ropa[rng.Next(ropa.Length)]);
+                Material m = RopaMat(rng, ropa);
                 BSign(lg, "Tendida", m, new Vector3(x, y + 2.3f - h / 2f, zl), new Vector2(0.45f, h), Vector3.forward, true);
             }
         }
+    }
+
+    /// <summary>Paso 62: ropa tendida con un poco de brillo propio (si no, en el patio se ve negra).</summary>
+    private static Material RopaMat(System.Random rng, Color[] ropa)
+    {
+        int i = rng.Next(ropa.Length);
+        return BMat("RopaTendida" + i, "Hormigon", ropa[i], true, 0.3f);
     }
 
     /// <summary>Medidor de luz en la pared sur (mirando +Z): caja gris con su cartel.</summary>
