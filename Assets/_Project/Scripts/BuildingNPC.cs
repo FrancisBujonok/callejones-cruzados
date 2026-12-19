@@ -48,6 +48,12 @@ public class BuildingNPC : MonoBehaviour
     private float lookWGoal, rightWGoal, leftWGoal, baseYaw;
     private float watched;     // segundos que el jugador lo viene mirando (Dinner)
     private float unwatched;   // segundos que el jugador no lo mira (Glass)
+    private Vector3 homePos;   // Paso 63: donde estaba antes de un susto
+    private Quaternion homeRot;
+
+    /// <summary>Paso 63: esta parado detras del jugador (lo maneja BuildingScares).</summary>
+    public bool Scaring { get; private set; }
+    public Vector3 HeadPosition => Head;
 
     /// <summary>Lo usa la herramienta de editor.</summary>
     public void Setup(Act what, Vector3[] pts, Transform held, Light heldLight, AudioSource src, float speed)
@@ -144,8 +150,45 @@ public class BuildingNPC : MonoBehaviour
 
     // ------------------------------------------------------------------ cada cuadro
 
+    // ------------------------------------------------------------------ Paso 63: los sustos
+
+    /// <summary>Deja lo que estaba haciendo y aparece en 'pos', mirando al jugador. Lo usa BuildingScares.</summary>
+    public void BeginScare(Vector3 pos)
+    {
+        if (!Scaring) { homePos = transform.position; homeRot = transform.rotation; }
+        StopAllCoroutines();
+        Scaring = true;
+        if (rig != null) { rig.Stop(); rig.CancelGesture(); }
+        transform.position = pos;
+        if (player != null)
+        {
+            Vector3 d = player.position - pos; d.y = 0f;
+            if (d.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(d);
+        }
+        RightHand(Front(0.2f, 0.9f, 0.2f), 0f);
+        LeftHand(Front(0.2f, 0.9f, -0.2f), 0f);
+        if (ik != null) { ik.look = PlayerEyes; ik.lookW = 1f; } // ya mirando, sin girar de a poco
+        Look(PlayerEyes, 1f);
+    }
+
+    /// <summary>Vuelve a donde estaba (como si nunca se hubiera ido) y sigue con lo suyo.</summary>
+    public void EndScare()
+    {
+        if (!Scaring) return;
+        Scaring = false;
+        transform.position = homePos;
+        transform.rotation = homeRot;
+        StartCoroutine(Run());
+    }
+
     private void Update()
     {
+        if (Scaring)
+        {
+            Look(PlayerEyes, 1f);
+            if (player != null) TurnTowards(player.position, 360f);
+            if (act == Act.Sweep) Broom(0f); // con la escoba en la mano, quieto
+        }
         if (ik == null) return;
         float k = 1f - Mathf.Exp(-4f * Time.deltaTime);
         ik.look = Vector3.Lerp(ik.look == Vector3.zero ? lookGoal : ik.look, lookGoal, k);

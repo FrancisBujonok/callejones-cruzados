@@ -31,8 +31,9 @@ public class BuildingDirector : MonoBehaviour
     [SerializeField] private Renderer[] doorPlates;    // 3A, 3B, 3C, 3D
     [SerializeField] private Material[] doorPlates4F;  // 4A, 4B, 4C, 4D (mismo orden)
     [SerializeField] private Light[] floorLights;      // las luces de la galeria del 3F
-    [SerializeField] private Color revealLight = new Color(1f, 0.55f, 0.4f);
-    [SerializeField] private float revealIntensity = 0.35f;
+    // Paso 63: mas rojo y un poco mas fuerte (con el color nuevo de la escena, el rojo viejo se veia azul)
+    [SerializeField] private Color revealLight = new Color(1f, 0.32f, 0.22f);
+    [SerializeField] private float revealIntensity = 0.55f;
 
     [Header("La puerta 4B")]
     [SerializeField] private Transform goalDoor;       // la bisagra
@@ -89,6 +90,14 @@ public class BuildingDirector : MonoBehaviour
     }
 
     /// <summary>En que nivel esta el jugador: 0 = 1F, 1 = 2F, 2 = 3F, 3 = 5F, 4 = 6F (3 m cada uno).</summary>
+    // Paso 63: lo que necesita BuildingScares (los sustos)
+    public bool HasKey => hasKey;
+    public bool Revealed => revealed;
+    public bool DoorOpened => opened;
+    public int PlayerLevel => player != null ? Level() : -1;
+    /// <summary>Todos los tubos se callan 'hold' segundos y vuelven.</summary>
+    public void Hush(float hold) => StartCoroutine(Silence(hold));
+
     private int Level()
     {
         float feet = body != null ? body.bounds.min.y : player.position.y - 1f;
