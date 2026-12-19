@@ -420,3 +420,16 @@ for ang, L, w in [((4 + 44 / 60) * 30, 22, 5), (44 * 6, 34, 3)]:
 save(im, "Reloj_444")
 paper("Menu_Pocha", (256, 320), (40, 40, 44), [("떡볶이  5,000", CJK, 22), ("순대  6,000", CJK, 22), ("오뎅  4,000", CJK, 22), ("소주  5,000", CJK, 22)], "메뉴", title_size=46, title_color=(250, 220, 80))
 paper("Menu_Fideos", (256, 320), (236, 226, 200), [("牛肉麵  180", CJK, 24), ("滷肉飯  60", CJK, 24), ("餛飩湯  70", CJK, 24), ("燙青菜  40", CJK, 24)], "菜單", title_size=46, title_color=(160, 30, 30))
+
+# ---------------------------------------------------------------------------------------------
+# Paso 62: el vidrio de los locales se ve. Reflejos en diagonal (con transparencia: el resto del
+# vidrio no se dibuja) y la franja de seguridad a la altura de las manos.
+im = Image.new("RGBA", (256, 256), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+for x0, w, c in [(40, 2, 92), (47, 1, 84), (172, 2, 88)]:  # pocos y finitos: el vidrio cubre todo el frente
+    # alfa 255: el material es "cutout" (lo que tiene menos de la mitad no se dibuja)
+    d.polygon([(x0, 0), (x0 + w, 0), (x0 + w - 70, 255), (x0 - 70, 255)], fill=(c, c + 12, c + 20, 255))
+
+im.save(OUT + "/Vidrio_Reflejo.png")
+im = Image.new("RGB", (256, 16), (215, 222, 226)); d = ImageDraw.Draw(im)
+for x in range(4, 256, 12): d.ellipse((x, 5, x + 6, 11), fill=(150, 160, 168))
+save(im, "Vidrio_Franja")

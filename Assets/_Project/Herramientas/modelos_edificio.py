@@ -8,6 +8,8 @@
 # - Auto y Taxi: sedan chico; el taxi amarillo con el cartelito arriba (como los de Taipei).
 # - Escoba: de paja, con mango de madera (para el que barre el pasillo).
 # - AireAcondicionado: la unidad de afuera, con la rejilla del ventilador y el caño que baja.
+# - Paso 62: Olla (con caldo y cucharon, para los barcitos), Taburete de plastico rojo (como los de
+#   los puestos de Hanoi o Seul) y Registradora (la caja de la tienda 24 h).
 #
 # Ejes: X adelante, Z arriba. En Unity el frente queda mirando a -X (lo usa AtmosphereBuilder.Prop).
 # Los nombres de los materiales importan: Unity los cambia por materiales PS1 del mismo color, y
@@ -175,6 +177,30 @@ for i in range(6): p.box((-0.27, -0.152, 0.12 + i * 0.07), (0.18, 0.004, 0.02), 
 for s in (-1, 1): p.box((s * 0.3, 0, -0.03), (0.06, 0.4, 0.06), cromo)
 p.tube((0.4, 0.05, 0.4), (0.48, 0.05, 0.4), 0.015, cromo); p.tube((0.48, 0.05, 0.4), (0.48, 0.05, -0.5), 0.015, negro)
 p.build("AireAcondicionado")
+
+# ---- Paso 62: olla con caldo y cucharon, taburete de plastico rojo y caja registradora vieja
+p = Part(); caldo = mat("Caldo", (0.55, 0.32, 0.12))
+res = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=14, radius1=0.17, radius2=0.17, depth=0.22)
+bmesh.ops.translate(p.bm, vec=Vector((0, 0, 0.11)), verts=res['verts']); p.tag(p._faces(res['verts']), cromo)
+res = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=14, radius1=0.155, radius2=0.155, depth=0.035)
+bmesh.ops.translate(p.bm, vec=Vector((0, 0, 0.1975)), verts=res['verts']); p.tag(p._faces(res['verts']), caldo)
+for s in (-1, 1): p.box((s * 0.2, 0, 0.18), (0.06, 0.03, 0.025), negro)
+p.box((0.06, 0.02, 0.32), (0.015, 0.015, 0.28), cromo)
+p.build("Olla")
+p = Part(); rojo = mat("PlasticoRojo", (0.72, 0.1, 0.08))
+res = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=12, radius1=0.15, radius2=0.15, depth=0.03)
+bmesh.ops.translate(p.bm, vec=Vector((0, 0, 0.435)), verts=res['verts']); p.tag(p._faces(res['verts']), rojo)
+for i in range(4):
+    a = math.pi / 4 + i * math.pi / 2
+    p.tube((math.cos(a) * 0.17, math.sin(a) * 0.17, 0.0), (math.cos(a) * 0.11, math.sin(a) * 0.11, 0.42), 0.02, rojo, seg=4)
+    b = i * math.pi / 2
+    p.box((math.cos(b) * 0.15, math.sin(b) * 0.15, 0.2), (0.03 + abs(math.sin(b)) * 0.24, 0.03 + abs(math.cos(b)) * 0.24, 0.02), rojo)
+p.build("Taburete")
+p = Part(); visor = mat("LuzVisor", (0.3, 0.9, 0.5)); teclas = mat("Teclas", (0.25, 0.25, 0.27)); gris = mat("Maquina", (0.8, 0.8, 0.76))
+p.box((0, 0, 0.05), (0.36, 0.38, 0.1), gris)
+p.box((0.03, 0, 0.15), (0.26, 0.34, 0.08), teclas, rot=Matrix.Rotation(math.radians(-20), 4, 'Y'))
+p.box((-0.12, 0, 0.24), (0.06, 0.2, 0.16), gris); p.box((-0.09, 0, 0.29), (0.005, 0.16, 0.05), visor)
+p.build("Registradora")
 
 # ---- Exportar cada uno en el origen
 os.makedirs(OUT, exist_ok=True)
