@@ -274,9 +274,10 @@ public class BuildingNPC : MonoBehaviour
             if (glancing && Time.time > nextGlance + 4f) { nextGlance = Time.time + Rand(8f, 18f); glancing = false; }
             speed = Mathf.Lerp(speed, glancing ? 0.8f : 3.2f, 1f - Mathf.Exp(-2f * Time.deltaTime));
             phase += speed * Time.deltaTime;
-            RightHand(Front(0.5f + Mathf.Sin(phase) * 0.07f, 1.08f, 0.12f + Mathf.Cos(phase) * 0.07f), 0.9f);
+            // Paso 62: adentro de la olla (Olla.fbx en la barra), no en el aire
+            RightHand(Front(0.5f + Mathf.Sin(phase) * 0.06f, 1.24f, 0.12f + Mathf.Cos(phase) * 0.06f), 0.9f);
             if (glancing) Look(PlayerDistance < 10f ? PlayerEyes : Front(3f, 1.6f, 0f) + transform.forward * 2f, 1f);
-            else Look(Front(0.5f, 1.0f, 0.12f), 0.7f); // la olla
+            else Look(Front(0.5f, 1.15f, 0.12f), 0.7f); // la olla
             yield return null;
         }
     }
@@ -316,18 +317,20 @@ public class BuildingNPC : MonoBehaviour
 
     private IEnumerator Glass()
     {
-        Vector3 glass = points[0]; // un punto en el vidrio, a la altura del piso
+        Vector3 glass = points[0]; // un punto en el vidrio (el de verdad), a la altura del piso
         while (true)
         {
             Look(PlayerEyes, PlayerDistance < 25f ? 1f : 0.3f);
             unwatched = PlayerLooksAtMe(40f) ? 0f : unwatched + Time.deltaTime;
             Vector3 d = glass - transform.position; d.y = 0f;
-            if (unwatched > 4f && PlayerDistance < 30f && d.magnitude > 0.38f)
+            // Paso 62: se para a 0.55 m del vidrio, asi los brazos llegan estirados (antes quedaban
+            // doblados contra el pecho y parecia un mimo)
+            if (unwatched > 4f && PlayerDistance < 30f && d.magnitude > 0.57f)
             {
-                transform.position += d.normalized * Mathf.Min(0.15f, d.magnitude - 0.36f); // un pasito, sin que lo vean
+                transform.position += d.normalized * Mathf.Min(0.15f, d.magnitude - 0.55f); // un pasito, sin que lo vean
                 unwatched = 0f;
             }
-            if (d.magnitude <= 0.4f)
+            if (d.magnitude <= 0.6f)
             {
                 RightHand(glass + Vector3.up * 1.35f + transform.right * 0.22f, 1f);
                 LeftHand(glass + Vector3.up * 1.3f - transform.right * 0.22f, 1f);

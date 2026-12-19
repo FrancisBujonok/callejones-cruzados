@@ -38,6 +38,9 @@ public class BuildingDirector : MonoBehaviour
     [SerializeField] private Transform goalDoor;       // la bisagra
     [SerializeField] private float doorReach = 1.8f;
 
+    [Header("La luz de la 4B (Paso 62)")]
+    [SerializeField] private Light doorLight;   // se prende cuando aparece el 4F
+
     [Header("La llave (Paso 59)")]
     [SerializeField] private Transform key;            // la llave 4B sobre el mostrador
     [SerializeField] private float keyReach = 1.7f;
@@ -177,6 +180,7 @@ public class BuildingDirector : MonoBehaviour
         if (revealed) return;
         revealed = true;
         foreach (Renderer r in floorPlates) if (r != null) r.sharedMaterial = plate4F;
+        if (doorLight != null) doorLight.enabled = true; // lo unico calido del 4F
         for (int i = 0; i < doorPlates.Length && i < doorPlates4F.Length; i++)
             if (doorPlates[i] != null) doorPlates[i].sharedMaterial = doorPlates4F[i];
         foreach (Light l in floorLights)
@@ -214,12 +218,16 @@ public class BuildingDirector : MonoBehaviour
         opened = true;
         ThoughtText.ShowNow("La llave entra. Gira.", 3f);
         Quaternion from = goalDoor.localRotation, to = from * Quaternion.Euler(0f, 95f, 0f); // hacia adentro (-Z)
+        // Paso 62: mientras se abre, que no empuje al jugador (el collider vuelve al terminar)
+        Collider doorCol = goalDoor.GetComponentInChildren<Collider>();
+        if (doorCol != null) doorCol.enabled = false;
         for (float t = 0f; t < 1f; t += Time.deltaTime / 1.6f)
         {
             goalDoor.localRotation = Quaternion.Slerp(from, to, t * t * (3f - 2f * t));
             yield return null;
         }
         goalDoor.localRotation = to;
+        if (doorCol != null) doorCol.enabled = true;
         yield return new WaitForSeconds(2.5f);
         ThoughtText.Show("(Fin del prototipo del capítulo 3.)", 5f);
     }
@@ -235,5 +243,11 @@ public class BuildingDirector : MonoBehaviour
     {
         floorPlates = plates; plate4F = p4; doorPlates = doors; doorPlates4F = doors4; floorLights = lights; goalDoor = door;
         key = keyOnDesk;
+    }
+
+    /// <summary>Paso 62: la luz arriba de la 4B. Lo usa la herramienta de editor.</summary>
+    public void SetDoorLight(Light light)
+    {
+        doorLight = light;
     }
 }
