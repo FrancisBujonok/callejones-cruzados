@@ -110,6 +110,13 @@ public static partial class AtmosphereBuilder
         Light doorLight = BLight(director.transform, "LuzPuerta4B", new Vector3(-2.0f, 2 * FloorH + 2.45f, 8.55f), new Color(1f, 0.82f, 0.55f), 0.6f, 2.2f);
         doorLight.enabled = false;
         director.SetDoorLight(doorLight);
+
+        // Paso 63: los dos sustos (el que barre al agarrar la llave, la vecina frente a la 4B)
+        AudioSource sting = BSound(director.transform, "Susto", "Edificio_Susto", Vector3.zero, 1f, 2f, 25f, false);
+        if (sting != null) { sting.loop = false; sting.playOnAwake = false; sting.spatialBlend = 0.35f; }
+        director.gameObject.AddComponent<BuildingScares>().Setup(director, FindNpc(world, "Barrendero"), FindNpc(world, "Vecino_2A"), sting);
+        // Paso 63: la luz (perfil propio, ambiente de tres tonos, sombras en las luces clave)
+        SetupBuildingLighting(world);
         var loop = new GameObject("EscaleraQueVuelve").AddComponent<StairLoop>();
         loop.transform.SetParent(world, false);
         float m2 = 2 * FloorH + 1.5f; // el descanso entre el 3F y el 5F
@@ -702,6 +709,14 @@ public static partial class AtmosphereBuilder
                 BSign(lg, "Tendida", m, new Vector3(x, y + 2.3f - h / 2f, zl), new Vector2(0.45f, h), Vector3.forward, true);
             }
         }
+    }
+
+    /// <summary>Paso 63: la persona con ese nombre (BuildingNPC) dentro del edificio.</summary>
+    private static BuildingNPC FindNpc(Transform world, string name)
+    {
+        foreach (BuildingNPC n in world.GetComponentsInChildren<BuildingNPC>(true))
+            if (n.name == name) return n;
+        return null;
     }
 
     /// <summary>Paso 62: ropa tendida con un poco de brillo propio (si no, en el patio se ve negra).</summary>
