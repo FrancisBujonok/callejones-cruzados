@@ -28,7 +28,7 @@ using UnityEngine;
 /// </summary>
 public class BuildingNPC : MonoBehaviour
 {
-    public enum Act { Smoke, Eat, Dinner, Cook, Cashier, StarePatio, Glass, Sweep, Knocker, Pedestrian, Phone }
+    public enum Act { Smoke, Eat, Dinner, Cook, Cashier, StarePatio, Glass, Sweep, Knocker, Pedestrian, Phone, Chop, Ladle, Drink, Noodles }
 
     [SerializeField] private Act act;
     [Tooltip("Puntos del acto (ruta, puerta, vidrio, caja...). Que es cada uno depende del acto.")]
@@ -38,6 +38,8 @@ public class BuildingNPC : MonoBehaviour
     [SerializeField] private Light propLight;
     [SerializeField] private AudioSource sound;
     [SerializeField] private float walkSpeed = 0.9f;
+    [Tooltip("Paso 64: humo (cigarrillo) o vapor; se le hace Emit en los momentos justos.")]
+    [SerializeField] private ParticleSystem puff;
 
     private PersonRig rig;
     private Animator anim;
@@ -60,6 +62,9 @@ public class BuildingNPC : MonoBehaviour
     {
         act = what; points = pts; prop = held; propLight = heldLight; sound = src; walkSpeed = speed;
     }
+
+    /// <summary>Paso 64: el humo del cigarrillo o el vapor de la olla. Lo usa la herramienta de editor.</summary>
+    public void SetPuff(ParticleSystem ps) => puff = ps;
 
     private void Start()
     {
@@ -215,61 +220,91 @@ public class BuildingNPC : MonoBehaviour
             case Act.Knocker: yield return Knocker(); break;
             case Act.Pedestrian: yield return Pedestrian(); break;
             case Act.Phone: yield return Phone(); break;
+            case Act.Chop: yield return Chop(); break;
+            case Act.Ladle: yield return Ladle(); break;
+            case Act.Drink: yield return Drink(); break;
+            case Act.Noodles: yield return Noodles(); break;
         }
     }
 
     // ------------------------------------------------------------------ los actos
 
+    // Paso 64: fumar se lee. El cigarrillo se ve (Cigarrillo.fbx en la mano), la brasa es chica y
+    // apenas alumbra la cara cuando pita (antes era una luz naranja grande, como una baliza), y
+    // despues de pitar larga humo por la boca.
     private IEnumerator Smoke()
     {
         while (true)
         {
-            if (PlayerDistance < 6f)
-            {
-                // deja de fumar y mira; la brasa queda apenas prendida
-                RightHand(Front(0.2f, 1.0f, 0.18f), 0.4f);
-                Look(PlayerEyes, 1f);
-                SetEmber(0.4f);
-                yield return null;
-                continue;
-            }
-            Look(Front(6f, 1.5f, Rand(-3f, 3f)), 0.5f);
-            yield return Wait(Rand(3f, 6f));
-            RightHand(Mouth, 1f);
-            yield return Wait(0.8f);
-            for (float t = 0f; t < 1.4f; t += Time.deltaTime) { SetEmber(1.6f); RightHand(Mouth, 1f); yield return null; }
-            SetEmber(0.4f);
-            RightHand(Front(0.2f, 0.95f, 0.25f), 0.25f);
+            // el brazo baja, el cigarrillo a la altura de la cadera, mirando la calle o al jugador
+            RightHand(Front(0.18f, 0.98f, 0.22f), 0.35f);
+            bool watching = PlayerDistance < 7f && Rand(0f, 1f) < 0.6f;
+            Look(watching ? PlayerEyes : Front(6f, 1.5f, Rand(-3f, 3f)), watching ? 1f : 0.45f);
+            emberGoal = 0.004f;
+            yield return Wait(Rand(4f, 7f));
+            // pitada: la mano a la boca, la brasa se aviva
+            RightHand(Mouth + transform.right * 0.02f, 1f);
+            yield return Wait(0.7f);
+            emberGoal = 0.035f;
+            yield return Wait(1.1f);
+            emberGoal = 0.006f;
+            RightHand(Front(0.2f, 1.1f, 0.24f), 0.6f);
+            yield return Wait(0.5f);
+            // larga el humo, con la cabeza un poco arriba
+            Look(Head + transform.forward * 2f + Vector3.up * 0.8f, 0.7f);
+            if (puff != null) { puff.transform.position = Mouth + transform.forward * 0.05f; puff.Emit(10); }
+            yield return Wait(1.4f);
         }
     }
 
-    private void SetEmber(float intensity)
-    {
-        if (propLight != null) propLight.intensity = Mathf.Lerp(propLight.intensity, intensity, 1f - Mathf.Exp(-6f * Time.deltaTime));
-        if (prop != null && anim != null)
-        {
-            Transform hand = anim.GetBoneTransform(HumanBodyBones.RightHand);
-            if (hand != null) prop.position = hand.position + transform.forward * 0.06f;
-        }
-    }
+    private float emberGoal = 0.004f;
+
+    private Transform Bone(HumanBodyBones b) => anim != null ? anim.GetBoneTransform(b) : null;
+
+    /// <summary>Los modelos de Blender tienen la punta hacia -X: esto la apunta hacia 'd'.</summary>
+    private static Quaternion Tip(Vector3 d) => Quaternion.LookRotation(d, Vector3.up) * Quaternion.Euler(0f, 90f, 0f);
 
     private void LateUpdate()
     {
         // lo que tiene en la mano sigue a la mano (despues del IK)
         if (anim == null || prop == null) return;
-        if (act == Act.Smoke)
+        Transform right = Bone(HumanBodyBones.RightHand), left = Bone(HumanBodyBones.LeftHand);
+        Vector3 fwd = transform.forward, up = Vector3.up;
+        switch (act)
         {
-            Transform hand = anim.GetBoneTransform(HumanBodyBones.RightHand);
-            if (hand != null) prop.position = hand.position + transform.forward * 0.06f;
-        }
-        else if (act == Act.Phone)
-        {
-            Transform hand = anim.GetBoneTransform(HumanBodyBones.LeftHand);
-            if (hand != null)
-            {
-                prop.position = hand.position + transform.forward * 0.04f + Vector3.up * 0.03f;
-                prop.rotation = Quaternion.LookRotation(-transform.forward + Vector3.up * 0.8f, Vector3.up);
-            }
+            case Act.Smoke:
+                if (right == null) break;
+                prop.position = right.position + fwd * 0.05f + up * 0.01f;
+                prop.rotation = Tip((fwd + transform.right * 0.3f).normalized);
+                if (propLight != null)
+                {
+                    propLight.transform.position = prop.position + fwd * 0.07f;
+                    propLight.intensity = Mathf.Lerp(propLight.intensity, emberGoal, 1f - Mathf.Exp(-5f * Time.deltaTime));
+                }
+                break;
+            case Act.Chop:
+                if (right == null) break;
+                prop.position = right.position + fwd * 0.04f;
+                prop.rotation = Tip((fwd - transform.right * 0.4f - up * 0.25f).normalized);
+                break;
+            case Act.Noodles:
+                if (left == null) break;
+                prop.position = left.position + fwd * 0.06f + up * 0.02f;   // el cuenco levantado
+                prop.rotation = Quaternion.LookRotation(fwd, up);
+                break;
+            case Act.Drink:
+                if (right == null) break;
+                prop.position = right.position + fwd * 0.03f - up * 0.02f;  // el vasito
+                prop.rotation = Quaternion.LookRotation(fwd, up);
+                break;
+            case Act.Phone:
+                if (left == null) break;
+                Vector3 between = right != null ? (left.position + right.position) / 2f : left.position;
+                prop.position = between + fwd * 0.03f + up * 0.03f;
+                Vector3 toFace = (Head - prop.position).normalized;
+                prop.rotation = Quaternion.LookRotation(toFace, up); // la pantalla (+Z) mira la cara
+                if (propLight != null) propLight.transform.position = prop.position + toFace * 0.12f;
+                break;
         }
     }
 
@@ -325,18 +360,80 @@ public class BuildingNPC : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Paso 64: el de la pocha pica verdura en la tabla (cuchillo en la mano, golpes cortos), cada
+    /// tanto revuelve la olla de al lado, y a veces se queda con el cuchillo en el aire mirando.
+    /// </summary>
+    private IEnumerator Chop()
+    {
+        while (true)
+        {
+            float chopFor = Rand(3f, 6f), t0 = Time.time;
+            LeftHand(Front(0.45f, 1.04f, -0.12f), 1f);                 // sostiene lo que corta
+            while (Time.time - t0 < chopFor)
+            {
+                float k = Mathf.Abs(Mathf.Sin((Time.time - t0) * 7f)); // golpe, golpe, golpe
+                float slide = (Time.time - t0) / chopFor * 0.12f;      // avanza sobre la tabla
+                RightHand(Front(0.47f, 1.04f + k * 0.09f, -0.02f + slide), 1f);
+                Look(Front(0.45f, 1.0f, 0f), 0.8f);
+                yield return null;
+            }
+            if (Rand(0f, 1f) < 0.35f && PlayerDistance < 9f)
+            {
+                RightHand(Front(0.45f, 1.25f, 0.05f), 1f);             // cuchillo en el aire
+                for (float t = 0f; t < 3f; t += Time.deltaTime) { Look(PlayerEyes, 1f); yield return null; }
+            }
+            // revuelve la olla (a su derecha)
+            LeftHand(Front(0.45f, 1.02f, -0.25f), 0.5f);
+            float stir = Rand(2f, 3.5f);
+            for (float t = 0f; t < stir; t += Time.deltaTime)
+            {
+                RightHand(Front(0.5f + Mathf.Sin(t * 3f) * 0.05f, 1.24f, 0.42f + Mathf.Cos(t * 3f) * 0.05f), 1f);
+                Look(Front(0.5f, 1.1f, 0.42f), 0.7f);
+                yield return null;
+            }
+        }
+    }
+
+    /// <summary>Paso 64: el de los fideos revuelve el caldo y sirve con el cucharon en el cuenco.</summary>
+    private IEnumerator Ladle()
+    {
+        LeftHand(Front(0.5f, 1.02f, -0.3f), 0.7f);
+        while (true)
+        {
+            float stir = Rand(3f, 5f);
+            for (float t = 0f; t < stir; t += Time.deltaTime)
+            {
+                RightHand(Front(0.5f + Mathf.Sin(t * 2.6f) * 0.06f, 1.24f, 0.12f + Mathf.Cos(t * 2.6f) * 0.06f), 1f);
+                Look(Front(0.5f, 1.1f, 0.12f), 0.7f);
+                yield return null;
+            }
+            if (puff != null) puff.Emit(6); // vapor al levantar el cucharon
+            // saca caldo y lo lleva al cuenco (a su izquierda), lo vuelca despacio
+            RightHand(Front(0.5f, 1.34f, 0f), 1f);
+            yield return Wait(0.5f);
+            RightHand(Front(0.5f, 1.16f, -0.28f), 1f);
+            Look(Front(0.5f, 1.0f, -0.28f), 0.8f);
+            yield return Wait(1.2f);
+            if (PlayerDistance < 8f && Rand(0f, 1f) < 0.4f) { Look(PlayerEyes, 1f); yield return Wait(2.5f); }
+        }
+    }
+
     private IEnumerator Cashier()
     {
         float nextRegister = Time.time + Rand(5f, 10f);
         while (true)
         {
+            // Paso 64: las manos apoyadas en el mostrador (antes quedaban flotando)
+            LeftHand(Front(0.62f, 1.02f, -0.22f), 0.8f);
+            RightHand(Front(0.62f, 1.02f, 0.2f), 0.8f);
             if (player != null && player.position.z < -2f && PlayerDistance < 14f) Look(PlayerEyes, 1f);
             else Look(Front(3f, 1.4f), 0.4f);
             if (Time.time > nextRegister && points != null && points.Length > 0)
             {
                 RightHand(points[0], 1f);
+                Look(points[0], 0.7f);
                 yield return Wait(1.6f);
-                RightHand(points[0], 0f);
                 nextRegister = Time.time + Rand(6f, 14f);
             }
             yield return null;
@@ -366,22 +463,27 @@ public class BuildingNPC : MonoBehaviour
             Look(PlayerEyes, PlayerDistance < 25f ? 1f : 0.3f);
             unwatched = PlayerLooksAtMe(40f) ? 0f : unwatched + Time.deltaTime;
             Vector3 d = glass - transform.position; d.y = 0f;
-            // Paso 62: se para a 0.55 m del vidrio, asi los brazos llegan estirados (antes quedaban
-            // doblados contra el pecho y parecia un mimo)
-            if (unwatched > 4f && PlayerDistance < 30f && d.magnitude > 0.57f)
+            // Paso 64: se acerca hasta quedar casi pegado (0.38 m); recien ahi apoya las palmas, a la
+            // altura de la cara y con los codos doblados. Antes, desde mas lejos, estiraba los brazos
+            // al frente como un zombi.
+            if (unwatched > 4f && PlayerDistance < 30f && d.magnitude > 0.4f)
             {
-                transform.position += d.normalized * Mathf.Min(0.15f, d.magnitude - 0.55f); // un pasito, sin que lo vean
+                transform.position += d.normalized * Mathf.Min(0.15f, d.magnitude - 0.38f); // un pasito, sin que lo vean
                 unwatched = 0f;
             }
-            if (d.magnitude <= 0.6f)
-            {
-                RightHand(glass + Vector3.up * 1.35f + transform.right * 0.22f, 1f);
-                LeftHand(glass + Vector3.up * 1.3f - transform.right * 0.22f, 1f);
-            }
+            // brazos caidos; solo cuando el jugador esta cerca apoya UNA palma en el vidrio, a la
+            // altura del hombro (las dos manos arriba se leian como "manos arriba")
+            if (d.magnitude <= 0.42f && PlayerDistance < 3.5f)
+                RightHand(glass + Vector3.up * 1.32f + transform.right * 0.22f, 1f);
+            else RightHand(Front(0.2f, 0.9f, 0.2f), 0f);
+            LeftHand(Front(0.2f, 0.9f, -0.2f), 0f);
             yield return null;
         }
     }
 
+    // Paso 64: barrer de verdad. La escoba va inclinada con las cerdas en el piso adelante; las dos
+    // manos agarran el palo (la derecha arriba, la izquierda mas abajo); barre de lado a lado,
+    // avanza de a medio paso, y solo una vez por pasada para y mira al jugador.
     private IEnumerator Sweep()
     {
         int i = 0;
@@ -390,40 +492,32 @@ public class BuildingNPC : MonoBehaviour
         {
             Vector3 target = points[i];
             i = (i + 1) % points.Length;
-            // camina barriendo hasta el proximo punto, de a medio metro
+            bool staredThisPass = false;
             while (true)
             {
                 Vector3 d = target - transform.position; d.y = 0f;
                 if (d.magnitude < 0.1f) break;
                 TurnTowards(target, 90f);
-                // barre en el lugar un rato
-                bool stare = PlayerDistance < 5f;
-                float sweepFor = stare ? 0f : Rand(2.5f, 4.5f);
+                float sweepFor = Rand(2.5f, 4f);
                 for (float t = 0f; t < sweepFor; t += Time.deltaTime)
                 {
-                    phase += Time.deltaTime * 2.6f;
+                    phase += Time.deltaTime * 2.4f;
                     Broom(Mathf.Sin(phase));
-                    Look(Front(1.2f, 0f), 0.6f);
-                    if (PlayerDistance < 5f) break;
+                    Look(Front(1.0f, 0f, Mathf.Sin(phase) * 0.3f), 0.7f);
                     yield return null;
                 }
-                if (PlayerDistance < 5f)
+                if (!staredThisPass && PlayerDistance < 4f)
                 {
-                    // deja de barrer y mira, apoyado en la escoba
-                    for (float t = 0f; t < 3.5f || PlayerDistance < 3.5f; t += Time.deltaTime)
-                    {
-                        Broom(0f);
-                        Look(PlayerEyes, 1f);
-                        yield return null;
-                    }
+                    staredThisPass = true;
+                    for (float t = 0f; t < 2.5f; t += Time.deltaTime) { BroomRest(); Look(PlayerEyes, 1f); yield return null; }
                 }
-                // medio paso adelante
                 if (rig != null) rig.Walk(0.35f);
                 for (float t = 0f; t < 1.3f && d.magnitude > 0.1f; t += Time.deltaTime)
                 {
                     d = target - transform.position; d.y = 0f;
                     transform.position += d.normalized * Mathf.Min(0.35f * Time.deltaTime, d.magnitude);
-                    Broom(0f);
+                    phase += Time.deltaTime * 2.4f;
+                    Broom(Mathf.Sin(phase) * 0.5f);
                     yield return null;
                 }
                 if (rig != null) rig.Stop();
@@ -431,14 +525,29 @@ public class BuildingNPC : MonoBehaviour
         }
     }
 
-    /// <summary>La escoba va de un lado al otro adelante (swing de -1 a 1) y las manos la siguen.</summary>
+    /// <summary>La escoba barriendo: cerdas en el piso adelante (de lado a lado), el palo hacia las manos.</summary>
     private void Broom(float swing)
     {
         if (prop == null) return;
-        prop.position = Front(0.55f, 0f, swing * 0.22f);
-        prop.rotation = Quaternion.LookRotation(transform.forward, Vector3.up) * Quaternion.Euler(-28f, 0f, swing * 12f);
-        RightHand(prop.position + prop.up * 1.05f, 1f);
-        LeftHand(prop.position + prop.up * 0.72f, 1f);
+        Vector3 bristles = Front(0.65f, 0f, swing * 0.3f);
+        Vector3 top = Front(0.12f, 1.22f, 0.16f + swing * 0.05f);
+        Vector3 axis = (top - bristles).normalized;
+        prop.position = bristles;
+        prop.rotation = Quaternion.LookRotation(Vector3.Cross(transform.right, axis), axis); // el palo (+Y del modelo) hacia arriba
+        RightHand(bristles + axis * 1.18f, 1f);
+        LeftHand(bristles + axis * 0.78f, 1f);
+    }
+
+    /// <summary>La escoba parada al costado, en la mano derecha (cuando para y mira).</summary>
+    private void BroomRest()
+    {
+        if (prop == null) return;
+        Vector3 bristles = Front(0.25f, 0f, 0.32f);
+        Vector3 axis = (Front(0.12f, 1.25f, 0.24f) - bristles).normalized;
+        prop.position = bristles;
+        prop.rotation = Quaternion.LookRotation(Vector3.Cross(transform.right, axis), axis);
+        RightHand(bristles + axis * 1.12f, 1f);
+        LeftHand(Front(0.2f, 0.9f, -0.2f), 0f);
     }
 
     private IEnumerator Knocker()
@@ -500,6 +609,10 @@ public class BuildingNPC : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Paso 64: el celular con las dos manos, a la altura del pecho; la pantalla le ilumina la cara
+    /// desde abajo. Cada tanto levanta la vista y mira al jugador.
+    /// </summary>
     private IEnumerator Phone()
     {
         while (true)
@@ -507,17 +620,71 @@ public class BuildingNPC : MonoBehaviour
             float down = Rand(8f, 16f);
             for (float t = 0f; t < down; t += Time.deltaTime)
             {
-                LeftHand(Front(0.28f, 1.15f, -0.05f), 1f);
-                if (prop != null) Look(prop.position, 1f);
+                LeftHand(Front(0.3f, 1.22f, -0.04f), 1f);
+                RightHand(Front(0.3f, 1.22f + Mathf.Max(0f, Mathf.Sin(t * 5f)) * 0.02f, 0.05f), 1f); // toca la pantalla
+                if (prop != null) Look(prop.position, 0.9f);
                 yield return null;
             }
-            float up = 4f;
-            for (float t = 0f; t < up; t += Time.deltaTime)
+            for (float t = 0f; t < 4f; t += Time.deltaTime)
             {
-                LeftHand(Front(0.28f, 1.15f, -0.05f), 1f);
+                LeftHand(Front(0.28f, 1.15f, -0.04f), 1f);
+                RightHand(Front(0.28f, 1.15f, 0.05f), 0.6f);
                 Look(PlayerDistance < 15f ? PlayerEyes : Front(5f, 1.6f), 1f);
                 yield return null;
             }
+        }
+    }
+
+    /// <summary>
+    /// Paso 64: el de la pocha toma soju en vasito: lo levanta, echa la cabeza atras y lo baja de
+    /// golpe; entre trago y trago pica algo de la mesita con la mano.
+    /// </summary>
+    private IEnumerator Drink()
+    {
+        Vector3 table = points != null && points.Length > 0 ? points[0] : Front(0.55f, 0.5f);
+        while (true)
+        {
+            LeftHand(table - transform.right * 0.15f + Vector3.up * 0.04f, 0.7f);
+            RightHand(table + transform.right * 0.12f + Vector3.up * 0.06f, 0.9f);   // el vasito en la mesa
+            Look(table, 0.7f);
+            yield return Wait(Rand(2f, 4f));
+            RightHand(Mouth, 1f);
+            yield return Wait(0.6f);
+            Look(Head + transform.forward + Vector3.up * 1.2f, 0.8f);                // cabeza atras
+            yield return Wait(0.7f);
+            RightHand(table + transform.right * 0.12f + Vector3.up * 0.06f, 1f);
+            yield return Wait(0.6f);
+            for (int k = 0; k < 2; k++)                                              // pica algo
+            {
+                RightHand(table + Vector3.up * 0.05f, 1f); yield return Wait(0.5f);
+                RightHand(Mouth, 1f); yield return Wait(0.6f);
+            }
+            if (PlayerDistance < 6f && Rand(0f, 1f) < 0.3f) { Look(PlayerEyes, 1f); yield return Wait(2.5f); }
+        }
+    }
+
+    /// <summary>
+    /// Paso 64: el de los fideos levanta el cuenco con la izquierda hasta el pecho y sorbe con la
+    /// derecha (tres o cuatro veces rapido); despues lo apoya en la mesa y descansa.
+    /// </summary>
+    private IEnumerator Noodles()
+    {
+        Vector3 table = points != null && points.Length > 0 ? points[0] : Front(0.55f, 0.5f);
+        while (true)
+        {
+            LeftHand(Front(0.3f, 0.95f, -0.02f), 1f);                                 // cuenco arriba
+            Look(Front(0.3f, 0.95f, 0f), 0.8f);
+            int slurps = Mathf.RoundToInt(Rand(3f, 5f));
+            for (int k = 0; k < slurps; k++)
+            {
+                RightHand(Front(0.3f, 1.0f, 0.03f), 1f); yield return Wait(0.35f);
+                RightHand(Mouth + transform.forward * 0.03f, 1f); yield return Wait(0.45f);
+            }
+            LeftHand(table + Vector3.up * 0.06f, 1f);                                   // lo apoya
+            RightHand(table + transform.right * 0.15f + Vector3.up * 0.05f, 0.8f);
+            Look(table, 0.6f);
+            yield return Wait(Rand(2f, 4f));
+            if (PlayerDistance < 6f && Rand(0f, 1f) < 0.3f) { Look(PlayerEyes, 1f); yield return Wait(2.5f); }
         }
     }
 }
