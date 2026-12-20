@@ -57,7 +57,7 @@ public class BuildingScares : MonoBehaviour
         if (!keyDone && director.HasKey && sweeper != null && Feet < 1f && player.position.x < -6f && player.position.z > 10f)
             StartCoroutine(Scare(sweeper, true, () => player.position.x < -5.5f && Feet < 1f));
         // 2: en el 4F, frente a la 4B
-        else if (!doorDone && director.Revealed && neighbor != null && director.PlayerLevel == 2 && Flat(player.position - doorPoint).magnitude < 2.6f)
+        else if (!doorDone && director.Revealed && !director.DoorOpened && neighbor != null && director.PlayerLevel == 2 && Flat(player.position - doorPoint).magnitude < 2.6f)
             StartCoroutine(Scare(neighbor, false, () => director.PlayerLevel == 2));
     }
 

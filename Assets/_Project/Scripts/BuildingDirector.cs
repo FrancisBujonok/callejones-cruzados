@@ -14,11 +14,15 @@ using UnityEngine.InputSystem;
 ///    "Mirá bien los números." sin que nadie le pregunte nada.
 /// 4. A la tercera bajada el 3F es el 4F: carteles y puertas cambian, la luz baja, y aparece en el
 ///    celular un mensaje tuyo que no escribiste: "Llegué." (Entregado).
-/// 5. La puerta 4B se abre con E. Ahi termina el prototipo.
+/// 5. La puerta 4B se abre con E. Paso 65: adentro hay una habitacion comun (ver abajo).
 ///
 /// Paso 59: el 4B es un cuarto del hospedaje (temporal), no su casa. La llave esta en el mostrador
 /// de la recepcion vacia (1F); sin llave la puerta no se abre. Y el miedo sin medidor: a la segunda
 /// vuelta de la escalera todos los tubos se callan unos segundos, y en el 4F se callan para siempre.
+///
+/// Paso 65: adentro de la 4B hay un cuarto comun de hospedaje (BuildRoom4B). Al entrar, la puerta se
+/// cierra sola (tiene resorte, como en los hoteles) y el zumbido de los tubos de afuera queda tapado.
+/// Con E cerca de la puerta, de los dos lados, se abre y se cierra. Por ahora da al 4F de siempre.
 ///
 /// Tambien lleva la hora del celular (desde las 22:40) y le dice a PhoneView que los mensajes los
 /// maneja este script (PhoneView.ExternalEvents). Lo arma AtmosphereBuilder.Building.cs.
@@ -46,6 +50,11 @@ public class BuildingDirector : MonoBehaviour
     [SerializeField] private Transform key;            // la llave 4B sobre el mostrador
     [SerializeField] private float keyReach = 1.7f;
 
+    [Header("La habitacion (Paso 65)")]
+    [SerializeField] private Bounds room;              // el cuarto 4B, para saber si estas adentro
+    [SerializeField] private AudioSource doorSound;    // el resorte, el golpe y el pestillo
+    [SerializeField] private float muffled = 0.25f;    // cuanto se oyen los tubos con la puerta cerrada
+
     [Header("Tiempos")]
     [SerializeField] private float signalAfter = 4f;
 
@@ -55,6 +64,13 @@ public class BuildingDirector : MonoBehaviour
     private bool hasKey, keyHinted, sawReception, saidHere, noKeyHinted;
     private AudioSource[] hums;   // el zumbido de cada tubo (Edificio_Fluorescente)
     private float[] humVolumes;
+    private float silence = 1f, muffle = 1f;   // Paso 65: los dos multiplican el volumen de los tubos
+
+    // Paso 65: la puerta despues de abrirla la primera vez
+    private Quaternion closedRot, openRot;
+    private Vector3 doorCenter;
+    private bool doorOpen, doorMoving, enteredRoom, closedOnce;
+    private float closeTimer;
 
     private void Awake()
     {
@@ -79,6 +95,13 @@ public class BuildingDirector : MonoBehaviour
         hums = all.ToArray();
         humVolumes = new float[hums.Length];
         for (int i = 0; i < hums.Length; i++) humVolumes[i] = hums[i].volume;
+
+        if (goalDoor != null)
+        {
+            closedRot = goalDoor.localRotation;
+            openRot = closedRot * Quaternion.Euler(0f, 95f, 0f); // hacia adentro (-Z)
+            doorCenter = goalDoor.TransformPoint(new Vector3(0.5f, 0f, 0f));
+        }
     }
 
     /// <summary>La hora del celular en el capitulo 3: desde las 22:40, un minuto cada 20 segundos.</summary>
@@ -152,6 +175,10 @@ public class BuildingDirector : MonoBehaviour
             ThoughtText.Show("Del 3 al 5. No hay cuarto piso. Y mi cuarto es el 4B.", 4.5f);
         }
 
+        // Paso 65: va antes que la primera apertura, para que la misma E no abra y cierre a la vez
+        if (opened && goalDoor != null) UpdateRoom(level);
+        UpdateHums();
+
         if (revealed && !opened && goalDoor != null)
         {
             Vector3 d = goalDoor.position - player.position;
@@ -207,38 +234,84 @@ public class BuildingDirector : MonoBehaviour
     /// <summary>Todos los zumbidos bajan a cero, esperan y vuelven (los que siguen sonando).</summary>
     private IEnumerator Silence(float hold)
     {
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.25f)
-        {
-            for (int i = 0; i < hums.Length; i++) if (hums[i] != null) hums[i].volume = humVolumes[i] * (1f - t);
-            yield return null;
-        }
-        for (int i = 0; i < hums.Length; i++) if (hums[i] != null) hums[i].volume = 0f;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.25f) { silence = 1f - t; yield return null; }
+        silence = 0f;
         yield return new WaitForSeconds(hold);
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 1.5f)
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 1.5f) { silence = t; yield return null; }
+        silence = 1f;
+    }
+
+    /// <summary>Paso 65: el volumen de los tubos = el normal x el silencio de la escalera x la puerta cerrada.</summary>
+    private void UpdateHums()
+    {
+        if (hums == null) return;
+        bool shut = opened && !doorOpen && room.Contains(player.position);
+        muffle = Mathf.MoveTowards(muffle, shut ? muffled : 1f, Time.deltaTime * 2f);
+        for (int i = 0; i < hums.Length; i++) if (hums[i] != null) hums[i].volume = humVolumes[i] * silence * muffle;
+    }
+
+    /// <summary>
+    /// Paso 65: la habitacion. Al entrar por primera vez, un pensamiento. Si estas adentro y lejos de
+    /// la puerta, el resorte la cierra. Con E cerca de la puerta (de los dos lados) se abre o se cierra.
+    /// </summary>
+    private void UpdateRoom(int level)
+    {
+        bool inside = room.Contains(player.position);
+        if (inside && !enteredRoom)
         {
-            for (int i = 0; i < hums.Length; i++) if (hums[i] != null) hums[i].volume = humVolumes[i] * t;
+            enteredRoom = true;
+            ThoughtText.Show("Una pieza común.", 3f);
+        }
+        if (doorMoving) return;
+
+        Vector3 d = player.position - doorCenter;
+        d.y = 0f;
+        if (doorOpen && inside && d.magnitude > 1.3f)
+        {
+            closeTimer += Time.deltaTime;
+            if (closeTimer > 1.2f) { closeTimer = 0f; StartCoroutine(MoveDoor(false)); }
+        }
+        else closeTimer = 0f;
+
+        // parado en el marco, la puerta no se cierra (lo atravesaria)
+        bool inFrame = Mathf.Abs(d.z) < 0.45f && Mathf.Abs(d.x) < 0.65f;
+        if (level == 2 && d.magnitude < doorReach && UsePressed() && !(doorOpen && inFrame))
+            StartCoroutine(MoveDoor(!doorOpen));
+    }
+
+    private IEnumerator MoveDoor(bool open)
+    {
+        doorMoving = true;
+        Quaternion from = goalDoor.localRotation, to = open ? openRot : closedRot;
+        // mientras se mueve, que no empuje al jugador (el collider vuelve al terminar)
+        Collider doorCol = goalDoor.GetComponentInChildren<Collider>();
+        if (doorCol != null) doorCol.enabled = false;
+        if (!open && doorSound != null) doorSound.Play();
+        float seconds = open ? 1.6f : 1.0f;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / seconds)
+        {
+            // abrir: suave; cerrar: el resorte la acelera hasta el golpe
+            float k = open ? t * t * (3f - 2f * t) : t * t;
+            goalDoor.localRotation = Quaternion.Slerp(from, to, k);
             yield return null;
         }
-        for (int i = 0; i < hums.Length; i++) if (hums[i] != null) hums[i].volume = humVolumes[i];
+        goalDoor.localRotation = to;
+        if (doorCol != null) doorCol.enabled = true;
+        doorOpen = open;
+        doorMoving = false;
+        if (!open && !closedOnce && room.Contains(player.position))
+        {
+            closedOnce = true;
+            yield return new WaitForSeconds(3f);
+            ThoughtText.Show("Cama, ventilador, una tele. Nada raro.", 3.5f);
+        }
     }
 
     private IEnumerator OpenDoor()
     {
         opened = true;
         ThoughtText.ShowNow("La llave entra. Gira.", 3f);
-        Quaternion from = goalDoor.localRotation, to = from * Quaternion.Euler(0f, 95f, 0f); // hacia adentro (-Z)
-        // Paso 62: mientras se abre, que no empuje al jugador (el collider vuelve al terminar)
-        Collider doorCol = goalDoor.GetComponentInChildren<Collider>();
-        if (doorCol != null) doorCol.enabled = false;
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 1.6f)
-        {
-            goalDoor.localRotation = Quaternion.Slerp(from, to, t * t * (3f - 2f * t));
-            yield return null;
-        }
-        goalDoor.localRotation = to;
-        if (doorCol != null) doorCol.enabled = true;
-        yield return new WaitForSeconds(2.5f);
-        ThoughtText.Show("(Fin del prototipo del capítulo 3.)", 5f);
+        yield return MoveDoor(true);
     }
 
 #if ENABLE_INPUT_SYSTEM
@@ -258,5 +331,12 @@ public class BuildingDirector : MonoBehaviour
     public void SetDoorLight(Light light)
     {
         doorLight = light;
+    }
+
+    /// <summary>Paso 65: la habitacion y el sonido de la puerta. Lo usa la herramienta de editor.</summary>
+    public void SetRoom(Bounds roomBounds, AudioSource closeSound)
+    {
+        room = roomBounds;
+        doorSound = closeSound;
     }
 }
