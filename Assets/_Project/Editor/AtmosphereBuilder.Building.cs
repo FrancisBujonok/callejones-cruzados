@@ -97,6 +97,7 @@ public static partial class AtmosphereBuilder
         Transform key = BuildReception(world);
         BuildDecorations(world);
         BuildMoreDecorations(world);
+        Bounds room4B = BuildRoom4B(world, out AudioSource doorShut); // Paso 65
         FlushDrafts(world);
 
         // Lo que pasa: la señal, mamá, el 3F que es el 4F, la escalera que vuelve.
@@ -110,6 +111,7 @@ public static partial class AtmosphereBuilder
         Light doorLight = BLight(director.transform, "LuzPuerta4B", new Vector3(-2.0f, 2 * FloorH + 2.45f, 8.55f), new Color(1f, 0.82f, 0.55f), 0.6f, 2.2f);
         doorLight.enabled = false;
         director.SetDoorLight(doorLight);
+        director.SetRoom(room4B, doorShut);
 
         // Paso 63: los dos sustos (el que barre al agarrar la llave, la vecina frente a la 4B)
         AudioSource sting = BSound(director.transform, "Susto", "Edificio_Susto", Vector3.zero, 1f, 2f, 25f, false);
@@ -479,11 +481,7 @@ public static partial class AtmosphereBuilder
                 D("azulejo", 1f, k).Box(new Vector3(-9f, y, 7.8f), new Vector3(hx0, y + 3f, 8f));
                 D("azulejo", 1f, k).Box(new Vector3(hx1, y, 7.8f), new Vector3(6f, y + 3f, 8f));
                 D("azulejo", 1f, k).Box(new Vector3(hx0, y + 2.05f, 7.8f), new Vector3(hx1, y + 3f, 8f));
-                // atras de la puerta: un cuarto oscuro (lo que hay adentro, despues)
-                D("negro", 1f, k).Box(new Vector3(hx0 - 1f, y, 5f), new Vector3(hx1 + 1f, y + 2.6f, 5.2f));
-                D("negro", 1f, k).Box(new Vector3(hx0 - 1.2f, y, 5f), new Vector3(hx0 - 1f, y + 2.6f, 7.8f));
-                D("negro", 1f, k).Box(new Vector3(hx1 + 1f, y, 5f), new Vector3(hx1 + 1.2f, y + 2.6f, 7.8f));
-                D("negro", 1f, k).Box(new Vector3(hx0 - 1f, y + 2.6f, 5f), new Vector3(hx1 + 1f, y + 2.8f, 7.8f));
+                // atras de la puerta: la habitacion 4B (Paso 65, AtmosphereBuilder.BuildingRoom.cs)
             }
             else D("azulejo", 1f, k).Box(new Vector3(-9f, y, 7.8f), new Vector3(6f, y + 3f, 8f));
 
@@ -1096,6 +1094,8 @@ public static partial class AtmosphereBuilder
             case "zocalo": return BMat("Zocalo", "Hormigon", new Color(0.32f, 0.31f, 0.3f));
             case "lona": return BMat("Lona", "Lona_Naranja", Color.white);
             case "azulejorojo": return BMat("AzulejoRojo", "Azulejo_Rojo", Color.white);
+            case "vinilico": return BMat("PisoVinilico", "Piso_Vinilico", Color.white);
+            case "papelhab": return BMat("PapelHabitacion", "Papel_Habitacion", Color.white);
             case "madera": return BMat("Madera", "Hormigon", new Color(0.55f, 0.36f, 0.22f));
             case "papel": return BMat("PapelPared", "Hormigon", new Color(0.86f, 0.74f, 0.55f));
             case "maquina": return BMat("Maquina", "Hormigon", new Color(0.82f, 0.82f, 0.78f));

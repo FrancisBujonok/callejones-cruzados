@@ -22,7 +22,7 @@ public static partial class AtmosphereBuilder
     private const string BuildingVolumePath = Root + "/Materials/Edificio/EdificioVolume.asset";
     // Solo las dos luces chicas: cada luz puntual con sombra dibuja la escena 6 veces. Con seis luces
     // grandes el juego caia a 4 cuadros por segundo; con estas dos queda en ~150.
-    private static readonly string[] ShadowLights = { "LamparaMostrador", "LuzPuerta4B" };
+    private static readonly string[] ShadowLights = { "LamparaMostrador", "LuzPuerta4B", "LuzHabitacion" }; // Paso 65: la del cuarto
 
     private static void SetupBuildingLighting(Transform world)
     {
