@@ -488,3 +488,59 @@ paper("Aviso_Cuarto", (192, 256), (232, 228, 214), [
     ("退房 Check-out 10:00", CJK, 15), ("퇴실 10:00", CJK, 15), ("禁止吸煙  금연", CJK, 15),
     ("No fumar", LAT, 14), (None, None, None), (None, None, None), ("熱水 23:00 前", CJK, 14), (None, None, None)],
     "房客須知", title_size=26)
+
+# ---------------------------------------------------------------------------------------------
+# Paso 66: mas cosas en las paredes. Cartel de no fumar, pegatinas de servicios (cerrajero,
+# mudanzas, prestamos: las que tapan las paredes de los edificios de Hong Kong y Taipei), un
+# tablero de avisos, el directorio del edificio (con el hospedaje en el 4F, que no existe), el
+# aviso de camaras y la chapita de los calentadores a gas que hay al lado de cada puerta.
+im = Image.new("RGB", (128, 128), (236, 234, 226)); d = ImageDraw.Draw(im)
+d.ellipse((14, 8, 114, 108), outline=(200, 30, 30), width=9)
+d.rectangle((34, 52, 94, 64), fill=(40, 40, 40)); d.rectangle((88, 52, 94, 64), fill=(230, 120, 40))
+d.line((28, 92, 100, 24), fill=(200, 30, 30), width=9)
+f = font(CJK, 16); b = d.textbbox((0, 0), "禁止吸煙 금연", font=f)
+d.text(((128 - (b[2] - b[0])) // 2 - b[0], 110 - b[1]), "禁止吸煙 금연", font=f, fill=(30, 30, 30))
+save(grime(im, 0.15, False), "Aviso_NoFumar")
+
+im = Image.new("RGB", (128, 160), (210, 206, 196)); d = ImageDraw.Draw(im)
+pegas = [("開鎖", (240, 220, 60)), ("搬屋", (90, 160, 220)), ("借錢", (240, 240, 240)), ("通渠", (120, 200, 120)),
+         ("수리", (250, 170, 60)), ("開鎖", (240, 240, 240)), ("冷氣", (180, 220, 240)), ("借錢", (240, 200, 200))]
+for i, (txt, col) in enumerate(pegas):
+    x, y = 6 + (i % 2) * 60 + R.randint(-4, 4), 6 + (i // 2) * 38 + R.randint(-3, 3)
+    d.rectangle((x, y, x + 52, y + 32), fill=col)
+    f = font(CJK, 15); d.text((x + 4, y + 2), txt, font=f, fill=(20, 20, 20))
+    d.text((x + 4, y + 19), "%d %d" % (R.randint(5000, 9999), R.randint(1000, 9999)), font=font(LAT, 9), fill=(20, 20, 20))
+save(grime(im, 0.35, False), "Pegatinas")
+
+im = Image.new("RGB", (192, 128), (150, 112, 70)); d = ImageDraw.Draw(im)
+for _ in range(9):
+    x, y = R.randint(4, 150), R.randint(4, 90)
+    w, h = R.randint(28, 44), R.randint(30, 40)
+    c = R.choice([(236, 232, 220), (240, 236, 200), (220, 230, 236), (246, 220, 220)])
+    d.rectangle((x, y, x + w, y + h), fill=c)
+    for yy in range(y + 6, y + h - 4, 6): d.line((x + 4, yy, x + w - 4, yy), fill=(110, 110, 110))
+    d.ellipse((x + w // 2 - 2, y + 1, x + w // 2 + 2, y + 5), fill=(200, 40, 40))   # chinche
+save(grime(im, 0.2, False), "Tablero_Avisos")
+
+im = Image.new("RGB", (160, 224), (30, 34, 40)); d = ImageDraw.Draw(im)
+f = font(CJK, 20); d.text((22, 8), "福祥大樓", font=f, fill=(220, 200, 120))
+filas = [("6F", "住宅"), ("5F", "住宅  飲食"), ("4F", "旅館 HOSTEL"), ("3F", "住宅"), ("2F", "住宅"), ("1F", "麵 · 포차 · 管理處")]
+for i, (piso, txt) in enumerate(filas):
+    y = 46 + i * 29
+    d.rectangle((8, y, 152, y + 24), fill=(48, 52, 60))
+    d.text((14, y + 3), piso, font=font(LAT, 14), fill=(230, 230, 220))
+    d.text((48, y + 4), txt, font=font(CJK, 13), fill=(230, 230, 220))
+save(grime(im, 0.15, False), "Directorio")
+
+im = Image.new("RGB", (128, 72), (236, 200, 40)); d = ImageDraw.Draw(im)
+d.rectangle((8, 16, 40, 40), fill=(30, 30, 30)); d.polygon([(40, 22), (52, 16), (52, 40), (40, 34)], fill=(30, 30, 30))
+d.text((60, 8), "24H", font=font(LAT, 18), fill=(30, 30, 30))
+d.text((58, 32), "監控中", font=font(CJK, 16), fill=(30, 30, 30))
+d.text((8, 50), "CCTV 녹화중", font=font(CJK, 13), fill=(30, 30, 30))
+save(grime(im, 0.2, False), "Cartel_CCTV")
+
+im = Image.new("RGB", (64, 96), (214, 212, 204)); d = ImageDraw.Draw(im)
+d.rectangle((8, 10, 56, 30), fill=(60, 64, 70)); d.text((12, 13), "福泉", font=font(CJK, 13), fill=(240, 240, 240))
+d.ellipse((26, 46, 38, 58), fill=(80, 80, 80)); d.ellipse((29, 49, 35, 55), fill=(200, 60, 40))   # el piloto
+d.text((10, 70), "熱水器", font=font(CJK, 12), fill=(40, 40, 40))
+save(grime(im, 0.3, False), "Calentador")
