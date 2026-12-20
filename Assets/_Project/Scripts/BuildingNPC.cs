@@ -186,6 +186,140 @@ public class BuildingNPC : MonoBehaviour
         StartCoroutine(Run());
     }
 
+    /// <summary>
+    /// Paso 66: despues del susto sigue en lo suyo desde donde esta, sin volver de golpe a su lugar
+    /// (el que barre sigue barriendo hacia su recorrido, como si nada).
+    /// </summary>
+    public void EndScareHere()
+    {
+        if (!Scaring) return;
+        Scaring = false;
+        StopAllCoroutines();
+        StartCoroutine(act == Act.Sweep && points != null && points.Length > 0 ? BackToRoute() : Run());
+    }
+
+    /// <summary>
+    /// El que barre vuelve a su recorrido caminando derecho hasta la linea del pasillo (desde la
+    /// recepcion, en diagonal, atravesaba la baranda del patio), con la escoba al costado.
+    /// </summary>
+    private IEnumerator BackToRoute()
+    {
+        float minX = points[0].x, maxX = points[0].x;
+        foreach (Vector3 p in points) { minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x); }
+        Vector3 to = new Vector3(Mathf.Clamp(transform.position.x, minX, maxX), transform.position.y, points[0].z);
+        if (rig != null) rig.Walk(walkSpeed);
+        while (true)
+        {
+            Vector3 d = to - transform.position; d.y = 0f;
+            if (d.magnitude < 0.08f) break;
+            TurnTowards(to, 240f);
+            transform.position += d.normalized * Mathf.Min(walkSpeed * Time.deltaTime, d.magnitude);
+            BroomRest();
+            Look(Head + transform.forward * 4f, 0.3f);
+            yield return null;
+        }
+        if (rig != null) rig.Stop();
+        yield return Sweep();
+    }
+
+    /// <summary>
+    /// Paso 66: despues del susto se va caminando a "su casa", como cualquier vecina: recorre 'path'
+    /// (el ultimo punto es adentro), frente a la puerta busca la llave, abre, entra y cierra. Recien
+    /// ahi se apaga (ya no la ve nadie). Asi parece casual, no una aparicion.
+    /// </summary>
+    public void EndScareGoInside(Vector3[] path, Transform door, float doorTurn)
+    {
+        if (!Scaring) return;
+        Scaring = false;
+        StopAllCoroutines();
+        StartCoroutine(GoInside(path, door, doorTurn));
+    }
+
+    private IEnumerator GoInside(Vector3[] path, Transform door, float doorTurn)
+    {
+        RightHand(Front(0.2f, 0.9f, 0.2f), 0f);
+        LeftHand(Front(0.2f, 0.9f, -0.2f), 0f);
+        yield return Wait(0.4f);
+        for (int i = 0; i < path.Length - 1; i++) yield return WalkPolite(path[i]);
+        Vector3 inside = path[path.Length - 1];
+        Vector3 toDoor = inside - transform.position; toDoor.y = 0f;
+        yield return FaceYaw(Quaternion.LookRotation(toDoor).eulerAngles.y);
+        // una mirada atras, como quien siente que lo miran
+        if (PlayerDistance < 12f) { Look(PlayerEyes, 1f); yield return Wait(1.3f); }
+        // la llave en la cerradura
+        if (door != null)
+        {
+            Vector3 lockAt = door.TransformPoint(new Vector3(0.85f, 1.0f, 0f));
+            Look(lockAt, 0.8f);
+            RightHand(lockAt, 1f);
+            yield return Wait(1.4f);
+            RightHand(lockAt, 0f);
+            yield return TurnDoor(door, doorTurn);
+        }
+        yield return WalkTo(inside);
+        if (door != null) yield return TurnDoor(door, -doorTurn);
+        gameObject.SetActive(false); // ya esta en su casa
+    }
+
+    /// <summary>Gira la puerta (la bisagra) y le apaga el collider mientras se mueve.</summary>
+    private IEnumerator TurnDoor(Transform hinge, float degrees)
+    {
+        Collider col = hinge.GetComponentInChildren<Collider>();
+        if (col != null) col.enabled = false;
+        Quaternion from = hinge.localRotation, to = from * Quaternion.Euler(0f, degrees, 0f);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 1.1f)
+        {
+            hinge.localRotation = Quaternion.Slerp(from, to, t * t * (3f - 2f * t));
+            yield return null;
+        }
+        hinge.localRotation = to;
+        if (col != null) col.enabled = true;
+    }
+
+    /// <summary>Como WalkTo, pero si el jugador esta en el camino, espera (no lo atraviesa).</summary>
+    private IEnumerator WalkPolite(Vector3 target)
+    {
+        if (rig != null) rig.Walk(walkSpeed);
+        bool stopped = false;
+        while (true)
+        {
+            Vector3 d = target - transform.position; d.y = 0f;
+            if (d.magnitude < 0.08f) break;
+            TurnTowards(target, 240f);
+            Vector3 toPlayer = player != null ? player.position - transform.position : Vector3.one * 99f;
+            toPlayer.y = 0f;
+            bool blocked = toPlayer.magnitude < 0.95f && Vector3.Dot(toPlayer.normalized, d.normalized) > 0.2f;
+            if (blocked)
+            {
+                // lo esquiva por el costado libre (como cualquiera en un pasillo); si no hay lugar, espera
+                Vector3 away = Vector3.Cross(Vector3.up, d.normalized);
+                if (Vector3.Dot(away, toPlayer) > 0f) away = -away;
+                Vector3 chest = transform.position + Vector3.up * 1.1f;
+                if (!Physics.Raycast(chest, away, 0.45f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (stopped && rig != null) rig.Walk(walkSpeed);
+                    stopped = false;
+                    Vector3 step = (away * 0.8f + d.normalized * 0.4f).normalized;
+                    transform.position += step * walkSpeed * Time.deltaTime;
+                    Look(PlayerEyes, 0.6f);
+                    yield return null;
+                    continue;
+                }
+                if (!stopped && rig != null) rig.Stop();
+                stopped = true;
+                Look(PlayerEyes, 1f);
+                yield return null;
+                continue;
+            }
+            if (stopped && rig != null) rig.Walk(walkSpeed);
+            stopped = false;
+            transform.position += d.normalized * Mathf.Min(walkSpeed * Time.deltaTime, d.magnitude);
+            Look(Head + transform.forward * 4f, 0.2f);
+            yield return null;
+        }
+        if (rig != null) rig.Stop();
+    }
+
     private void Update()
     {
         if (Scaring)

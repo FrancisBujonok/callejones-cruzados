@@ -9,7 +9,12 @@ using UnityEngine;
 ///    vuelta y lo ve: golpe de sonido, los tubos se callan, la camara se cierra un poco. Lo mira
 ///    sin moverse; cuando el jugador deja de mirarlo, vuelve a barrer en su lugar como si nada.
 /// 2. La 4B: en el 4F, frente a la puerta, la vecina del 2F aparece detras del jugador. Igual que
-///    el 1: el susto es cuando se da vuelta. Cuando deja de mirarla, desaparece (vuelve al 2F).
+///    el 1: el susto es cuando se da vuelta.
+///
+/// Paso 66: despues del susto nadie desaparece. El que barre sigue barriendo desde ahi, y la
+/// vecina se va caminando a la 4D: busca la llave, abre, entra y cierra. Visto asi parece una
+/// casualidad (alguien que justo pasaba), no una entidad. Solo si el susto se cancela antes de que
+/// el jugador la vea, vuelve a su lugar de golpe (nadie lo ve).
 ///
 /// Como funciona "detras": mientras la persona no se ve en pantalla, se la pone a 1.3 m a la
 /// espalda del jugador (si ahi hay lugar y no hay paredes en el medio), y se la vuelve a poner si
@@ -28,6 +33,10 @@ public class BuildingScares : MonoBehaviour
     [SerializeField] private Vector3 doorPoint = new Vector3(-2f, 6f, 8.4f); // frente a la 4B
     [SerializeField] private float behind = 1.3f;
     [SerializeField] private float minGap = 60f;
+    [Header("Paso 66: a donde se va la vecina despues del susto")]
+    [SerializeField] private Vector3[] neighborPath;   // el ultimo punto es adentro de su casa
+    [SerializeField] private Transform neighborDoor;   // la bisagra de la 4D
+    [SerializeField] private float neighborDoorTurn = -95f;
 
     private Transform player, cam;
     private Camera camera3d;
@@ -38,6 +47,12 @@ public class BuildingScares : MonoBehaviour
     public void Setup(BuildingDirector dir, BuildingNPC sweep, BuildingNPC neigh, AudioSource src)
     {
         director = dir; sweeper = sweep; neighbor = neigh; sting = src;
+    }
+
+    /// <summary>Paso 66: el camino de la vecina a su puerta. Lo usa la herramienta de editor.</summary>
+    public void SetNeighborExit(Vector3[] path, Transform door, float turn)
+    {
+        neighborPath = path; neighborDoor = door; neighborDoorTurn = turn;
     }
 
     private void Start()
@@ -98,16 +113,10 @@ public class BuildingScares : MonoBehaviour
         director.Hush(1.5f);
         StartCoroutine(FovPunch());
 
-        // C) lo mira un rato; cuando el jugador deja de mirarlo, se va (vuelve a lo suyo)
-        float stare = 0f, away = 0f;
-        while (true)
-        {
-            stare += Time.deltaTime;
-            away = InView(npc.HeadPosition, 0f) ? 0f : away + Time.deltaTime;
-            if (stare > 1.5f && away > 0.4f) break;
-            yield return null;
-        }
-        npc.EndScare();
+        // C) Paso 66: lo mira un par de segundos y sigue con lo suyo, aunque lo estes mirando
+        yield return new WaitForSeconds(2.2f);
+        if (!isKey && neighborPath != null && neighborPath.Length > 1) npc.EndScareGoInside(neighborPath, neighborDoor, neighborDoorTurn);
+        else npc.EndScareHere();
         running = false;
     }
 
