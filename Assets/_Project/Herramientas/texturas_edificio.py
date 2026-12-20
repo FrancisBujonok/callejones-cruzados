@@ -433,3 +433,25 @@ im.save(OUT + "/Vidrio_Reflejo.png")
 im = Image.new("RGB", (256, 16), (215, 222, 226)); d = ImageDraw.Draw(im)
 for x in range(4, 256, 12): d.ellipse((x, 5, x + 6, 11), fill=(150, 160, 168))
 save(im, "Vidrio_Franja")
+
+# ---------------------------------------------------------------------------------------------
+# Paso 64: los dos barcitos se distinguen. La pocha coreana tiene la lona naranja de las carpas
+# de la calle (pliegues verticales y costuras); los fideos taiwaneses, zocalo de azulejo rojo.
+# Y el humo / vapor: un circulito difuso para las particulas.
+im = Image.new("RGB", (128, 128), (214, 104, 40)); d = ImageDraw.Draw(im)
+for x in range(0, 128, 16):
+    for i in range(16):
+        k = int(28 * abs(i - 8) / 8)                      # pliegue: claro en el medio, oscuro en el borde
+        d.line((x + i, 0, x + i, 127), fill=(214 - k, 104 - k // 2, 40 - k // 3))
+for y in (40, 104): d.line((0, y, 127, y), fill=(150, 70, 30), width=2)  # costuras
+save(grime(im, 0.25, False), "Lona_Naranja")
+im = Image.new("RGB", (128, 128), (40, 30, 30)); d = ImageDraw.Draw(im)
+for y in range(0, 128, 32):
+    for x in range(0, 128, 32):
+        d.rectangle((x + 2, y + 2, x + 30, y + 30), fill=jitter((150, 38, 32), 14))
+save(grime(im, 0.3, False), "Azulejo_Rojo")
+im = Image.new("RGBA", (64, 64), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+for r in range(30, 0, -1):
+    a = int(255 * (1 - r / 30) ** 1.6)
+    d.ellipse((32 - r, 32 - r, 32 + r, 32 + r), fill=(255, 255, 255, a))
+im.filter(ImageFilter.GaussianBlur(2)).save(OUT + "/Humo.png")
