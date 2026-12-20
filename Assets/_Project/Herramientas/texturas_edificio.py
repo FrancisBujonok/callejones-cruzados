@@ -455,3 +455,36 @@ for r in range(30, 0, -1):
     a = int(255 * (1 - r / 30) ** 1.6)
     d.ellipse((32 - r, 32 - r, 32 + r, 32 + r), fill=(255, 255, 255, a))
 im.filter(ImageFilter.GaussianBlur(2)).save(OUT + "/Humo.png")
+
+# ---------------------------------------------------------------------------------------------
+# Paso 65: la habitacion 4B. Piso vinilico que imita madera (tablas con vetas y una mancha de
+# humedad), papel de pared beige gastado, cortina floreada descolorida y el aviso de la puerta
+# (las reglas del hospedaje en chino, coreano, ingles y castellano).
+im = Image.new("RGB", (128, 128), (120, 86, 56)); d = ImageDraw.Draw(im)
+for y in range(0, 128, 16):
+    off = R.randint(0, 127)
+    for x in range(128):
+        c = jitter((124, 88, 58), 10) if (x + off) % 64 else (70, 50, 34)   # la junta de la tabla
+        d.point((x, y + R.randint(1, 14)), fill=c)
+    d.line((0, y, 127, y), fill=(78, 56, 38))
+    for _ in range(3):                                                  # vetas
+        yy = y + R.randint(3, 13); x0 = R.randint(0, 100)
+        d.line((x0, yy, x0 + R.randint(14, 40), yy), fill=(98, 70, 46))
+d.ellipse((70, 80, 118, 116), fill=(114, 82, 54))  # gastado donde se pisa
+save(grime(im, 0.3, False), "Piso_Vinilico")
+im = Image.new("RGB", (128, 128), (196, 176, 140)); d = ImageDraw.Draw(im)
+for x in range(0, 128, 16):
+    d.line((x, 0, x, 127), fill=(186, 166, 130))
+    for y in range(8, 128, 24): d.ellipse((x + 6, y, x + 10, y + 4), fill=(178, 158, 124))
+d.ellipse((10, 90, 60, 127), fill=(188, 168, 132))                     # mancha de humedad
+save(grime(im, 0.3), "Papel_Habitacion")
+im = Image.new("RGB", (64, 128), (150, 132, 112)); d = ImageDraw.Draw(im)
+for x in range(0, 64, 8): d.line((x, 0, x, 127), fill=(132, 116, 98))  # pliegues
+for _ in range(14):
+    x, y = R.randint(4, 58), R.randint(4, 122)
+    d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=(158, 104, 92)); d.point((x, y), fill=(120, 140, 90))
+save(grime(im, 0.2, False), "Cortina")
+paper("Aviso_Cuarto", (192, 256), (232, 228, 214), [
+    ("退房 Check-out 10:00", CJK, 15), ("퇴실 10:00", CJK, 15), ("禁止吸煙  금연", CJK, 15),
+    ("No fumar", LAT, 14), (None, None, None), (None, None, None), ("熱水 23:00 前", CJK, 14), (None, None, None)],
+    "房客須知", title_size=26)

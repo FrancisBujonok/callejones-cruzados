@@ -10,6 +10,8 @@
 # - AireAcondicionado: la unidad de afuera, con la rejilla del ventilador y el caño que baja.
 # - Paso 62: Olla (con caldo y cucharon, para los barcitos), Taburete de plastico rojo (como los de
 #   los puestos de Hanoi o Seul) y Registradora (la caja de la tienda 24 h).
+# - Paso 65: lo de la habitacion 4B: Cama, Mesita, Pava (con dos tazas), Tele, Ventilador (con
+#   Cabezal y Aspas como hijos) y Pantuflas.
 #
 # Ejes: X adelante, Z arriba. En Unity el frente queda mirando a -X (lo usa AtmosphereBuilder.Prop).
 # Los nombres de los materiales importan: Unity los cambia por materiales PS1 del mismo color, y
@@ -202,11 +204,107 @@ p.box((0.03, 0, 0.15), (0.26, 0.34, 0.08), teclas, rot=Matrix.Rotation(math.radi
 p.box((-0.12, 0, 0.24), (0.06, 0.2, 0.16), gris); p.box((-0.09, 0, 0.29), (0.005, 0.16, 0.05), visor)
 p.build("Registradora")
 
-# ---- Exportar cada uno en el origen
+# ---- Paso 65: la habitacion 4B (un cuarto de hospedaje barato, como los de Chungking Mansions)
+# Cama angosta de cano con colchon, almohada y frazada doblada; mesita; pava electrica con dos tazas;
+# tele de tubo sobre un mueble bajo; ventilador de pie (el cabezal y las aspas son objetos hijos,
+# para que Unity los haga girar) y pantuflas de hotel.
+sabana = mat("Sabana", (0.78, 0.78, 0.74)); frazada = mat("Frazada", (0.24, 0.34, 0.37))
+madera2 = mat("MaderaClara", (0.5, 0.36, 0.24)); crema = mat("PlasticoCrema", (0.82, 0.8, 0.72))
+celeste = mat("AspasCeleste", (0.5, 0.7, 0.76)); pantalla = mat("PantallaApagada", (0.05, 0.07, 0.065))
+azul = mat("PantuflaAzul", (0.2, 0.3, 0.55)); blanco = mat("Taza", (0.86, 0.85, 0.8))
+
+def ring_x(p, c, R, r, m, seg=16):
+    """Un aro en el plano YZ (alrededor del eje X): la rejilla del ventilador."""
+    for i in range(seg):
+        a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+        p.tube((c[0], c[1] + R * math.cos(a0), c[2] + R * math.sin(a0)), (c[0], c[1] + R * math.cos(a1), c[2] + R * math.sin(a1)), r, m, seg=4)
+
+def cyl(p, c, r, h, m, seg=12, axis='Z'):
+    res = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=h)
+    rot = Matrix.Identity(4) if axis == 'Z' else Matrix.Rotation(math.pi / 2, 4, 'Y')
+    bmesh.ops.transform(p.bm, matrix=Matrix.Translation(Vector(c)) @ rot, verts=res['verts'])
+    p.tag(p._faces(res['verts']), m)
+
+# Cama: el largo va en Y (la cabecera en +Y, que en Unity queda hacia -Z)
+p = Part()
+for sx in (-0.44, 0.44):
+    for sy in (-0.98, 0.98): p.tube((sx, sy, 0), (sx, sy, 0.85 if sy > 0 else 0.6), 0.018, negro)
+    p.tube((sx, -0.98, 0.33), (sx, 0.98, 0.33), 0.016, negro)
+for z in (0.55, 0.7, 0.84): p.tube((-0.44, 0.98, z), (0.44, 0.98, z), 0.014, negro)
+p.tube((-0.44, -0.98, 0.58), (0.44, -0.98, 0.58), 0.014, negro)
+p.box((0, 0, 0.43), (0.86, 1.94, 0.17), sabana)
+p.box((0, 0.72, 0.56), (0.56, 0.34, 0.1), sabana)
+p.box((0, -0.58, 0.545), (0.86, 0.5, 0.07), frazada)
+p.build("Cama")
+
+# Mesita de madera
+p = Part()
+p.box((0, 0, 0.5), (0.45, 0.4, 0.03), madera2)
+for sx in (-0.2, 0.2):
+    for sy in (-0.17, 0.17): p.box((sx, sy, 0.245), (0.03, 0.03, 0.49), madera2)
+p.box((0, 0, 0.15), (0.42, 0.37, 0.02), madera2)
+p.build("Mesita")
+
+# Pava electrica con dos tazas (el pico hacia +X)
+p = Part()
+cyl(p, (0, 0, 0.012), 0.09, 0.024, negro)
+res = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=12, radius1=0.08, radius2=0.062, depth=0.18)
+bmesh.ops.translate(p.bm, vec=Vector((0, 0, 0.115)), verts=res['verts']); p.tag(p._faces(res['verts']), crema)
+cyl(p, (0, 0, 0.21), 0.055, 0.02, negro)
+p.box((-0.09, 0, 0.12), (0.03, 0.03, 0.14), negro)
+p.tube((0.06, 0, 0.16), (0.11, 0, 0.2), 0.014, crema, seg=5)
+for y in (0.17, 0.27): cyl(p, (0.02, y, 0.04), 0.035, 0.08, blanco, seg=8)
+p.build("Pava")
+
+# Tele de tubo sobre un mueble bajo (la pantalla mira a +X)
+p = Part()
+p.box((0, 0, 0.22), (0.45, 0.72, 0.44), madera2)
+p.box((0.226, 0, 0.22), (0.005, 0.66, 0.003), negro)
+p.box((-0.02, 0, 0.62), (0.38, 0.44, 0.36), negro)
+p.box((-0.12, 0, 0.62), (0.2, 0.34, 0.28), negro)
+p.box((0.172, -0.03, 0.635), (0.01, 0.32, 0.25), pantalla)
+for z in (0.5, 0.53): p.box((0.172, 0.17, z), (0.01, 0.03, 0.015), cromo)
+p.build("Tele")
+
+# Ventilador de pie: base y cano; el cabezal (hijo, gira de lado a lado) y las aspas (nieto, giran)
+p = Part()
+cyl(p, (0, 0, 0.02), 0.19, 0.04, crema, seg=14)
+p.tube((0, 0, 0.04), (0, 0, 0.98), 0.016, cromo)
+base = p.build("Ventilador")
+p = Part()
+cyl(p, (-0.06, 0, 0), 0.07, 0.16, crema, axis='X')
+p.tube((-0.02, 0, -0.08), (-0.02, 0, 0), 0.02, crema)
+for x in (0.03, 0.16):
+    ring_x(p, (x, 0, 0), 0.21, 0.006, cromo)
+for i in range(8):
+    a = 2 * math.pi * i / 8
+    p.tube((0.03, 0.21 * math.cos(a), 0.21 * math.sin(a)), (0.16, 0.21 * math.cos(a), 0.21 * math.sin(a)), 0.004, cromo, seg=3)
+    p.tube((0.165, 0, 0), (0.165, 0.21 * math.cos(a), 0.21 * math.sin(a)), 0.003, cromo, seg=3)
+cyl(p, (0.165, 0, 0), 0.03, 0.01, crema, axis='X')
+head = p.build("Cabezal")
+head.parent = base; head.location = (0, 0, 1.06)
+p = Part()
+cyl(p, (0, 0, 0), 0.035, 0.04, celeste, axis='X')
+for i in range(3):
+    a = 2 * math.pi * i / 3
+    rot = Matrix.Rotation(a, 4, 'X') @ Matrix.Rotation(math.radians(18), 4, 'Z')
+    p.box((0, 0.11 * math.cos(a), 0.11 * math.sin(a)), (0.008, 0.16, 0.08), celeste, rot=rot)
+blades = p.build("Aspas")
+blades.parent = head; blades.location = (0.09, 0, 0)
+
+# Pantuflas de hotel (las puntas hacia +X)
+p = Part()
+for y in (-0.07, 0.07):
+    p.box((0, y, 0.01), (0.26, 0.1, 0.02), azul)
+    p.box((0.05, y, 0.035), (0.1, 0.1, 0.03), azul)
+p.build("Pantuflas")
+
+# ---- Exportar cada uno en el origen (Paso 65: los que tienen hijos, con sus hijos)
 os.makedirs(OUT, exist_ok=True)
-for ob in list(sc.collection.objects):
+for ob in [o for o in sc.collection.objects if o.parent is None]:
     for o in sc.objects: o.select_set(False)
-    ob.select_set(True); bpy.context.view_layer.objects.active = ob
+    for o in [ob] + list(ob.children_recursive): o.select_set(True)
+    bpy.context.view_layer.objects.active = ob
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, ob.name + ".fbx"), use_selection=True, object_types={'MESH'},
                              apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=True,
                              mesh_smooth_type='FACE', add_leaf_bones=False)
