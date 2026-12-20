@@ -63,13 +63,31 @@ public static partial class AtmosphereBuilder
         if (knock != null) { knock.loop = false; knock.playOnAwake = false; }
         Npc(neighbor, BuildingNPC.Act.Knocker, new[]
         {
-            new Vector3(-4.6f, y2, 8.65f), new Vector3(-7.5f, y2, 9.25f), // Paso 62: esquina mas lejos de la maceta new Vector3(-8.3f, y2, 13f), new Vector3(-4.6f, y2 + 1.45f, 8.08f),
+            new Vector3(-4.6f, y2, 8.65f), new Vector3(-7.5f, y2, 9.25f), // Paso 62: esquina mas lejos de la maceta
+            new Vector3(-8.3f, y2, 13f), new Vector3(-4.6f, y2 + 1.45f, 8.08f), // Paso 64: estos dos estaban adentro del comentario
         }, null, null, knock, 0.8f);
 
         // Alguien en la vereda del edificio mirando el celular (la luz de la pantalla en la cara).
         Rig phoneGuy = StillPerson(g, "Celular_Vereda", new Vector3(-14.5f, 0f, 1.0f), 180f, RandomLook(new System.Random(613), false), Pose.Standing, FairPerson.Role.Idle);
-        Transform phone = SmallGlow(g, "Celular", new Vector3(0.07f, 0.14f, 0.012f), new Color(0.6f, 0.75f, 1f), out Light screen, 0.5f, 0.9f);
-        Npc(phoneGuy, BuildingNPC.Act.Phone, null, phone, screen);
+        // Paso 64: un celular de verdad (Celular.fbx) entre las dos manos; la pantalla le ilumina la cara.
+        GameObject phone = Prop(g, "Celular", "Celular", new Vector3(-14.5f, 1.2f, 1.0f), 0f, false);
+        // pantalla tenue y luz chiquita: con mas, la cara se quemaba en blanco y no se entendia nada
+        SwapMaterial(phone, "LuzPantalla", BMat("PantallaTenue", null, new Color(0.45f, 0.58f, 0.75f), true, 1f));
+        Light screen = BLight(g, "Pantalla", new Vector3(-14.5f, 1.3f, 1.0f), new Color(0.6f, 0.75f, 1f), 0.02f, 0.7f); // la luz esta a centimetros de la cara: muy poca
+        Npc(phoneGuy, BuildingNPC.Act.Phone, null, phone != null ? phone.transform : null, screen);
+    }
+
+    /// <summary>Paso 64: cambia en un modelo los materiales cuyo nombre tiene 'part' (ej. el brillo de una pantalla).</summary>
+    private static void SwapMaterial(GameObject model, string part, Material mat)
+    {
+        if (model == null) return;
+        foreach (MeshRenderer r in model.GetComponentsInChildren<MeshRenderer>())
+        {
+            Material[] ms = r.sharedMaterials;
+            for (int i = 0; i < ms.Length; i++)
+                if (ms[i] != null && ms[i].name.Contains(part)) ms[i] = mat;
+            r.sharedMaterials = ms;
+        }
     }
 
     /// <summary>Una cosita que brilla (brasa, pantalla) con su luz chiquita. La mueve BuildingNPC.</summary>

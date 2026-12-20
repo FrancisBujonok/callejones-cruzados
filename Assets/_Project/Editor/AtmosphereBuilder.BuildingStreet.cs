@@ -247,7 +247,7 @@ public static partial class AtmosphereBuilder
         D("madera").Box(new Vector3(x1 - 1.7f, 0f, -17.4f), new Vector3(x1 - 1.1f, 1.0f, -14.8f));
         Prop(g, "Registradora", "Registradora", new Vector3(x1 - 1.4f, 1.0f, -16.2f), 180f, false);
         Npc(StillPerson(g, "Cajera_Tienda", new Vector3(x1 - 0.55f, 0f, -16.2f), -90f, RandomLook(new System.Random(24), true), Pose.Standing, FairPerson.Role.Vendor),
-            BuildingNPC.Act.Cashier, new[] { new Vector3(x1 - 1.32f, 1.18f, -16.2f) });
+            BuildingNPC.Act.Cashier, new[] { new Vector3(x1 - 1.2f, 1.1f, -16.05f) }); // Paso 64: el lado de las teclas, al alcance (antes estiraba el brazo entero)
         // revistas contra el vidrio y alguien que mira la calle (no lee)
         D("metal").Box(new Vector3(x0 + 0.2f, 0f, -14.75f), new Vector3(x0 + 1.9f, 1.15f, -14.35f));
         BSign(g, "Revistas", SignMat("Revistas"), new Vector3(x0 + 1.05f, 0.8f, -14.34f), new Vector2(1.6f, 0.6f), Vector3.forward);
@@ -453,7 +453,8 @@ public static partial class AtmosphereBuilder
         BSign(g, "Reloj", SignMat("Reloj_444"), new Vector3(-3.1f, 2.2f, 8.02f), new Vector2(0.35f, 0.35f), Vector3.forward);
         BSign(g, "Reloj5F", SignMat("Reloj_444"), new Vector3(-3.1f, 3 * FloorH + 2.2f, 8.02f), new Vector2(0.35f, 0.35f), Vector3.forward);
         // una bici de paseo (con canasto) apoyada en el pasillo que cruza (Paso 61: de Blender)
-        Prop(g, "Bici", "Bicicleta", new Vector3(-7.9f, 0f, 9.62f), 4f, true);
+        // Paso 64: afuera, contra la pared al lado de la entrada (adentro tapaba el paso a la llave)
+        Prop(g, "Bici", "Bicicleta", new Vector3(3.1f, 0f, 1.5f), 0f, true);
         // cables y un caño a lo largo del techo de cada galeria (iguales en todos los pisos)
         for (int k = 1; k <= 4; k++)
         {

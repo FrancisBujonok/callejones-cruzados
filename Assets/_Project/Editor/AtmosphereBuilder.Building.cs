@@ -252,12 +252,17 @@ public static partial class AtmosphereBuilder
     }
 
     /// <summary>
-    /// Un barcito: un cuarto de 2.6 x 3 al costado del pasillo (side -1 = oeste, 1 = este), con
-    /// barra, un cocinero, un cliente sentado, la cortina con letras, un farolito rojo, luz calida y
-    /// la charla que se corta (BarChatter). 'front' es el centro de la abertura.
+    /// Un barcito que da al pasillo de entrada. Paso 64: cada uno se lee como lo que es.
+    /// - Pocha (포장마차, la carpa coreana de comida y soju): lona naranja en las paredes, heladera
+    ///   con bebidas, botellas verdes de soju en el estante, el cocinero pica verdura (cuchillo y
+    ///   tabla) y revuelve, y el cliente toma soju en una mesita baja de plastico.
+    /// - Fideos (牛肉麵, sopa de fideos con carne de Taiwan): zocalo de azulejo rojo, mesada de acero,
+    ///   la olla grande humeando, frascos de aji en el estante, el cocinero revuelve y sirve en el
+    ///   cuenco, y el cliente sorbe con el cuenco levantado.
     /// </summary>
     private static void Eatery(Transform parent, string name, Vector3 front, int side, float width, string noren, Color light)
     {
+        bool pocha = name == "Pocha";
         Transform g = BGroup(parent, name);
         float depth = 2.6f, x0 = front.x, x1 = front.x + side * depth;
         float z0 = front.z - width / 2f, z1 = front.z + width / 2f, y = front.y;
@@ -267,30 +272,167 @@ public static partial class AtmosphereBuilder
         float back = x1 + side * 0.2f;
         D("azulejo").Box(new Vector3(Mathf.Min(x1, back), y, z0), new Vector3(Mathf.Max(x1, back), y + 2.75f, z1));
         D("techo").Box(new Vector3(xa, y + 2.75f, z0), new Vector3(xb, y + 3f, z1));
-        // barra a 1.5 m de la abertura, el cocinero detras (con lugar hasta la pared) y un taburete adelante.
-        // Paso 62: antes el cocinero quedaba metido en la pared y el estante le cortaba la cara.
-        float bx = x0 + side * 1.5f;
-        D("madera").Box(new Vector3(Mathf.Min(bx, bx + side * 0.45f), y, z0 + 0.3f), new Vector3(Mathf.Max(bx, bx + side * 0.45f), y + 1.0f, z1 - 0.3f));
-        D("madera").Box(new Vector3(Mathf.Min(x1, x1 - side * 0.25f), y + 1.9f, z0 + 0.2f), new Vector3(Mathf.Max(x1, x1 - side * 0.25f), y + 1.95f, z1 - 0.2f));
-        float sx = x0 + side * 1.05f;
-        Prop(g, "Taburete", "Taburete", new Vector3(sx, y, front.z - 0.6f), 0f, true);
+        Vector3 facing = side < 0 ? Vector3.right : Vector3.left;   // hacia el pasillo
+        float inner = x1 - side * 0.02f;                             // la cara de la pared del fondo
 
-        // cortina (noren) colgando de la abertura, del lado del pasillo
-        Vector3 facing = side < 0 ? Vector3.right : Vector3.left;
+        // el revestimiento: lona naranja (pocha) o zocalo de azulejo rojo (fideos)
+        if (pocha)
+        {
+            D("lona").Box(new Vector3(Mathf.Min(x1, x1 - side * 0.03f), y + 0.9f, z0), new Vector3(Mathf.Max(x1, x1 - side * 0.03f), y + 2.6f, z1));
+            D("lona").Box(new Vector3(xa, y + 0.9f, z0), new Vector3(xb, y + 2.6f, z0 + 0.03f));
+            D("lona").Box(new Vector3(xa, y + 0.9f, z1 - 0.03f), new Vector3(xb, y + 2.6f, z1));
+        }
+        else
+        {
+            D("azulejorojo").Box(new Vector3(Mathf.Min(x1, x1 - side * 0.03f), y, z0), new Vector3(Mathf.Max(x1, x1 - side * 0.03f), y + 1.1f, z1));
+            D("azulejorojo").Box(new Vector3(xa, y, z0), new Vector3(xb, y + 1.1f, z0 + 0.03f));
+            D("azulejorojo").Box(new Vector3(xa, y, z1 - 0.03f), new Vector3(xb, y + 1.1f, z1));
+        }
+
+        // barra a 1.5 m de la abertura, con tapa de acero; el estante alto con lo suyo
+        float bx = x0 + side * 1.5f;
+        D("madera").Box(new Vector3(Mathf.Min(bx, bx + side * 0.45f), y, z0 + 0.3f), new Vector3(Mathf.Max(bx, bx + side * 0.45f), y + 0.97f, z1 - 0.3f));
+        D("metal").Box(new Vector3(Mathf.Min(bx, bx + side * 0.45f) - 0.02f, y + 0.97f, z0 + 0.28f), new Vector3(Mathf.Max(bx, bx + side * 0.45f) + 0.02f, y + 1.0f, z1 - 0.28f));
+        D("madera").Box(new Vector3(Mathf.Min(x1, x1 - side * 0.25f), y + 1.9f, z0 + 0.2f), new Vector3(Mathf.Max(x1, x1 - side * 0.25f), y + 1.95f, z1 - 0.2f));
+        float shelfX = x1 - side * 0.13f;
+        for (int i = 0; i < 7; i++)
+        {
+            float z = z0 + 0.45f + i * 0.3f;
+            if (pocha && i % 3 != 2) Prop(g, "Soju", "BotellaSoju", new Vector3(shelfX, y + 1.95f, z), 0f, false);
+            else
+            {
+                // frascos: rojos (aji, kimchi) o claros (fideos secos)
+                Material jar = BMat(i % 2 == 0 ? "FrascoRojo" : "FrascoClaro", "Hormigon", i % 2 == 0 ? new Color(0.7f, 0.15f, 0.1f) : new Color(0.85f, 0.78f, 0.6f));
+                var jd = new BDraft { tile = 1f };
+                jd.Box(new Vector3(shelfX - 0.07f, y + 1.95f, z - 0.07f), new Vector3(shelfX + 0.07f, y + 2.15f, z + 0.07f));
+                BCommit(g, "Frasco", jd, jar, false);
+            }
+        }
+        // los menus colgados en la pared del fondo, a los dos lados del cocinero
+        string menu = pocha ? "Menu_Pocha" : "Menu_Fideos";
+        BSign(g, "Menu", SignMat(menu), new Vector3(inner, y + 2.32f, front.z - 0.85f), new Vector2(0.4f, 0.5f), facing);
+        BSign(g, "Menu", SignMat(menu), new Vector3(inner, y + 2.32f, front.z + 1.05f), new Vector2(0.4f, 0.5f), facing);
+
+        // cortina (noren), farolito y luces
         BSign(g, "Noren", SignMat(noren), new Vector3(x0 - side * 0.05f, y + 2.15f, front.z), new Vector2(width - 0.4f, 0.7f), facing, true);
         Lantern(g, new Vector3(x0 - side * 0.3f, y + 2.2f, z1 - 0.25f));
         BLight(g, "Luz", new Vector3(x0 + side * 1.3f, y + 2.3f, front.z), light, 1.6f, 4.5f);
-        // Paso 58: sin charla. Solo el tubo de la barra.
         BTube(g, "TuboBarra", new Vector3(x0 + side * 1.9f, y + 2.6f, front.z), 0.5f, 3.5f, false);
+        BLight(g, "LuzBarra", new Vector3(bx + side * 0.2f, y + 1.7f, front.z), pocha ? new Color(1f, 0.6f, 0.3f) : new Color(1f, 0.85f, 0.6f), 0.9f, 2.6f);
 
-        // la gente: mismos nombres = mismas personas (el barcito del 5F usa los mismos)
+        // el cocinero, lo que usa en la barra y el vapor
         float yaw = side < 0 ? 90f : -90f;
-        // Paso 61: el cocinero revuelve y el cliente come (BuildingNPC)
-        Vector3 cook = new Vector3(bx + side * 0.75f, y, front.z + 0.4f);
-        Npc(StillPerson(g, "Vendedor_" + name, cook, yaw, RandomLook(new System.Random(name.Length * 31), true), Pose.Standing, FairPerson.Role.Vendor), BuildingNPC.Act.Cook);
         Quaternion q = Quaternion.Euler(0f, yaw, 0f);
-        Prop(g, "Olla", "Olla", cook + q * new Vector3(0.12f, 1.0f, 0.5f), 0f, false); // donde revuelve (BuildingNPC.Cook)
-        Npc(StillPerson(g, "Cliente_" + name, new Vector3(sx, y, front.z - 0.6f), -yaw, RandomLook(new System.Random(name.Length * 17), false), Pose.Seated, FairPerson.Role.Seated), BuildingNPC.Act.Eat);
+        Vector3 cook = new Vector3(bx + side * 0.75f, y, front.z + 0.4f);
+        Rig cookRig = StillPerson(g, "Vendedor_" + name, cook, yaw, RandomLook(new System.Random(name.Length * 31), true), Pose.Standing, FairPerson.Role.Vendor);
+        Vector3 potAt = cook + q * new Vector3(pocha ? 0.42f : 0.12f, 1.0f, 0.5f);
+        Prop(g, "Olla", "Olla", potAt, 0f, false);
+        ParticleSystem steam = MakePuff(g, "Vapor", potAt + Vector3.up * 0.24f, new Color(0.9f, 0.9f, 0.88f, 0.22f), 3f, 0.12f, 2.2f, 0.25f);
+        if (pocha)
+        {
+            Prop(g, "Tabla", "TablaCortar", cook + q * new Vector3(0.03f, 1.0f, 0.46f), yaw + 90f, false);
+            GameObject knife = Prop(g, "Cuchillo", "Cuchillo", cook + Vector3.up * 1.0f, 0f, false);
+            Npc(cookRig, BuildingNPC.Act.Chop, null, knife != null ? knife.transform : null).SetPuff(steam);
+            // heladera con bebidas en el rincon
+            Vector3 fr = new Vector3(x1 - side * 0.35f, y, z0 + 0.4f);
+            D("maquina").Box(new Vector3(fr.x - 0.3f, y, fr.z - 0.3f), new Vector3(fr.x + 0.3f, y + 1.75f, fr.z + 0.3f));
+            BSign(g, "Heladera", BMat("HeladeraChica", "Heladera_Bebidas", Color.white, true, 0.8f, true), new Vector3(fr.x - side * 0.31f, y + 1.0f, fr.z), new Vector2(0.5f, 1.3f), facing);
+        }
+        else
+        {
+            Prop(g, "Cuenco", "Cuenco", cook + q * new Vector3(-0.28f, 1.0f, 0.5f), 0f, false);
+            Npc(cookRig, BuildingNPC.Act.Ladle).SetPuff(steam);
+            // la olla grande del caldo en el rincon, humeando
+            Vector3 big = new Vector3(x1 - side * 0.4f, y, z0 + 0.45f);
+            D("metal").Box(new Vector3(big.x - 0.3f, y, big.z - 0.3f), new Vector3(big.x + 0.3f, y + 0.7f, big.z + 0.3f));
+            GameObject stock = Prop(g, "OllaGrande", "Olla", big + Vector3.up * 0.7f, 0f, false);
+            if (stock != null) stock.transform.localScale = Vector3.one * 1.8f;
+            MakePuff(g, "VaporGrande", big + Vector3.up * 1.12f, new Color(0.92f, 0.92f, 0.9f, 0.25f), 5f, 0.2f, 2.8f, 0.3f);
+        }
+
+        // el cliente: taburete y mesita baja de plastico, con lo suyo arriba
+        Vector3 seat = new Vector3(x0 + side * 0.75f, y, front.z - 0.95f);
+        Vector3 table = new Vector3(seat.x, y, front.z - 0.35f);
+        Prop(g, "Taburete", "Taburete", seat, 0f, true);
+        Prop(g, "Mesita", "MesaPlastico", table, 0f, true);
+        Vector3 top = table + Vector3.up * 0.495f;
+        Rig client = StillPerson(g, "Cliente_" + name, seat, 0f, RandomLook(new System.Random(name.Length * 17), false), Pose.Seated, FairPerson.Role.Seated);
+        if (pocha)
+        {
+            Prop(g, "Soju", "BotellaSoju", top + new Vector3(-0.18f, 0f, 0.12f), 0f, false);
+            Prop(g, "Cuenco", "Cuenco", top + new Vector3(0.05f, 0f, 0.15f), 0f, false);
+            GameObject glass = Prop(g, "Vaso", "Vaso", top, 0f, false);
+            Npc(client, BuildingNPC.Act.Drink, new[] { top }, glass != null ? glass.transform : null);
+        }
+        else
+        {
+            Prop(g, "Vaso", "Vaso", top + new Vector3(0.16f, 0f, 0.12f), 0f, false);
+            GameObject bowl = Prop(g, "Cuenco", "Cuenco", top, 0f, false);
+            Npc(client, BuildingNPC.Act.Noodles, new[] { top }, bowl != null ? bowl.transform : null);
+        }
+    }
+
+    /// <summary>
+    /// Paso 64: humo o vapor (particulas con un circulito difuso, Humo.png). 'rate' por segundo;
+    /// con rate 0 solo sale cuando BuildingNPC hace Emit (la bocanada del que fuma).
+    /// </summary>
+    private static ParticleSystem MakePuff(Transform parent, string name, Vector3 pos, Color color, float rate, float size, float life, float rise)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = pos;
+        go.transform.rotation = Quaternion.LookRotation(Vector3.up);
+        var ps = go.AddComponent<ParticleSystem>();
+        var main = ps.main;
+        main.startLifetime = life;
+        main.startSpeed = rise;
+        main.startSize = size;
+        main.startColor = color;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 60;
+        var em = ps.emission;
+        em.rateOverTime = rate;
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 14f;
+        shape.radius = 0.03f;
+        var sol = ps.sizeOverLifetime;
+        sol.enabled = true;
+        sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.5f, 1f, 2f));
+        var col = ps.colorOverLifetime;
+        col.enabled = true;
+        var grad = new Gradient();
+        grad.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                     new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(0f, 1f) });
+        col.color = grad;
+        var noise = ps.noise;
+        noise.enabled = true;
+        noise.strength = 0.15f;
+        noise.frequency = 0.6f;
+        go.GetComponent<ParticleSystemRenderer>().sharedMaterial = SmokeMaterial();
+        return ps;
+    }
+
+    private static Material SmokeMaterial()
+    {
+        string path = BuildingMatDir + "/Humo.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null)
+        {
+            m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+            AssetDatabase.CreateAsset(m, path);
+        }
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(BuildingTexDir + "/Humo.png");
+        if (tex != null) m.SetTexture("_BaseMap", tex);
+        m.SetFloat("_Surface", 1f);          // transparente
+        m.SetFloat("_Blend", 0f);            // alpha
+        m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_ZWrite", 0f);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.renderQueue = 3000;
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     /// <summary>
@@ -405,10 +547,21 @@ public static partial class AtmosphereBuilder
         BSign(same, "Noren", SignMat("Noren_Pocha"), new Vector3(-7.7f, y5 + 2.2f, 13f), new Vector2(2.6f, 0.7f), Vector3.right, true);
         Lantern(same, new Vector3(-7.6f, y5 + 2.25f, 14.6f));
         BLight(same, "Luz", new Vector3(-8f, y5 + 2.3f, 13f), new Color(0.55f, 0.75f, 1f), 1.4f, 4f);
-        Npc(StillPerson(same, "Vendedor_Pocha", new Vector3(-8.7f, y5, 13.4f), 90f, RandomLook(new System.Random("Pocha".Length * 31), true), Pose.Standing, FairPerson.Role.Vendor), BuildingNPC.Act.Cook);
-        Prop(same, "Olla", "Olla", new Vector3(-8.2f, y5 + 1.0f, 13.28f), 0f, false);
-        Prop(same, "Taburete", "Taburete", new Vector3(-7f, y5, 12.4f), 0f, true);
-        Npc(StillPerson(same, "Cliente_Pocha", new Vector3(-7f, y5, 12.4f), -90f, RandomLook(new System.Random("Pocha".Length * 17), false), Pose.Seated, FairPerson.Role.Seated), BuildingNPC.Act.Eat);
+        // Paso 64: igual que abajo: pica en la tabla y el cliente toma soju en la mesita
+        GameObject knife5 = Prop(same, "Cuchillo", "Cuchillo", new Vector3(-8.7f, y5 + 1f, 13.4f), 0f, false);
+        Npc(StillPerson(same, "Vendedor_Pocha", new Vector3(-8.7f, y5, 13.4f), 90f, RandomLook(new System.Random("Pocha".Length * 31), true), Pose.Standing, FairPerson.Role.Vendor),
+            BuildingNPC.Act.Chop, null, knife5 != null ? knife5.transform : null);
+        Prop(same, "Olla", "Olla", new Vector3(-8.2f, y5 + 1.0f, 12.98f), 0f, false);
+        Prop(same, "Tabla", "TablaCortar", new Vector3(-8.24f, y5 + 1.0f, 13.37f), 180f, false);
+        Prop(same, "Taburete", "Taburete", new Vector3(-7f, y5, 12.05f), 0f, true);
+        Prop(same, "Mesita", "MesaPlastico", new Vector3(-7f, y5, 12.65f), 0f, true);
+        Vector3 top5 = new Vector3(-7f, y5 + 0.495f, 12.65f);
+        Prop(same, "Soju", "BotellaSoju", top5 + new Vector3(-0.18f, 0f, 0.12f), 0f, false);
+        Prop(same, "Cuenco", "Cuenco", top5 + new Vector3(0.05f, 0f, 0.15f), 0f, false);
+        GameObject glass5 = Prop(same, "Vaso", "Vaso", top5, 0f, false);
+        Npc(StillPerson(same, "Cliente_Pocha", new Vector3(-7f, y5, 12.05f), 0f, RandomLook(new System.Random("Pocha".Length * 17), false), Pose.Seated, FairPerson.Role.Seated),
+            BuildingNPC.Act.Drink, new[] { top5 }, glass5 != null ? glass5.transform : null);
+        D("lona", 1f, 3).Box(new Vector3(-9.0f, y5 + 0.9f, 11.6f), new Vector3(-8.97f, y5 + 2.6f, 14.4f));
 
         plates3 = p3.ToArray();
         doors3 = d3;
@@ -526,8 +679,15 @@ public static partial class AtmosphereBuilder
         Transform g = BGroup(world, "Gente");
         // Paso 61: el que fuma (con la brasa), la que camina por la vereda de enfrente y el que mira el patio
         Rig smoker = StillPerson(g, "Fumando_Tienda", new Vector3(-7.4f, 0f, -13.45f), 15f, RandomLook(new System.Random(3), false), Pose.Standing, FairPerson.Role.Idle);
-        Transform ember = SmallGlow(g, "Brasa", new Vector3(0.012f, 0.012f, 0.012f), new Color(1f, 0.4f, 0.1f), out Light emberLight, 0.4f, 0.7f);
-        Npc(smoker, BuildingNPC.Act.Smoke, null, ember, emberLight);
+        // Paso 64: un cigarrillo de verdad (blanco, con la punta encendida) y una brasa chiquita que
+        // solo se aviva al pitar; el humo sale de la boca. Antes era un cubito naranja que titilaba.
+        GameObject cig = Prop(g, "Cigarrillo", "Cigarrillo", new Vector3(-7.4f, 1.0f, -13.45f), 0f, false);
+        // la punta: rojo apagado, por debajo del umbral del bloom (si no, se ve como una baliza)
+        if (cig != null) cig.transform.localScale = Vector3.one * 1.4f; // un poco mas grande para que se lea en PS1
+        SwapMaterial(cig, "LuzBrasa", BMat("BrasaTenue", null, new Color(0.55f, 0.12f, 0.03f), true, 0.9f));
+        Light emberLight = BLight(g, "Brasa", new Vector3(-7.4f, 1.0f, -13.45f), new Color(1f, 0.45f, 0.2f), 0.004f, 0.35f); // casi nada: la mano esta a 5 cm
+        ParticleSystem smoke = MakePuff(g, "Humo", new Vector3(-7.4f, 1.6f, -13.45f), new Color(0.36f, 0.37f, 0.4f, 0.12f), 0f, 0.11f, 3f, 0.15f);
+        Npc(smoker, BuildingNPC.Act.Smoke, null, cig != null ? cig.transform : null, emberLight).SetPuff(smoke);
         Rig walker = StillPerson(g, "Esperando_Tienda", new Vector3(3.8f, 0f, -12.8f), 200f, RandomLook(new System.Random(5), false), Pose.Standing, FairPerson.Role.Idle);
         AudioSource can = BSound(g, "Lata", "Edificio_Lata", new Vector3(1.7f, 0.4f, -13.3f), 0.6f, 1f, 12f, true);
         if (can != null) { can.loop = false; can.playOnAwake = false; }
@@ -934,6 +1094,8 @@ public static partial class AtmosphereBuilder
                 return m;
             }
             case "zocalo": return BMat("Zocalo", "Hormigon", new Color(0.32f, 0.31f, 0.3f));
+            case "lona": return BMat("Lona", "Lona_Naranja", Color.white);
+            case "azulejorojo": return BMat("AzulejoRojo", "Azulejo_Rojo", Color.white);
             case "madera": return BMat("Madera", "Hormigon", new Color(0.55f, 0.36f, 0.22f));
             case "papel": return BMat("PapelPared", "Hormigon", new Color(0.86f, 0.74f, 0.55f));
             case "maquina": return BMat("Maquina", "Hormigon", new Color(0.82f, 0.82f, 0.78f));
