@@ -102,6 +102,7 @@ public static partial class AtmosphereBuilder
         Transform door4D = BuildNeighborDoor(world);                  // Paso 66
         AlleyData alley = BuildAlley(world);                          // Paso 67
         FairData fair = BuildFair(world);                             // Paso 68
+        LaundryData laundry = BuildLaundry(world);                    // Paso 69
         FlushDrafts(world);
         // Paso 65/66: las paredes del cuarto 4B hacen sombra (si no, su luz pasaba a la galeria)
         foreach (MeshRenderer r in world.GetComponentsInChildren<MeshRenderer>())
@@ -124,8 +125,9 @@ public static partial class AtmosphereBuilder
         // Paso 68: las puertas que no deberian estar (la del callejon con campanitas da primero a la feria)
         var net = new GameObject("Puertas").AddComponent<PortalNetwork>();
         net.transform.SetParent(world, false);
-        net.Setup(new[] { alley.doorF1, alley.doorF2, fair.doorA, fair.doorB }, alley.doorF1, fair.doorA,
-            new[] { "Feria", "Callejones" }, new[] { "La feria de la otra noche. Cerrada. No hay nadie.", "" });
+        net.Setup(new[] { alley.doorF1, alley.doorF2, fair.doorA, fair.doorB, laundry.staff, laundry.toilet }, alley.doorF1, fair.doorA,
+            new[] { "Feria", "Callejones", "Lavanderia" },
+            new[] { "La feria de la otra noche. Cerrada. No hay nadie.", "", "Una lavanderia. Hay una maquina andando y no hay nadie." });
 
         // Paso 63: los dos sustos (el que barre al agarrar la llave, la vecina frente a la 4B)
         AudioSource sting = BSound(director.transform, "Susto", "Edificio_Susto", Vector3.zero, 1f, 2f, 25f, false);
@@ -1142,6 +1144,14 @@ public static partial class AtmosphereBuilder
             case "tiendapiso": return BMat("TiendaPiso", "Azulejo_Blanco", new Color(0.92f, 0.92f, 0.9f));
             case "lejos": return BMat("CiudadLejos", "Ciudad_Lejos", Color.white, true, 0.9f);
             case "negrobolsa": return BMat("BolsaNegra", "Hormigon", new Color(0.08f, 0.08f, 0.09f));
+            // Paso 69: la lavanderia y la calle nevada (texturas nuevas, Herramientas/texturas_lavanderia.py)
+            case "lavpiso": return BMat("LavPiso", "Lav_Piso", Color.white);
+            case "lavpared": return BMat("LavPared", "Lav_Pared", Color.white);
+            case "lavtecho": return BMat("LavTecho", "Lav_Techo", Color.white);
+            case "aluminio": return BMat("Aluminio", "Hormigon", new Color(0.62f, 0.64f, 0.66f));
+            case "nieve": return BMat("Nieve", "Nieve", Color.white);
+            case "veredanieve": return BMat("VeredaNieve", "Vereda_Nieve", Color.white);
+            case "panel": return BMat("BloquePanel", "Bloque_Panel", Color.white);
             default: return BMat(key, null, Color.magenta);
         }
     }

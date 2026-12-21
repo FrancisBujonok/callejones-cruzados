@@ -13,8 +13,9 @@ public static partial class AtmosphereBuilder
     /// hacia el jugador), el plano del portal y los marcos 'Marco' y 'Llegada'.
     /// 'center': el centro del hueco a nivel del piso, en la cara de la pared del lado del lugar.
     /// 'outDir': hacia el lugar (donde esta el que la abre). 'label': el numero en la chapita.
+    /// 'wallTile': cada cuantos metros se repite la textura de la pared (Paso 69).
     /// </summary>
-    private static PortalDoor BuildPortalDoor(Transform parent, string name, Vector3 center, Vector3 outDir, string place, Material wallMat, float wallWidth, float wallHeight, string label)
+    private static PortalDoor BuildPortalDoor(Transform parent, string name, Vector3 center, Vector3 outDir, string place, Material wallMat, float wallWidth, float wallHeight, string label, float wallTile = 1f)
     {
         outDir.y = 0f; outDir.Normalize();
         Transform g = BGroup(parent, name);
@@ -24,7 +25,7 @@ public static partial class AtmosphereBuilder
         Transform w = BGroup(g, "Pared");
         w.SetPositionAndRotation(center, into);
         float hw = wallWidth / 2f;
-        var wall = new BDraft { tile = 1f };
+        var wall = new BDraft { tile = wallTile };   // Paso 69: las paredes nuevas cubren 3 m con una textura
         wall.Box(new Vector3(-hw, 0f, 0f), new Vector3(-0.5f, wallHeight, 0.2f));
         wall.Box(new Vector3(0.5f, 0f, 0f), new Vector3(hw, wallHeight, 0.2f));
         wall.Box(new Vector3(-0.5f, 2.05f, 0f), new Vector3(0.5f, wallHeight, 0.2f));

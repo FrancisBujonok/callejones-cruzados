@@ -105,7 +105,8 @@ public static partial class AtmosphereBuilder
     /// <summary>
     /// Pone un modelo de Meshes/Edificio. 'yaw' en grados (0 = como viene: el frente mira a -X).
     /// Cada material de Blender pasa a un material PS1 del mismo color ("Luz..." y "Cartel..."
-    /// brillan). Con 'collider' le pone una caja del tamaño del modelo.
+    /// brillan). Con 'collider' le pone una caja del tamaño del modelo. Paso 69: los "Horneado_..."
+    /// usan su textura horneada.
     /// </summary>
     private static GameObject Prop(Transform parent, string name, string model, Vector3 pos, float yaw, bool collider)
     {
@@ -123,6 +124,9 @@ public static partial class AtmosphereBuilder
             {
                 if (mats[i] == null) continue;
                 string n = mats[i].name.Replace(" (Instance)", "");
+                // Paso 69: los modelos con textura horneada (Herramientas/modelos_horneados.py) traen
+                // un material "Horneado_<Modelo>": se usa la textura del mismo nombre, sin teñir.
+                if (n.StartsWith("Horneado_")) { mats[i] = BMat(n, n, Color.white, false, 1f, true); continue; }
                 Color c = mats[i].HasProperty("_BaseColor") ? mats[i].GetColor("_BaseColor") : mats[i].color;
                 bool glow = n.StartsWith("Luz") || n.StartsWith("Cartel");
                 mats[i] = BMat("Prop_" + n, glow ? null : "Hormigon", c, glow, 1.6f);

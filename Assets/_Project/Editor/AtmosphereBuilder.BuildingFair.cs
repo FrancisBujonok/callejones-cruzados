@@ -84,7 +84,8 @@ public static partial class AtmosphereBuilder
         Box("negro", -3.3f, 4.45f, 31.75f, 3.3f, 4.56f, 32.25f);
         Box("metal", -0.12f, 2.9f, 31.88f, 0.12f, 3.15f, 32.12f);       // la campana (suzu)
         Box("papel", -0.02f, 2.2f, 31.98f, 0.02f, 2.9f, 32.02f);        // la cuerda
-        BSound(g, "Campanitas", "Pista_Campanillas", P(0f, 3.2f, 32f), 0.35f, 2f, 22f, true);
+        BSound(g, "Campanas", "Torii_Campanas", P(0f, 3.2f, 32f), 0.3f, 2f, 18f, true);
+        BSound(g, "Campanitas", "Pista_Campanillas", P(0f, 2.5f, 20f), 0.2f, 3f, 25f, true);
         BSound(g, "Viento", "Ambiente_Viento", P(0f, 2f, 19f), 0.25f, 8f, 40f, true);
 
         // ---- los puestos tapados (dos filas, mirando al centro), con huecos para otras cosas
