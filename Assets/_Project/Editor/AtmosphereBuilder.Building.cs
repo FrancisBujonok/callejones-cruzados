@@ -97,8 +97,15 @@ public static partial class AtmosphereBuilder
         Transform key = BuildReception(world);
         BuildDecorations(world);
         BuildMoreDecorations(world);
-        Bounds room4B = BuildRoom4B(world, out AudioSource doorShut); // Paso 65
+        BuildDecorations3(world);                                     // Paso 66
+        Bounds room4B = BuildRoom4B(world, Vector3.zero, 2, "Habitacion4B", FindChildNamed(world, "Puerta3B_Bisagra"), out AudioSource doorShut); // Paso 65
+        Transform door4D = BuildNeighborDoor(world);                  // Paso 66
+        AlleyData alley = BuildAlley(world);                          // Paso 67
         FlushDrafts(world);
+        // Paso 65/66: las paredes del cuarto 4B hacen sombra (si no, su luz pasaba a la galeria)
+        foreach (MeshRenderer r in world.GetComponentsInChildren<MeshRenderer>())
+            if (r.name == "papelhab_piso2" || r.name == "vinilico_piso2" || r.name == "papelhab_piso7" || r.name == "vinilico_piso7")
+                r.shadowCastingMode = ShadowCastingMode.On;
 
         // Lo que pasa: la señal, mamá, el 3F que es el 4F, la escalera que vuelve.
         var director = new GameObject("Director").AddComponent<BuildingDirector>();
@@ -112,11 +119,19 @@ public static partial class AtmosphereBuilder
         doorLight.enabled = false;
         director.SetDoorLight(doorLight);
         director.SetRoom(room4B, doorShut);
+        director.SetAlley(alley.door, alley.copy, alley.sound, alley.offset, alley.withDoor, alley.withoutDoor, alley.doorPoint, alley.lockedPoint); // Paso 67
 
         // Paso 63: los dos sustos (el que barre al agarrar la llave, la vecina frente a la 4B)
         AudioSource sting = BSound(director.transform, "Susto", "Edificio_Susto", Vector3.zero, 1f, 2f, 25f, false);
         if (sting != null) { sting.loop = false; sting.playOnAwake = false; sting.spatialBlend = 0.35f; }
-        director.gameObject.AddComponent<BuildingScares>().Setup(director, FindNpc(world, "Barrendero"), FindNpc(world, "Vecino_2A"), sting);
+        var scares = director.gameObject.AddComponent<BuildingScares>();
+        scares.Setup(director, FindNpc(world, "Barrendero"), FindNpc(world, "Vecino_2A"), sting);
+        // Paso 66: despues del susto, la vecina se va a la 4D (por la galeria y la franja oeste)
+        float y4 = 2 * FloorH;
+        scares.SetNeighborExit(new[]
+        {
+            new Vector3(-7.5f, y4, 9.0f), new Vector3(-7.6f, y4, 13.5f), new Vector3(-8.55f, y4, 13.5f), new Vector3(-10.25f, y4, 13.6f),
+        }, door4D, -95f);
         // Paso 63: la luz (perfil propio, ambiente de tres tonos, sombras en las luces clave)
         SetupBuildingLighting(world);
         var loop = new GameObject("EscaleraQueVuelve").AddComponent<StairLoop>();
@@ -161,6 +176,11 @@ public static partial class AtmosphereBuilder
             Vector3 p = player.transform.position;
             player.transform.position = new Vector3(0f, p.y, -7.5f);
             player.transform.rotation = Quaternion.identity; // mirando al edificio (+Z)
+            // Paso 66: mas flaco y un poco mas bajo en el edificio. Con 0.5 de radio (1 m de ancho)
+            // no pasaba por las puertas de 1 m, como la 4B; y con 2 m de alto (mas el borde) chocaba
+            // con el dintel a 2.05. Los pies quedan donde estaban (centro -0.1, alto 1.8).
+            var body = player.GetComponent<CharacterController>();
+            if (body != null) { body.radius = 0.35f; body.height = 1.8f; body.center = new Vector3(0f, -0.1f, 0f); }
         }
         var flow = Object.FindFirstObjectByType<GameFlow>();
         if (flow != null)
@@ -454,7 +474,11 @@ public static partial class AtmosphereBuilder
         D("azulejo").Box(new Vector3(-9f, 0f, 7.8f), new Vector3(-1.4f, 3f, 8f));
         D("azulejo").Box(new Vector3(1.4f, 0f, 7.8f), new Vector3(6f, 3f, 8f));
         D("azulejo").Box(new Vector3(-1.4f, 2.75f, 7.8f), new Vector3(1.4f, 3f, 8f));
-        D("azulejo").Box(new Vector3(-9.2f, 0f, 7.8f), new Vector3(-9f, 15f, 16f));
+        // pared oeste, con el hueco de la 4D en el 3F/4F (Paso 66: ahi entra la vecina)
+        D("azulejo").Box(new Vector3(-9.2f, 0f, 7.8f), new Vector3(-9f, 2 * FloorH, 16f));
+        D("azulejo").Box(new Vector3(-9.2f, 2 * FloorH + 2.05f, 7.8f), new Vector3(-9f, 15f, 16f));
+        D("azulejo").Box(new Vector3(-9.2f, 2 * FloorH, 7.8f), new Vector3(-9f, 2 * FloorH + 2.05f, 13f));
+        D("azulejo").Box(new Vector3(-9.2f, 2 * FloorH, 14f), new Vector3(-9f, 2 * FloorH + 2.05f, 16f));
         D("azulejo").Box(new Vector3(6f, 0f, 7.8f), new Vector3(6.2f, 15f, 10f));
         D("zocalo").Box(new Vector3(-9f, 0f, 8f), new Vector3(-1.4f, 0.12f, 8.02f));
         D("zocalo").Box(new Vector3(1.4f, 0f, 8f), new Vector3(6f, 0.12f, 8.02f));
@@ -518,7 +542,8 @@ public static partial class AtmosphereBuilder
                     BCommit(hinge, "Puerta", door, BMat("PuertaChapa3D", "Puerta_Chapa", Color.white, false, 1f, true), true);
                     goalDoor = hinge;
                 }
-                else BSign(lg, "Puerta" + label, BMat("PuertaChapa", "Puerta_Chapa", Color.white, false, 1f, true), pos, new Vector2(1f, 2f), face);
+                else if (!(k == 2 && i == 3)) // la 4D la arma BuildNeighborDoor (Paso 66)
+                    BSign(lg, "Puerta" + label, BMat("PuertaChapa", "Puerta_Chapa", Color.white, false, 1f, true), pos, new Vector2(1f, 2f), face);
             }
 
             // cartel del piso, al lado de la puerta de la escalera (mirando a la galeria, no adentro)
@@ -818,7 +843,7 @@ public static partial class AtmosphereBuilder
                     }
                     BCommit(lg, "Zapatos", zd, zapato, false);
                 }
-                if (!goal && rng.NextDouble() < 0.45) // 福 en rombo
+                if (!goal && rng.NextDouble() < 0.45 && !(k == 2 && i == 3)) // 福 en rombo (Paso 66: no en la 4D, que se abre)
                 {
                     Renderer fu = BSign(lg, "Fu", SignMat("Fu"), b + Vector3.up * 1.45f + face * 0.012f, new Vector2(0.26f, 0.26f), face);
                     fu.transform.rotation = Quaternion.AngleAxis(45f, face);
@@ -1094,6 +1119,11 @@ public static partial class AtmosphereBuilder
             case "zocalo": return BMat("Zocalo", "Hormigon", new Color(0.32f, 0.31f, 0.3f));
             case "lona": return BMat("Lona", "Lona_Naranja", Color.white);
             case "azulejorojo": return BMat("AzulejoRojo", "Azulejo_Rojo", Color.white);
+            case "calentador": return BMat("Calentador", "Hormigon", new Color(0.84f, 0.83f, 0.79f));
+            case "gas": return BMat("CanoGas", "Hormigon", new Color(0.78f, 0.64f, 0.18f));
+            case "balde": return BMat("Balde", null, new Color(0.2f, 0.42f, 0.7f));
+            case "pvc": return BMat("PVC", "Hormigon", new Color(0.58f, 0.6f, 0.58f));
+            case "luzroja": return BMat("LuzRojaCamara", null, new Color(1f, 0.1f, 0.08f), true, 1.5f);
             case "vinilico": return BMat("PisoVinilico", "Piso_Vinilico", Color.white);
             case "papelhab": return BMat("PapelHabitacion", "Papel_Habitacion", Color.white);
             case "madera": return BMat("Madera", "Hormigon", new Color(0.55f, 0.36f, 0.22f));
