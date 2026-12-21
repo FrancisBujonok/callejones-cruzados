@@ -544,3 +544,25 @@ d.rectangle((8, 10, 56, 30), fill=(60, 64, 70)); d.text((12, 13), "福泉", font
 d.ellipse((26, 46, 38, 58), fill=(80, 80, 80)); d.ellipse((29, 49, 35, 55), fill=(200, 60, 40))   # el piloto
 d.text((10, 70), "熱水器", font=font(CJK, 12), fill=(40, 40, 40))
 save(grime(im, 0.3, False), "Calentador")
+
+# ---------------------------------------------------------------------------------------------
+# Paso 68: la feria cerrada. Carteles verticales de los puestos (como los noren y nobori de los
+# matsuri: pesca de pececitos, tiro al blanco, takoyaki, algodon de azucar), el estandarte de la
+# fiesta y los papelitos pegados en las persianas: "en preparacion" y "hoy cerrado".
+def nobori(name, txt, bg, fg, size=(64, 192)):
+    w, h = size
+    im = Image.new("RGB", size, bg); d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, w - 1, 10), fill=fg); d.rectangle((0, h - 11, w - 1, h - 1), fill=fg)
+    f = font(CJK, 30); y = 20
+    for ch in txt:
+        b = d.textbbox((0, 0), ch, font=f)
+        d.text(((w - (b[2] - b[0])) // 2 - b[0], y - b[1]), ch, font=f, fill=fg)
+        y += b[3] - b[1] + 8
+    save(grime(im, 0.3, True), name)
+nobori("Nobori_Kingyo", "金魚すくい", (230, 236, 240), (30, 70, 160), (64, 256))
+nobori("Nobori_Shateki", "射的", (240, 220, 60), (180, 30, 30))
+nobori("Nobori_Takoyaki", "たこ焼", (200, 40, 40), (245, 240, 230))
+nobori("Nobori_Wata", "綿菓子", (240, 200, 220), (60, 60, 140))
+nobori("Nobori_Matsuri", "祭", (180, 30, 30), (245, 240, 230), (64, 128))
+paper("Aviso_Preparacion", (128, 96), (236, 232, 218), [(None, None, None)], "準備中", title_size=34)
+paper("Aviso_HoyCerrado", (128, 96), (236, 232, 218), [(None, None, None)], "本日休業", title_size=28)

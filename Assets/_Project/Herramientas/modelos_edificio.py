@@ -12,6 +12,7 @@
 #   los puestos de Hanoi o Seul) y Registradora (la caja de la tienda 24 h).
 # - Paso 65: lo de la habitacion 4B: Cama, Mesita, Pava (con dos tazas), Tele, Ventilador (con
 #   Cabezal y Aspas como hijos) y Pantuflas.
+# - Paso 68: la feria cerrada: PuestoTapado (toldo a rayas y lona azul) y Farolito (chochin).
 #
 # Ejes: X adelante, Z arriba. En Unity el frente queda mirando a -X (lo usa AtmosphereBuilder.Prop).
 # Los nombres de los materiales importan: Unity los cambia por materiales PS1 del mismo color, y
@@ -298,6 +299,48 @@ for y in (-0.07, 0.07):
     p.box((0, y, 0.01), (0.26, 0.1, 0.02), azul)
     p.box((0.05, y, 0.035), (0.1, 0.1, 0.03), azul)
 p.build("Pantuflas")
+
+# ---- Paso 68: la feria cerrada. Un puesto tapado con lona azul (como los puestos de los matsuri o
+# de los mercados nocturnos de Taiwan cuando cierran) con su toldo a rayas, y el farolito de papel
+# (chochin) que cuelga de los cables. El color del toldo y del farolito se cambia en Unity
+# (SwapMaterial), asi que alcanza con un modelo de cada uno. Frente = +X (en Unity, -X).
+toldo = mat("ToldoColor", (0.7, 0.12, 0.1)); toldob = mat("ToldoBlanco", (0.86, 0.84, 0.8))
+lonaz = mat("LonaAzul", (0.12, 0.3, 0.62)); cuerda = mat("Cuerda", (0.7, 0.62, 0.45))
+madera3 = mat("MaderaPuesto", (0.45, 0.32, 0.2)); papel = mat("Farolito", (0.78, 0.16, 0.12))
+
+p = Part()
+for sx, h in ((0.7, 2.2), (-0.7, 2.45)):
+    for sy in (-1.18, 1.18): p.box((sx, sy, h / 2), (0.06, 0.06, h), madera3)
+p.box((0.45, 0, 0.45), (0.5, 2.3, 0.9), madera3)                    # el mostrador
+p.box((-0.69, 0, 1.1), (0.02, 2.3, 2.2), madera3)                   # la tabla del fondo
+ang = math.atan2(0.3, 1.7)                                           # el toldo baja hacia adelante
+for i in range(8):
+    y = -1.2 + 0.15 + i * 0.3
+    rot = Matrix.Rotation(ang, 4, 'Y')
+    p.box((0.15, y, 2.33), (1.75, 0.3, 0.02), toldo if i % 2 == 0 else toldob, rot=rot)
+    p.box((1.03, y, 2.06), (0.02, 0.3, 0.2), toldo if i % 2 == 0 else toldob)   # el volado
+# la lona azul: tapa el mostrador por arriba y por delante, con pliegues y atada con cuerdas
+p.box((0.45, 0, 0.93), (0.56, 2.36, 0.03), lonaz)
+p.box((0.74, 0, 0.5), (0.03, 2.36, 0.88), lonaz)
+for y in (-0.8, -0.2, 0.45, 0.95): p.box((0.765, y, 0.5), (0.02, 0.12, 0.86), lonaz)   # pliegues
+for y in (-1.0, 1.0):
+    p.tube((0.78, y, 0.95), (0.78, y, 0.08), 0.008, cuerda, seg=4)
+    p.tube((0.2, y, 0.96), (0.78, y, 0.96), 0.008, cuerda, seg=4)
+p.build("PuestoTapado")
+
+# Farolito de papel: un cilindro abombado con tapas negras y el gancho
+p = Part()
+rings = [(0.0, 0.09), (0.06, 0.12), (0.13, 0.135), (0.2, 0.135), (0.27, 0.12), (0.33, 0.09)]
+for (z0, r0), (z1, r1) in zip(rings, rings[1:]):
+    res = bmesh.ops.create_cone(p.bm, cap_ends=False, segments=10, radius1=r0, radius2=r1, depth=z1 - z0)
+    bmesh.ops.translate(p.bm, vec=Vector((0, 0, -(z0 + z1) / 2)), verts=res['verts'])
+    p.tag(p._faces(res['verts']), papel)
+for z in (0.0, -0.33):
+    res = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=10, radius1=0.095, radius2=0.095, depth=0.03)
+    bmesh.ops.translate(p.bm, vec=Vector((0, 0, z - 0.015 * (1 if z == 0 else -1))), verts=res['verts'])
+    p.tag(p._faces(res['verts']), negro)
+p.tube((0, 0, 0.0), (0, 0, 0.12), 0.006, negro, seg=4)
+p.build("Farolito")
 
 # ---- Exportar cada uno en el origen (Paso 65: los que tienen hijos, con sus hijos)
 os.makedirs(OUT, exist_ok=True)
