@@ -55,6 +55,16 @@ public class BuildingDirector : MonoBehaviour
     [SerializeField] private AudioSource doorSound;    // el resorte, el golpe y el pestillo
     [SerializeField] private float muffled = 0.25f;    // cuanto se oyen los tubos con la puerta cerrada
 
+    [Header("Los callejones (Paso 67)")]
+    [SerializeField] private Transform alleyDoor;        // la bisagra de la copia de la 4B, en el callejon
+    [SerializeField] private Bounds alleyRoom;           // la copia de la habitacion
+    [SerializeField] private AudioSource alleyDoorSound;
+    [SerializeField] private Vector3 alleyOffset;        // de la habitacion real a la copia
+    [SerializeField] private GameObject alleyWithDoor;   // la pared con la puerta (y su luz)
+    [SerializeField] private GameObject alleyWithoutDoor;// la misma pared, lisa
+    [SerializeField] private Vector3 alleyDoorPoint;     // el centro de la puerta, del lado del callejon
+    [SerializeField] private Vector3 lockedDoorPoint;    // la puerta cerrada del fondo (con campanitas)
+
     [Header("Tiempos")]
     [SerializeField] private float signalAfter = 4f;
 
@@ -71,6 +81,8 @@ public class BuildingDirector : MonoBehaviour
     private Vector3 doorCenter;
     private bool doorOpen, doorMoving, enteredRoom, closedOnce;
     private float closeTimer;
+    private bool inAlley, doorGone, sawGone, saidLocked;
+    private float unseenDoor;
 
     private void Awake()
     {
@@ -256,6 +268,8 @@ public class BuildingDirector : MonoBehaviour
     /// </summary>
     private void UpdateRoom(int level)
     {
+        if (inAlley) UpdateAlley();
+        if (doorGone) return;
         bool inside = room.Contains(player.position);
         if (inside && !enteredRoom)
         {
@@ -275,8 +289,85 @@ public class BuildingDirector : MonoBehaviour
 
         // parado en el marco, la puerta no se cierra (lo atravesaria)
         bool inFrame = Mathf.Abs(d.z) < 0.45f && Mathf.Abs(d.x) < 0.65f;
-        if (level == 2 && d.magnitude < doorReach && UsePressed() && !(doorOpen && inFrame))
+        if ((level == 2 || inAlley) && d.magnitude < doorReach && UsePressed() && !(doorOpen && inFrame))
+        {
+            // Paso 67: la primera vez que la abris desde adentro (despues de que se cerro con vos
+            // adentro), la puerta ya no da al 4F: da a un callejon
+            if (!doorOpen && inside && closedOnce && !inAlley && alleyDoor != null) GoToAlley();
             StartCoroutine(MoveDoor(!doorOpen));
+        }
+    }
+
+    /// <summary>
+    /// Paso 67: el jugador pasa a la copia de la habitacion, que esta en los callejones. Las dos son
+    /// identicas y la puerta esta cerrada, asi que no se nota (es el mismo truco que StairLoop). Desde
+    /// ahora la puerta, el cuarto y el sonido de la puerta son los de la copia.
+    /// </summary>
+    private void GoToAlley()
+    {
+        inAlley = true;
+        var cc = player.GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
+        player.position += alleyOffset;
+        if (cc != null) cc.enabled = true;
+        Physics.SyncTransforms();
+        goalDoor = alleyDoor;
+        room = alleyRoom;
+        doorSound = alleyDoorSound;
+        closedRot = goalDoor.localRotation;
+        openRot = closedRot * Quaternion.Euler(0f, 95f, 0f);
+        doorCenter = goalDoor.TransformPoint(new Vector3(0.5f, 0f, 0f));
+    }
+
+    /// <summary>
+    /// Paso 67: afuera, en el callejon. Cuando te alejas de la puerta y la perdes de vista, ya no
+    /// esta: en su lugar queda la pared lisa. Si despues miras donde estaba, el personaje lo dice.
+    /// Y la puerta cerrada del fondo, de donde salen unas campanitas, no abre.
+    /// </summary>
+    private void UpdateAlley()
+    {
+        Vector3 toDoor = alleyDoorPoint - player.position; toDoor.y = 0f;
+        if (!doorGone)
+        {
+            bool far = toDoor.magnitude > 3.2f && !room.Contains(player.position);
+            unseenDoor = far && !CanSee(alleyDoorPoint) ? unseenDoor + Time.deltaTime : 0f;
+            if (unseenDoor > 0.4f)
+            {
+                doorGone = true;
+                if (alleyWithDoor != null) alleyWithDoor.SetActive(false);
+                if (alleyWithoutDoor != null) alleyWithoutDoor.SetActive(true);
+            }
+        }
+        else if (!sawGone && toDoor.magnitude < 9.5f && CanSee(alleyDoorPoint))
+        {
+            sawGone = true;
+            ThoughtText.Show("Estaba acá. La puerta estaba acá.", 3.5f);
+        }
+
+        Vector3 toLocked = lockedDoorPoint - player.position; toLocked.y = 0f;
+        if (toLocked.magnitude < 1.7f && UsePressed())
+        {
+            ThoughtText.ShowNow(saidLocked ? "No abre." : "Cerrada. Del otro lado se oyen unas campanitas.", 3f);
+            saidLocked = true;
+        }
+    }
+
+    /// <summary>El punto esta en pantalla y no hay nada en el medio.</summary>
+    private bool CanSee(Vector3 point)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        Vector3 v = cam.WorldToViewportPoint(point);
+        if (v.z <= 0f || v.x < -0.05f || v.x > 1.05f || v.y < -0.05f || v.y > 1.05f) return false;
+        Vector3 from = cam.transform.position, dir = point - from;
+        return !Physics.Raycast(from, dir.normalized, dir.magnitude - 0.15f, ~0, QueryTriggerInteraction.Ignore);
+    }
+
+    /// <summary>Paso 67: lo que arma la herramienta de editor para los callejones.</summary>
+    public void SetAlley(Transform door, Bounds copy, AudioSource sound, Vector3 offset, GameObject withDoor, GameObject withoutDoor, Vector3 doorPoint, Vector3 lockedPoint)
+    {
+        alleyDoor = door; alleyRoom = copy; alleyDoorSound = sound; alleyOffset = offset;
+        alleyWithDoor = withDoor; alleyWithoutDoor = withoutDoor; alleyDoorPoint = doorPoint; lockedDoorPoint = lockedPoint;
     }
 
     private IEnumerator MoveDoor(bool open)
