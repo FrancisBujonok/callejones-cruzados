@@ -1,0 +1,67 @@
+using UnityEngine;
+
+/// <summary>
+/// Paso 68: las puertas que no deberian estar. Lleva la lista de puertas-portal y decide a donde da
+/// cada una cuando se abre.
+///
+/// - Una puerta puede tener un destino fijo para la primera vez (la de las campanitas del callejon
+///   siempre da a la feria la primera vez: es lo que se escuchaba del otro lado).
+/// - Despues, al azar: casi siempre a una puerta de OTRO lugar, y a veces (sameChance) a otra puerta
+///   del mismo lugar, para que no se pueda aprender el mapa.
+/// - La primera vez que llegas a cada lugar, el personaje dice algo.
+///
+/// Lo arma AtmosphereBuilder.BuildingPortals.cs.
+/// </summary>
+public class PortalNetwork : MonoBehaviour
+{
+    [SerializeField] private PortalDoor[] doors;
+    [SerializeField] private PortalDoor firstFrom;      // la primera vez que se abre esta...
+    [SerializeField] private PortalDoor firstTo;        // ...da a esta
+    [SerializeField, Range(0f, 1f)] private float sameChance = 0.3f;
+    [SerializeField] private string[] places;           // nombre de cada lugar...
+    [SerializeField] private string[] firstThoughts;    // ...y lo que dice el personaje la primera vez
+
+    private bool firstUsed;
+    private readonly System.Collections.Generic.HashSet<string> visited = new System.Collections.Generic.HashSet<string>();
+
+    /// <summary>Lo usa la herramienta de editor.</summary>
+    public void Setup(PortalDoor[] all, PortalDoor fromFirst, PortalDoor toFirst, string[] placeNames, string[] thoughts)
+    {
+        doors = all; firstFrom = fromFirst; firstTo = toFirst; places = placeNames; firstThoughts = thoughts;
+    }
+
+    /// <summary>A donde da la puerta 'from' esta vez.</summary>
+    public PortalDoor Pick(PortalDoor from)
+    {
+        if (!firstUsed && from == firstFrom && firstTo != null) { firstUsed = true; return firstTo; }
+        float total = 0f;
+        foreach (PortalDoor d in doors) total += Weight(from, d);
+        if (total <= 0f) return null;
+        float r = Random.value * total;
+        foreach (PortalDoor d in doors)
+        {
+            r -= Weight(from, d);
+            if (r <= 0f) return d;
+        }
+        return null;
+    }
+
+    private float Weight(PortalDoor from, PortalDoor d)
+    {
+        if (d == null || d == from) return 0f;
+        return d.Place == from.Place ? sameChance : 1f;
+    }
+
+    /// <summary>El jugador acaba de salir por la puerta 'door'.</summary>
+    public void Arrived(PortalDoor door)
+    {
+        if (door == null || visited.Contains(door.Place)) return;
+        visited.Add(door.Place);
+        for (int i = 0; places != null && i < places.Length; i++)
+            if (places[i] == door.Place && firstThoughts != null && i < firstThoughts.Length && !string.IsNullOrEmpty(firstThoughts[i]))
+                ThoughtText.Show(firstThoughts[i], 4f);
+    }
+
+    /// <summary>Paso 68: para marcar que ya estuvo en un lugar sin pasar por una puerta (los callejones, por la 4B).</summary>
+    public void MarkVisited(string place) => visited.Add(place);
+}

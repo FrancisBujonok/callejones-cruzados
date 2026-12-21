@@ -81,7 +81,7 @@ public class BuildingDirector : MonoBehaviour
     private Vector3 doorCenter;
     private bool doorOpen, doorMoving, enteredRoom, closedOnce;
     private float closeTimer;
-    private bool inAlley, doorGone, sawGone, saidLocked;
+    private bool inAlley, doorGone, sawGone;
     private float unseenDoor;
 
     private void Awake()
@@ -322,7 +322,7 @@ public class BuildingDirector : MonoBehaviour
     /// <summary>
     /// Paso 67: afuera, en el callejon. Cuando te alejas de la puerta y la perdes de vista, ya no
     /// esta: en su lugar queda la pared lisa. Si despues miras donde estaba, el personaje lo dice.
-    /// Y la puerta cerrada del fondo, de donde salen unas campanitas, no abre.
+    /// (Paso 68: la puerta del fondo con campanitas ya no es cosa de este script: es una PortalDoor.)
     /// </summary>
     private void UpdateAlley()
     {
@@ -344,12 +344,6 @@ public class BuildingDirector : MonoBehaviour
             ThoughtText.Show("Estaba acá. La puerta estaba acá.", 3.5f);
         }
 
-        Vector3 toLocked = lockedDoorPoint - player.position; toLocked.y = 0f;
-        if (toLocked.magnitude < 1.7f && UsePressed())
-        {
-            ThoughtText.ShowNow(saidLocked ? "No abre." : "Cerrada. Del otro lado se oyen unas campanitas.", 3f);
-            saidLocked = true;
-        }
     }
 
     /// <summary>El punto esta en pantalla y no hay nada en el medio.</summary>
