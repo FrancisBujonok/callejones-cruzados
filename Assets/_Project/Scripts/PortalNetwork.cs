@@ -18,6 +18,7 @@ public class PortalNetwork : MonoBehaviour
     [SerializeField] private PortalDoor firstFrom;      // la primera vez que se abre esta...
     [SerializeField] private PortalDoor firstTo;        // ...da a esta
     [SerializeField, Range(0f, 1f)] private float sameChance = 0.3f;
+    [SerializeField] private float unseenWeight = 2.5f; // Paso 69: un lugar donde todavia no estuviste pesa mas
     [SerializeField] private string[] places;           // nombre de cada lugar...
     [SerializeField] private string[] firstThoughts;    // ...y lo que dice el personaje la primera vez
 
@@ -28,6 +29,13 @@ public class PortalNetwork : MonoBehaviour
     public void Setup(PortalDoor[] all, PortalDoor fromFirst, PortalDoor toFirst, string[] placeNames, string[] thoughts)
     {
         doors = all; firstFrom = fromFirst; firstTo = toFirst; places = placeNames; firstThoughts = thoughts;
+    }
+
+    private void Start()
+    {
+        // Paso 69: al lugar de la primera puerta (los callejones) se llega caminando, no por una
+        // puerta: ya cuenta como visto, si no las puertas te devolverian ahi una y otra vez.
+        if (firstFrom != null) visited.Add(firstFrom.Place);
     }
 
     /// <summary>A donde da la puerta 'from' esta vez.</summary>
@@ -49,7 +57,8 @@ public class PortalNetwork : MonoBehaviour
     private float Weight(PortalDoor from, PortalDoor d)
     {
         if (d == null || d == from) return 0f;
-        return d.Place == from.Place ? sameChance : 1f;
+        if (d.Place == from.Place) return sameChance;
+        return visited.Contains(d.Place) ? 1f : unseenWeight; // Paso 69: los lugares nuevos salen mas
     }
 
     /// <summary>El jugador acaba de salir por la puerta 'door'.</summary>
