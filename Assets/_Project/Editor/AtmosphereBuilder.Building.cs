@@ -101,6 +101,7 @@ public static partial class AtmosphereBuilder
         Bounds room4B = BuildRoom4B(world, Vector3.zero, 2, "Habitacion4B", FindChildNamed(world, "Puerta3B_Bisagra"), out AudioSource doorShut); // Paso 65
         Transform door4D = BuildNeighborDoor(world);                  // Paso 66
         AlleyData alley = BuildAlley(world);                          // Paso 67
+        FairData fair = BuildFair(world);                             // Paso 68
         FlushDrafts(world);
         // Paso 65/66: las paredes del cuarto 4B hacen sombra (si no, su luz pasaba a la galeria)
         foreach (MeshRenderer r in world.GetComponentsInChildren<MeshRenderer>())
@@ -120,6 +121,11 @@ public static partial class AtmosphereBuilder
         director.SetDoorLight(doorLight);
         director.SetRoom(room4B, doorShut);
         director.SetAlley(alley.door, alley.copy, alley.sound, alley.offset, alley.withDoor, alley.withoutDoor, alley.doorPoint, alley.lockedPoint); // Paso 67
+        // Paso 68: las puertas que no deberian estar (la del callejon con campanitas da primero a la feria)
+        var net = new GameObject("Puertas").AddComponent<PortalNetwork>();
+        net.transform.SetParent(world, false);
+        net.Setup(new[] { alley.doorF1, alley.doorF2, fair.doorA, fair.doorB }, alley.doorF1, fair.doorA,
+            new[] { "Feria", "Callejones" }, new[] { "La feria de la otra noche. Cerrada. No hay nadie.", "" });
 
         // Paso 63: los dos sustos (el que barre al agarrar la llave, la vecina frente a la 4B)
         AudioSource sting = BSound(director.transform, "Susto", "Edificio_Susto", Vector3.zero, 1f, 2f, 25f, false);

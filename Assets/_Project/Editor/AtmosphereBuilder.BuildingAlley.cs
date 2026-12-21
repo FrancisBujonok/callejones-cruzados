@@ -33,6 +33,7 @@ public static partial class AtmosphereBuilder
     {
         public Transform door; public Bounds copy; public AudioSource sound; public Vector3 offset;
         public GameObject withDoor, withoutDoor; public Vector3 doorPoint, lockedPoint;
+        public PortalDoor doorF1, doorF2; // Paso 68: las puertas de chapa de los fondos
     }
 
     private static AlleyData BuildAlley(Transform world)
@@ -74,13 +75,15 @@ public static partial class AtmosphereBuilder
         Piece(g, "Modulo", new Vector3(cx + 4.5f, 0f, cz + 9f), 90f);
         Piece(g, "Cruce", new Vector3(cx + 9f, 0f, cz + 9f), 0f);
         Piece(g, "Modulo", new Vector3(cx + 13.5f, 0f, cz + 9f), 90f);
-        Piece(g, "Fondo", new Vector3(cx + 18f, 0f, cz + 9f), 90f, "FachadaN", "Sets");
+        Piece(g, "Fondo", new Vector3(cx + 18f, 0f, cz + 9f), 90f, "ParedN", "FachadaN", "Sets");
         Piece(g, "Modulo", new Vector3(cx + 9f, 0f, cz + 4.5f), 0f);
-        Piece(g, "Fondo", new Vector3(cx + 9f, 0f, cz), 180f);
+        Piece(g, "Fondo", new Vector3(cx + 9f, 0f, cz), 180f, "ParedN", "FachadaN", "Sets");
 
-        // ---- la puerta cerrada del fondo este, con campanitas del otro lado (amortiguadas)
-        Vector3 locked = new Vector3(cx + 19.38f, 0f, cz + 9f);
-        BSign(g, "PuertaCerrada", BMat("PuertaChapa", "Puerta_Chapa", Color.white, false, 1f, true), locked + Vector3.up * 1f, new Vector2(1f, 2f), Vector3.left);
+        // ---- Paso 68: las puertas de chapa de los dos fondos son puertas-portal. La del este tiene
+        // campanitas del otro lado (amortiguadas) y la primera vez da a la feria cerrada.
+        Vector3 locked = new Vector3(cx + 19.4f, 0f, cz + 9f);
+        PortalDoor f1 = BuildPortalDoor(g, "PuertaCallejonF1", locked, Vector3.left, "Callejones", wall, 3f, 3f, "Puerta_2C");
+        PortalDoor f2 = BuildPortalDoor(g, "PuertaCallejonF2", new Vector3(cx + 9f, 0f, cz - 1.4f), Vector3.forward, "Callejones", wall, 3f, 3f, "Puerta_5A");
         AudioSource bells = BSound(g, "Campanitas", "Pista_Campanillas", locked + new Vector3(0.9f, 1.2f, 0f), 0.35f, 1f, 10f, true);
         if (bells != null) bells.gameObject.AddComponent<AudioLowPassFilter>().cutoffFrequency = 900f;
         BLight(g, "LuzRendija", locked + new Vector3(-0.15f, 0.05f, 0f), new Color(1f, 0.55f, 0.3f), 0.25f, 1.2f); // luz por debajo de la puerta
@@ -92,6 +95,7 @@ public static partial class AtmosphereBuilder
         {
             door = hinge, copy = copy, sound = copySound, offset = off, withDoor = withDoor.gameObject,
             withoutDoor = withoutDoor.gameObject, doorPoint = new Vector3(door.x, door.y + 1f, wz1 + 0.05f), lockedPoint = locked,
+            doorF1 = f1, doorF2 = f2,
         };
     }
 
