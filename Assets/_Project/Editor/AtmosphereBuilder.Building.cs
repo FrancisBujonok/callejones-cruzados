@@ -142,6 +142,7 @@ public static partial class AtmosphereBuilder
         }, door4D, -95f);
         // Paso 63: la luz (perfil propio, ambiente de tres tonos, sombras en las luces clave)
         SetupBuildingLighting(world);
+        SetupNearShadows(world);                                      // Paso 71: sombras de los tubos cercanos
         var loop = new GameObject("EscaleraQueVuelve").AddComponent<StairLoop>();
         loop.transform.SetParent(world, false);
         float m2 = 2 * FloorH + 1.5f; // el descanso entre el 3F y el 5F
@@ -270,15 +271,17 @@ public static partial class AtmosphereBuilder
         // Luces de tubo del pasillo y caños en el techo.
         foreach (float z in new[] { 3.4f, 6.8f })
         {
-            D("tubo").Box(new Vector3(-0.08f, 2.68f, z - 0.6f), new Vector3(0.08f, 2.75f, z + 0.6f));
-            BTube(g, "Tubo", new Vector3(0f, 2.5f, z), 0.9f, 5f, z < 4f); // el de la entrada titila
+            TubeFixture(g, new Vector3(0f, 2.75f, z), false);              // Paso 71: el artefacto se ve
+            BTube(g, "Tubo", new Vector3(0f, 2.5f, z), 1.1f, 5.5f, z < 4f); // el de la entrada titila
         }
         foreach (float x in new[] { -1.05f, 1.05f })
             D("metal").Box(new Vector3(x - 0.05f, 2.45f, 2f), new Vector3(x + 0.05f, 2.55f, 8f));
 
         // Pasillo que cruza (z 8 a 10): las paredes son las de la galeria (BuildGalleries).
-        BTube(g, "LuzCruce", new Vector3(-2.5f, 2.6f, 9f), 0.8f, 6f, false);
-        BTube(g, "LuzCruceOeste", new Vector3(-7f, 2.6f, 9f), 0.7f, 5f, false);
+        TubeFixture(g, new Vector3(-2.5f, 2.7f, 9f), true);
+        BTube(g, "LuzCruce", new Vector3(-2.5f, 2.45f, 9f), 1.0f, 6f, false);
+        TubeFixture(g, new Vector3(-7f, 2.7f, 9f), true);
+        BTube(g, "LuzCruceOeste", new Vector3(-7f, 2.45f, 9f), 0.9f, 5.5f, false);
     }
 
     /// <summary>
@@ -559,10 +562,16 @@ public static partial class AtmosphereBuilder
             if (k == 2) p3.Add(fp);
 
             // luces de la galeria
-            foreach (Vector3 lp in new[] { new Vector3(-1f, y + 2.7f, 9f), new Vector3(-7.5f, y + 2.7f, 13f) })
+            // Paso 71: cuatro tubos por piso (antes dos) con su artefacto a la vista; en el 2F y en el
+            // 5F hay uno quemado, que deja un pozo oscuro en la galeria.
+            Vector3[] spots = { new Vector3(3.2f, y + 2.75f, 9f), new Vector3(-1f, y + 2.75f, 9f), new Vector3(-5f, y + 2.75f, 9f), new Vector3(-7.5f, y + 2.75f, 13f) };
+            for (int t = 0; t < spots.Length; t++)
             {
-                D("tubo", 1f, k).Box(lp + new Vector3(-0.5f, 0.05f, -0.06f), lp + new Vector3(0.5f, 0.12f, 0.06f));
-                Light l = BTube(lg, "Tubo", lp, 0.9f, 6f, k == 3 && lp.z > 10f); // en el 5F, uno titila
+                Vector3 cp = spots[t];
+                bool dead = (k == 1 && t == 0) || (k == 4 && t == 2);
+                TubeFixture(lg, cp, t < 3, dead);
+                if (dead) continue;
+                Light l = BTube(lg, t == 1 || t == 3 ? "Tubo" : "TuboGaleria", cp - new Vector3(0f, 0.3f, 0f), 1.0f, 5.5f, k == 3 && t == 3); // en el 5F, uno titila
                 if (k == 2) lights3.Add(l);
             }
             // aire acondicionado y algo en la galeria
@@ -642,7 +651,7 @@ public static partial class AtmosphereBuilder
             BRamp(lg, "RampaB", new Vector3(3.725f, ym + 0.825f, 13.15f), 1.45f, 1);
 
             // el tubo del descanso y su zumbido: iguales en todos
-            D("tubo", 1f, k).Box(new Vector3(4f, ym + 2.55f, 15.2f), new Vector3(5f, ym + 2.62f, 15.32f));
+            TubeFixture(lg, new Vector3(4.5f, ym + 2.62f, 15.26f), true);  // Paso 71
             BTube(lg, "TuboDescanso", new Vector3(4.5f, ym + 2.4f, 15.2f), 1.2f, 5.5f, false); // Paso 62: mas luz
             BLight(lg, "TuboPiso", new Vector3(4.5f, y + 2.6f, 10.7f), new Color(0.85f, 0.95f, 0.9f), 1.0f, 5f);
         }
@@ -786,8 +795,8 @@ public static partial class AtmosphereBuilder
         // cartel arriba de la entrada a la recepcion, y su tubo
         Material cartel = SignMat("Recepcion_Cartel", true);
         BSign(g, "Cartel", cartel, new Vector3(-7.6f, 2.48f, 10.02f), CartelSize(cartel, 0.3f), Vector3.back, true);
-        D("tubo").Box(new Vector3(-8.1f, 2.63f, 11.9f), new Vector3(-7.1f, 2.7f, 12.02f));
-        BTube(g, "TuboRecepcion", new Vector3(-7.6f, 2.5f, 12f), 0.7f, 5f, false);
+        TubeFixture(g, new Vector3(-7.6f, 2.7f, 11.96f), true);           // Paso 71
+        BTube(g, "TuboRecepcion", new Vector3(-7.6f, 2.45f, 12f), 0.9f, 5f, false);
         return key.transform;
     }
 
