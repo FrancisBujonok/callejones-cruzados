@@ -215,11 +215,13 @@ public class BuildingDirector : MonoBehaviour
         {
             ThoughtText.Show("¿Otra vez el cinco?", 3f);
             MamaChat.Trigger("c3_mira", 1f);
+            TubeReact.Pulse(player.position, 6f, TubeReact.Kind.Blink, 0.6f);   // Paso 72
         }
         else
         {
             ThoughtText.Show("Bajé. Estoy seguro de que bajé.", 3.5f);
             StartCoroutine(Silence(4f)); // los tubos se callan todos juntos
+            TubeReact.Pulse(player.position, 8f, TubeReact.Kind.Out);           // Paso 72: y se apagan
         }
     }
 
@@ -239,6 +241,8 @@ public class BuildingDirector : MonoBehaviour
                 var hum = l.GetComponent<AudioSource>();
                 if (hum != null) hum.Stop(); // en el 4F los tubos no zumban
             }
+        // Paso 72: la galeria se enciende de rojo de a un tubo, desde donde estas
+        if (player != null) TubeReact.Pulse(player.position, 14f, TubeReact.Kind.Wave);
         MamaChat.AddMine("Llegué.", Clock());
         MamaChat.Trigger("c3_dormi", 5f);
     }

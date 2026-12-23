@@ -152,6 +152,7 @@ public class PortalDoor : MonoBehaviour
         Physics.SyncTransforms();
         CloseNow();
         network.Arrived(to);
+        TubeReact.Pulse(pos, 9f, TubeReact.Kind.Blink, 0.35f);   // Paso 72: al llegar, los tubos de ahi tiemblan
     }
 
     private Vector3 Map(Vector3 p) => target.Arrival.TransformPoint(frame.InverseTransformPoint(p));

@@ -111,6 +111,7 @@ public class BuildingScares : MonoBehaviour
         lastScare = Time.time;
         if (sting != null) { sting.transform.position = npc.HeadPosition; sting.Play(); }
         director.Hush(1.5f);
+        TubeReact.Pulse(npc.HeadPosition, 7f, TubeReact.Kind.Out);   // Paso 72: los tubos se apagan
         StartCoroutine(FovPunch());
 
         // C) Paso 66: lo mira un par de segundos y sigue con lo suyo, aunque lo estes mirando
