@@ -54,6 +54,31 @@ public static partial class AtmosphereBuilder
         var go = new GameObject("SombrasCercanas");
         go.transform.SetParent(world, false);
         go.AddComponent<NearShadows>().Setup(tubes.ToArray());
+
+        // Paso 72: los tubos que reaccionan. Cada luz con su artefacto (el renderer que tiene el
+        // material del tubo, a menos de 0.7 m), para apagar tambien el tubo que se ve.
+        foreach (Light l in world.GetComponentsInChildren<Light>(true))
+            if (l.name == "TuboLuz" && !tubes.Contains(l)) tubes.Add(l);           // los de la lavanderia
+        var glowRends = new List<Renderer>(); var glowIdx = new List<int>();
+        foreach (MeshRenderer r in world.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            Material[] ms = r.sharedMaterials;
+            for (int i = 0; i < ms.Length; i++)
+                if (ms[i] != null && ms[i].name.Contains("LuzTubo")) { glowRends.Add(r); glowIdx.Add(i); break; }
+        }
+        var rends = new Renderer[tubes.Count]; var slots = new int[tubes.Count];
+        for (int t = 0; t < tubes.Count; t++)
+        {
+            slots[t] = -1; float best = 0.7f;
+            for (int j = 0; j < glowRends.Count; j++)
+            {
+                float d = Vector3.Distance(glowRends[j].bounds.center, tubes[t].transform.position);
+                if (d < best) { best = d; rends[t] = glowRends[j]; slots[t] = glowIdx[j]; }
+            }
+        }
+        go.AddComponent<TubeReact>().Setup(tubes.ToArray(), rends, slots, BMat("TuboApagado", null, new Color(0.42f, 0.44f, 0.43f)));
+        int paired = 0; foreach (Renderer r in rends) if (r != null) paired++;
+        Debug.Log("[Callejones] Paso 72: " + tubes.Count + " tubos que reaccionan, " + paired + " con su artefacto.");
         Debug.Log("[Callejones] Paso 71: " + casters + " mallas con sombra, " + tubes.Count + " tubos que pueden hacer sombra.");
     }
 }
