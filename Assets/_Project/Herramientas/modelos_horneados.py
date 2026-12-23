@@ -505,11 +505,13 @@ MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sil
           ("Lata", lata), ("TuboTecho", tubo), ("ExpendedoraJabon", expendedora),
           ("ParadaColectivo", parada), ("Farola", farola)]
 
-if bpy.context.object and bpy.context.object.mode != "OBJECT":
-    bpy.ops.object.mode_set(mode="OBJECT")
-clear_scene()
-for name, fn in MODELS:
-    if not wanted(name): continue
-    ob = fn()
-    if globals().get("EXPORT", True): export(ob)
-print("listo")
+# Paso 70: con {"LIB_ONLY": True} solo define las funciones (las usa hornear_modelos_viejos.py).
+if not globals().get("LIB_ONLY"):
+    if bpy.context.object and bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    clear_scene()
+    for name, fn in MODELS:
+        if not wanted(name): continue
+        ob = fn()
+        if globals().get("EXPORT", True): export(ob)
+    print("listo")

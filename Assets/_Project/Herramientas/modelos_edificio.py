@@ -14,6 +14,10 @@
 #   Cabezal y Aspas como hijos) y Pantuflas.
 # - Paso 68: la feria cerrada: PuestoTapado (toldo a rayas y lona azul) y Farolito (chochin).
 #
+# Paso 70: estos modelos ahora pasan por Herramientas/hornear_modelos_viejos.py (textura horneada,
+# estilo nuevo). Si cambias la geometria de uno: exportalo aca, borra su copia en
+# <proyecto>/ModelosOriginales/ y corre hornear_modelos_viejos.py con ONLY = [ese modelo].
+#
 # Ejes: X adelante, Z arriba. En Unity el frente queda mirando a -X (lo usa AtmosphereBuilder.Prop).
 # Los nombres de los materiales importan: Unity los cambia por materiales PS1 del mismo color, y
 # los que empiezan con "Luz" o "Cartel" brillan.
