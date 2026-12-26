@@ -108,6 +108,27 @@ public static partial class AtmosphereBuilder
     /// brillan). Con 'collider' le pone una caja del tamaño del modelo. Paso 69: los "Horneado_..."
     /// usan su textura horneada.
     /// </summary>
+    /// <summary>
+    /// Paso 75: vidrio transparente con el shader PS1 (modo Transparent de Simple Lit): se ve lo
+    /// de atras, un poco teñido, con un brillo muy suave. Lo usan los modelos con "Cristal...".
+    /// </summary>
+    private static Material GlassMat(string name, Color color)
+    {
+        Material m = BMat(name, null, new Color(color.r, color.g, color.b, 0.22f), true, 0.05f);
+        m.SetFloat("_Surface", 1f);
+        m.SetFloat("_Blend", 0f);
+        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+        m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+        m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_ZWrite", 0f);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.renderQueue = (int)RenderQueue.Transparent;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
     private static GameObject Prop(Transform parent, string name, string model, Vector3 pos, float yaw, bool collider)
     {
         var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(BuildingMeshDir + "/" + model + ".fbx");
@@ -128,6 +149,8 @@ public static partial class AtmosphereBuilder
                 // un material "Horneado_<Modelo>": se usa la textura del mismo nombre, sin teñir.
                 if (n.StartsWith("Horneado_")) { mats[i] = BMat(n, n, Color.white, false, 1f, true); continue; }
                 Color c = mats[i].HasProperty("_BaseColor") ? mats[i].GetColor("_BaseColor") : mats[i].color;
+                // Paso 75: "Cristal..." = vidrio transparente (las ventanas del colectivo, el furin)
+                if (n.StartsWith("Cristal")) { mats[i] = GlassMat("Prop_" + n, c); continue; }
                 bool glow = n.StartsWith("Luz") || n.StartsWith("Cartel");
                 mats[i] = BMat("Prop_" + n, glow ? null : "Hormigon", c, glow, 1.6f);
             }

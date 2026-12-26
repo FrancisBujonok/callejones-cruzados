@@ -96,6 +96,9 @@ public class PortalNetwork : MonoBehaviour
                 ThoughtText.Show(firstThoughts[i], 4f);
     }
 
+    /// <summary>Paso 76: si ya estuviste en ese lugar (RoomMemories lo usa para las marcas de la 4B).</summary>
+    public bool HasVisited(string place) => visited.Contains(place);
+
     /// <summary>Paso 68: para marcar que ya estuvo en un lugar sin pasar por una puerta (los callejones, por la 4B).</summary>
     public void MarkVisited(string place) => visited.Add(place);
 }

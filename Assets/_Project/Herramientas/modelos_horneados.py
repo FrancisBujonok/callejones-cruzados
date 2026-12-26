@@ -293,7 +293,7 @@ def bake(ob, name, size=SIZE, align=False):
     p = bnodes.get("Principled BSDF")
     if p: baked.node_tree.links.new(t.outputs[0], p.inputs["Base Color"])
     for i, m in enumerate(ob.data.materials):
-        if not m.name.startswith("Luz"): ob.data.materials[i] = baked
+        if not m.name.startswith(("Luz", "Cristal")): ob.data.materials[i] = baked   # Paso 75: "Cristal..." = vidrio transparente en Unity
     print("horneado:", tex_name)
 
 
@@ -506,13 +506,22 @@ def farola():
 
 
 def colectivo():
-    """Paso 73: el colectivo que pasa por la calle nevada y no frena. Uno de esos de ciudad del
-    norte (Ulan Bator, Harbin): crema con la pollera turquesa, oxido y barro de nieve abajo, nieve en
-    el techo, las ventanas prendidas (luz fria, adentro no hay nadie, ni el chofer). 10.4 m.
-    Las ventanas, los faros y el cartel son 'Luz...'/'Cartel...': en Unity brillan. Las puertas van
-    del lado -Y (en Unity, con yaw 180, quedan del lado de la parada)."""
+    """Paso 73/75: el colectivo 44, que pasa por la calle nevada y no frena (salvo una vez).
+    Uno de esos de ciudad del norte (Ulan Bator, Harbin): crema con la pollera turquesa, barro de
+    nieve abajo y nieve en el techo. 10.4 m.
+
+    Paso 75 (version 2): mas low poly (sin bisel, ruedas de 8 lados, cajas grandes) y con mas
+    detalles: aire acondicionado en el techo, espejos con brazo, limpiaparabrisas, rejilla, guiños
+    y luces de posicion ambar, moldura bajo las ventanas, cartel lateral. Y es HUECO: adentro tiene
+    piso, asientos azules de a dos, caños amarillos, pasamanos, tiras de luz en el techo, el
+    asiento del chofer vacio con su volante. Los vidrios son "Cristal..." (transparentes en Unity):
+    desde afuera se ve el colectivo vacio e iluminado.
+
+    Las dos puertas (lado -Y) son hijos aparte, con el pivote en la bisagra, para que Unity las abra:
+    "PuertaDelantera" y "PuertaTrasera". En Unity, con yaw 180, quedan del lado de la parada."""
     L, W = 10.4, 2.5
     X, Y = L / 2, W / 2
+    T = 0.10                                                         # espesor de la chapa
     crema = pmat("CremaColectivo", (0.80, 0.78, 0.68), dirt=0.5, streak=0.6, wear=0.35)
     turq = pmat("PolleraColectivo", (0.16, 0.42, 0.45), dirt=0.8, streak=0.5, wear=0.4, dirt_rgb=(0.25, 0.22, 0.18))
     techo = pmat("TechoColectivo", (0.70, 0.70, 0.66), dirt=0.6, streak=0.3)
@@ -520,88 +529,249 @@ def colectivo():
     negro = pmat("NegroColectivo", (0.08, 0.08, 0.08), dirt=0.3, wear=0.4)
     goma = pmat("GomaColectivo", (0.05, 0.05, 0.05), dirt=0.4, wear=0.2)
     puerta = pmat("PuertaColectivo", (0.30, 0.32, 0.33), dirt=0.5, streak=0.3, wear=0.5)
-    chapa = pmat("ChapaColectivo", (0.85, 0.85, 0.80), dirt=0.3)
-    ventana = glow("LuzVentanaColectivo", (0.80, 0.92, 0.84))
+    chapa = pmat("ChapaColectivo", (0.72, 0.73, 0.72), dirt=0.4, wear=0.3)
+    amarillo = pmat("CanoColectivo", (0.86, 0.66, 0.10), dirt=0.3, wear=0.5)
+    asiento = pmat("AsientoColectivo", (0.22, 0.28, 0.42), dirt=0.4, wear=0.3)
+    piso = pmat("PisoColectivo", (0.24, 0.24, 0.23), dirt=0.7, streak=0.1, wear=0.2)
+    adentro = pmat("InteriorColectivo", (0.74, 0.74, 0.68), dirt=0.3, streak=0.2)
+    vidrio = glow("CristalColectivo", (0.62, 0.78, 0.74))           # no se hornea: en Unity es vidrio transparente
     faro = glow("LuzFaroColectivo", (1.0, 0.95, 0.8))
     roja = glow("LuzRoja", (0.9, 0.1, 0.05))
-    cartel = glow("CartelColectivo", (1.0, 0.6, 0.15))
+    ambar = glow("LuzGuinoColectivo", (1.0, 0.55, 0.08))
+    luz = glow("LuzTechoColectivo", (0.88, 1.0, 0.92))
+    cartel = glow("LuzCartelColectivo", (1.0, 0.6, 0.15))
     p = Part()
-    # La chapa es una "cascara" de 12 cm alrededor de un nucleo hundido: asi las ventanas quedan al
-    # ras de los parantes y no hay chapa justo detras de ellas (con chapa a 1-3 cm, la profundidad
-    # del shader PS1 peleaba y en Unity se veia la chapa en vez de la ventana prendida).
-    T = 0.12
-    p.box2((-X + T, -Y + T, 0.35), (X - T, Y - T, 2.95), crema)      # nucleo (no se ve)
-    xs = [-4.7, -3.3, -1.9, -0.5, 0.9, 2.3, 3.5]
-    doors = [(-0.45, 0.45), (3.65, 4.55)]                            # del lado -Y
+    xs = [-4.7, -3.3, -1.9, -0.5, 0.9, 2.3, 3.5]                    # parantes de las ventanas
+    doors = [(-0.45, 0.45), (3.65, 4.55)]                            # huecos de las puertas (lado -Y)
+    wells = [(-4.02, -2.78), (2.78, 4.02)]                           # huecos de las ruedas
+
+    # ---- los costados: una cascara con huecos (adentro esta vacio)
     for side in (-1, 1):
-        yo, yi = (Y - T, Y) if side == 1 else (-Y, -Y + T)           # la capa de afuera
+        yo, yi = (Y - T, Y) if side == 1 else (-Y, -Y + T)
         yg = (Y - 0.03, Y) if side == 1 else (-Y, -Y + 0.03)         # el vidrio, al ras
         cuts = doors if side == -1 else []
-
-        wells = [(-4.02, -2.78), (2.78, 4.02)]                       # los huecos de las ruedas
 
         def band(z0, z1, m, holes):
             x = -X
             for d0, d1 in sorted(holes) + [(X, X)]:
                 if d0 > x: p.box2((x, yo, z0), (d0, yi, z1), m)
                 x = max(x, d1)
-        band(0.35, 0.96, turq, cuts + wells)                         # pollera (con los huecos)
+        band(0.35, 0.96, turq, cuts + wells)                         # pollera
         band(0.96, 1.05, turq, cuts)
         band(1.05, 1.45, crema, cuts)                                # abajo de las ventanas
-        for w0, w1 in wells:                                         # el arco negro de cada rueda
-            p.box2((w0, yo, 0.9), (w1, yi, 0.96), negro)
-        p.box2((-X, yo, 2.55), (X, yi, 2.95), crema)                 # arriba de las ventanas
-        p.box2((-X, yo, 1.45), (xs[0] + 0.06, yi, 2.55), crema)      # las puntas
-        p.box2((xs[-1] - 0.06, yo, 1.45), (X, yi, 2.55), crema) if side == 1 else None
-        for x in xs[1:-1]:                                           # parantes
+        p.box2((-X, yo, 2.55), (X, yi, 2.95), crema)                 # arriba
+        for w0, w1 in wells:
+            p.box2((w0, yo, 0.9), (w1, yi, 0.96), negro)             # arco de la rueda
+        p.box2((-X, yo, 1.45), (xs[0] + 0.06, yi, 2.55), crema)      # punta de atras
+        for x in xs[1:-1]:
             p.box2((x - 0.06, yo, 1.45), (x + 0.06, yi, 2.55), crema)
         for a, b in zip(xs, xs[1:]):
-            if side == -1 and a == -0.5:                             # puerta del medio + relleno
+            if side == -1 and a == -0.5:                             # la puerta de atras + relleno
                 p.box2((0.45, yo, 1.45), (b - 0.06, yi, 2.55), crema)
                 continue
-            p.box2((a + 0.06, yg[0], 1.45), (b - 0.06, yg[1], 2.55), ventana)
-        if side == -1:                                               # el tramo de la puerta de adelante
+            p.box2((a + 0.06, yg[0], 1.45), (b - 0.06, yg[1], 2.55), vidrio)
+        if side == 1:
+            p.box2((xs[-1] - 0.06, yo, 1.45), (X, yi, 2.55), crema)  # punta de adelante
+        else:
             p.box2((xs[-1] - 0.06, yo, 1.45), (3.65, yi, 2.55), crema)
             p.box2((4.55, yo, 1.45), (X, yi, 2.55), crema)
-            for d0, d1 in doors:                                     # las puertas, con su ventana al ras
-                p.box2((d0, yo, 0.4), (d1, yi, 1.4), puerta)
-                p.box2((d0, yo, 1.4), (d0 + 0.07, yi, 2.55), puerta)
-                p.box2((d1 - 0.07, yo, 1.4), (d1, yi, 2.55), puerta)
-                p.box2((d0 + 0.07, yg[0], 1.4), (d1 - 0.07, yg[1], 2.55), ventana)
-    # adelante: parabrisas al ras; atras: la luneta
+        # moldura de chapa bajo las ventanas (sale 6 cm) y luces de posicion ambar en la pollera
+        mo = (Y, Y + 0.06) if side == 1 else (-Y - 0.06, -Y)
+        x = -X
+        for d0, d1 in sorted(cuts) + [(X, X)]:
+            if d0 > x: p.box2((x, mo[0], 1.38), (d0, mo[1], 1.45), chapa)
+            x = max(x, d1)
+        for lx in (-4.6, -2.2, 1.6, 2.4):
+            if any(d0 - 0.1 < lx < d1 + 0.1 for d0, d1 in cuts + wells): continue
+            p.box2((lx - 0.06, mo[0], 0.78), (lx + 0.06, mo[1], 0.86), ambar)
+    # cartel lateral, arriba de la puerta de adelante (en Unity va el "44" encima)
+    p.box2((2.4, -Y - 0.06, 2.62), (3.4, -Y, 2.88), cartel)
+
+    # ---- adelante: parabrisas al ras, cartel de la linea, rejilla, paragolpes, faros, guiños
     p.box2((X - T, -Y, 0.35), (X, Y, 1.3), crema)
-    p.box2((X - T, -Y, 2.55), (X, Y, 2.95), crema)
-    p.box2((X - 0.03, -Y + T, 1.3), (X, Y - T, 2.55), ventana)
+    p.box2((X - T, -Y, 2.5), (X, Y, 2.95), crema)
+    p.box2((X - 0.03, -Y + T, 1.3), (X, Y - T, 2.5), vidrio)
+    p.box2((X, -Y + 0.3, 2.58), (X + 0.05, Y - 0.3, 2.88), negro)   # marco del cartel (el LED lo pone Unity)
+    p.box2((X, -0.55, 0.62), (X + 0.05, 0.55, 0.98), negro)          # rejilla
+    p.box2((X, -Y - 0.02, 0.28), (X + 0.14, Y + 0.02, 0.52), negro)  # paragolpes
+    p.box2((X + 0.14, -0.26, 0.33), (X + 0.17, 0.26, 0.47), chapa)   # patente
+    for y in (-0.92, 0.92):
+        p.box2((X, y - 0.16, 0.62), (X + 0.06, y + 0.16, 0.84), faro)
+        p.box2((X, y + (0.2 if y > 0 else -0.28), 0.64), (X + 0.06, y + (0.28 if y > 0 else -0.2), 0.82), ambar)
+    for y0 in (-0.95, 0.05):                                         # limpiaparabrisas (cruzados)
+        rot = Matrix.Rotation(math.radians(-35 if y0 < 0 else -40), 4, "X")
+        p.box((X + 0.03, y0 + 0.45, 1.62), (0.03, 0.9, 0.04), negro, rot)
+    for side in (-1, 1):                                             # espejos con brazo
+        a = (X - 0.05, side * (Y - 0.02), 2.35)
+        b = (X + 0.28, side * (Y + 0.28), 2.5)
+        p.tube(a, b, 0.025, negro, seg=4)
+        p.box2((X + 0.24, side * (Y + 0.22) - 0.07, 2.12), (X + 0.33, side * (Y + 0.22) + 0.07, 2.52), negro)
+
+    # ---- atras: luneta, rejilla del motor, luces
     p.box2((-X, -Y, 0.35), (-X + T, Y, 1.6), crema)
     p.box2((-X, -Y, 2.5), (-X + T, Y, 2.95), crema)
     for y0, y1 in ((-Y, -Y + 0.25), (Y - 0.25, Y)):
         p.box2((-X, y0, 1.6), (-X + T, y1, 2.5), crema)
-    p.box2((-X, -Y + 0.25, 1.6), (-X + 0.03, Y - 0.25, 2.5), ventana)
-    p.box2((-X + 0.15, -Y + 0.05, 2.95), (X - 0.2, Y - 0.05, 3.05), techo)
-    p.box2((-X + 0.4, -Y + 0.2, 3.05), (X - 0.6, Y - 0.2, 3.13), nieve)  # la nieve del techo
-    for y in (-0.95, 0.95):                                          # faros y luces de atras (salen 6 cm)
-        p.box2((X, y - 0.14, 0.62), (X + 0.06, y + 0.14, 0.82), faro)
-        p.box2((-X - 0.06, y - 0.12, 0.7), (-X, y + 0.12, 0.98), roja)
-    p.box2((X, -Y, 0.3), (X + 0.08, Y, 0.55), negro)                 # paragolpes
-    p.box2((-X - 0.08, -Y, 0.3), (-X, Y, 0.55), negro)
-    p.box2((X + 0.03, -0.26, 0.38), (X + 0.09, 0.26, 0.5), chapa)    # patente
-    p.box2((X - 0.2, Y, 2.1), (X + 0.1, Y + 0.25, 2.4), negro)       # espejos
-    p.box2((X - 0.2, -Y - 0.25, 2.1), (X + 0.1, -Y, 2.4), negro)
+    p.box2((-X, -Y + 0.25, 1.6), (-X + 0.03, Y - 0.25, 2.5), vidrio)
+    p.box2((-X - 0.06, -0.8, 0.6), (-X, 0.8, 1.2), negro)            # rejilla del motor
+    p.box2((-X - 0.14, -Y - 0.02, 0.28), (-X, Y + 0.02, 0.5), negro)
+    for y in (-0.95, 0.95):
+        p.box2((-X - 0.06, y - 0.12, 0.7), (-X, y + 0.12, 1.0), roja)
+
+    # ---- techo: chapa, aire acondicionado, nieve a manchones
+    p.box2((-X + 0.1, -Y + 0.04, 2.95), (X - 0.15, Y - 0.04, 3.05), techo)
+    p.box2((-1.6, -0.75, 3.05), (1.1, 0.75, 3.33), chapa)            # el aire
+    for gx in (-1.2, -0.6, 0.0, 0.6):
+        p.box2((gx - 0.18, -0.55, 3.33), (gx + 0.18, 0.55, 3.38), negro)
+    p.box2((-1.5, -0.6, 3.38), (-0.3, 0.6, 3.45), nieve)
+    p.box2((1.5, -Y + 0.15, 3.05), (X - 0.5, Y - 0.15, 3.13), nieve)
+    p.box2((-X + 0.4, -Y + 0.25, 3.05), (-2.2, Y - 0.2, 3.12), nieve)
+
+    # ---- ruedas (8 lados)
     for x in (-3.4, 3.4):
         for side in (-1, 1):
             y = side * (Y - 0.13)
-            a = (x, y - 0.16, 0.48); b = (x, y + 0.16, 0.48)
-            p.tube(a, b, 0.48, goma, seg=12)
-            p.tube((x, y + side * 0.165, 0.48), (x, y + side * 0.17, 0.48), 0.25, chapa, seg=10)
+            p.tube((x, y - 0.16, 0.48), (x, y + 0.16, 0.48), 0.48, goma, seg=8)
+            p.tube((x, y + side * 0.165, 0.48), (x, y + side * 0.175, 0.48), 0.25, chapa, seg=8)
+
+    # ---- adentro: piso, techo, tiras de luz, arcos de las ruedas, asientos, caños, chofer
+    fy0, fy1 = -Y + T, Y - T
+    p.box2((-X + T, fy0, 0.35), (X - T, fy1, 0.55), piso)
+    p.box2((-X + T, fy0, 2.85), (X - T, fy1, 2.95), adentro)
+    for y in (-0.55, 0.55):
+        p.box2((-4.6, y - 0.07, 2.79), (4.3, y + 0.07, 2.85), luz)
+    for w0, w1 in wells:
+        for side in (-1, 1):
+            ya, yb = (Y - 0.5, fy1) if side == 1 else (fy0, -Y + 0.5)
+            p.box2((w0, ya, 0.55), (w1, yb, 1.0), adentro)
+    for sx in (-4.3, -3.45, -2.6, -1.75, -0.9, 0.9, 1.75):            # bancos de a dos, mirando adelante
+        for side in (-1, 1):
+            if side == -1 and abs(sx) < 1.0: continue                # frente a la puerta de atras
+            yc = side * 0.68
+            base = 1.02 if any(w0 - 0.2 < sx < w1 + 0.2 for w0, w1 in wells) else 0.55
+            seat = base + 0.42
+            p.box2((sx - 0.22, yc - 0.45, seat - 0.08), (sx + 0.22, yc + 0.45, seat), asiento)
+            p.box2((sx - 0.3, yc - 0.45, seat), (sx - 0.22, yc + 0.45, seat + 0.65), asiento)
+            if base < 0.6:
+                p.box2((sx - 0.05, yc - 0.05, base), (sx + 0.05, yc + 0.05, seat - 0.08), chapa)
+            p.tube((sx - 0.26, side * 0.25, seat + 0.65), (sx - 0.26, side * 0.25, seat + 0.78), 0.02, amarillo, seg=4)
+    for px in (-3.0, -1.3, 0.6, 2.6):                                # caños verticales
+        for side in (-1, 1):
+            p.tube((px, side * 0.24, 0.55), (px, side * 0.24, 2.85), 0.022, amarillo, seg=6)
+    for side in (-1, 1):                                             # pasamanos
+        p.tube((-4.5, side * 0.3, 2.05), (3.4, side * 0.3, 2.05), 0.018, amarillo, seg=6)
+    p.box2((4.0, 0.35, 0.55), (4.6, 1.0, 1.0), negro)                # asiento del chofer, vacio
+    p.box2((4.0, 0.35, 1.0), (4.08, 1.0, 1.6), negro)
+    p.box2((4.75, fy0, 0.55), (X - T, fy1, 1.3), negro)              # tablero
+    rot = Matrix.Rotation(math.radians(55), 4, "Y")
+    p.box((4.62, 0.68, 1.42), (0.04, 0.42, 0.42), negro, rot)        # volante (un cuadrado de PS1)
+    p.box2((3.1, -0.85, 0.55), (3.35, -0.6, 1.3), chapa)             # la maquina del boleto
+
     ob = p.build("Colectivo")
-    bevel(ob, 0.015, 35)
-    bake(ob, "Colectivo", 512, align=True)
+    bake(ob, "Colectivo", 1024, align=True)
+
+    # ---- las puertas: hijos con el pivote en la bisagra (el borde de adelante)
+    for name, (d0, d1) in (("PuertaTrasera", doors[0]), ("PuertaDelantera", doors[1])):
+        q = Part()
+        y0, y1 = -Y + 0.01, -Y + 0.07
+        q.box2((d0, y0, 0.42), (d1, y1, 1.02), puerta)               # panel de abajo
+        q.box2((d0, y0, 2.43), (d1, y1, 2.53), puerta)               # arriba
+        q.box2((d0, y0, 1.02), (d0 + 0.08, y1, 2.43), puerta)        # costados
+        q.box2((d1 - 0.08, y0, 1.02), (d1, y1, 2.43), puerta)
+        q.box2((d0 + 0.08, y0 + 0.02, 1.02), (d1 - 0.08, y1 - 0.02, 2.43), vidrio)
+        q.box2((d0 + 0.3, y0 - 0.06, 1.1), (d0 + 0.34, y0, 1.6), amarillo)   # manija
+        door = q.build(name, ob)
+        hinge = Vector((d1, (y0 + y1) / 2, 0.42))
+        for v in door.data.vertices: v.co -= hinge
+        door.location = hinge
+        bake(door, "Colectivo" + name, 128, align=True)
+    return ob
+
+
+# ================================================================== Paso 76: las marcas del recorrido
+# Cosas que aparecen en la 4B del final, traidas de los lugares que recorriste.
+
+def _flat_poly(p, pts, z0, z1, m):
+    """Una placa plana (de z0 a z1) con el contorno 'pts' (x, y): charcos y pisadas."""
+    bm = p.bm
+    bot = [bm.verts.new((x, y, z0)) for x, y in pts]
+    top = [bm.verts.new((x, y, z1)) for x, y in pts]
+    fs = [bm.faces.new(top), bm.faces.new(bot[::-1])]
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        fs.append(bm.faces.new([bot[i], bot[j], top[j], top[i]]))
+    p.tag(fs, m)
+
+
+def furin():
+    """La campanita de viento (furin) de la feria, colgada en la ventana de la 4B: una campana
+    de vidrio con una franja roja pintada, el badajo y el papelito (tanzaku) que agarra el viento.
+    El pivote esta arriba (el gancho): Unity la hace hamacarse."""
+    vid = glow("CristalFurin", (0.75, 0.85, 0.88))
+    rojo = pmat("PinturaFurin", (0.72, 0.12, 0.10), dirt=0.1, streak=0.0, wear=0.2)
+    hilo = pmat("HiloFurin", (0.85, 0.82, 0.75), dirt=0.2)
+    papel = pmat("PapelFurin", (0.86, 0.80, 0.62), dirt=0.3, streak=0.2)
+    p = Part()
+    p.tube((0, 0, 0), (0, 0, -0.04), 0.004, hilo, seg=4)              # el hilo del gancho
+    res = bmesh.ops.create_cone(p.bm, cap_ends=False, segments=8, radius1=0.05, radius2=0.025, depth=0.06)
+    bmesh.ops.translate(p.bm, vec=Vector((0, 0, -0.07)), verts=res["verts"])
+    p.tag(p._faces(res["verts"]), vid)
+    p.box2((-0.026, -0.026, -0.042), (0.026, 0.026, -0.038), vid)    # la tapa
+    res = bmesh.ops.create_cone(p.bm, cap_ends=False, segments=8, radius1=0.051, radius2=0.044, depth=0.012)
+    bmesh.ops.translate(p.bm, vec=Vector((0, 0, -0.088)), verts=res["verts"])
+    p.tag(p._faces(res["verts"]), rojo)                              # la franja pintada
+    p.tube((0, 0, -0.04), (0, 0, -0.17), 0.002, hilo, seg=4)          # el hilo del badajo
+    p.box2((-0.008, -0.008, -0.1), (0.008, 0.008, -0.092), hilo)     # el badajo
+    p.box2((-0.025, -0.002, -0.33), (0.025, 0.002, -0.17), papel)    # el tanzaku
+    ob = p.build("Furin")
+    bake(ob, "Furin", 128, align=True)
+    return ob
+
+
+def media():
+    """Una media sola (de la lavanderia), tirada sobre la cama. Mostaza con rayas, hecha un bollo."""
+    lana = pmat("LanaMedia", (0.72, 0.52, 0.14), dirt=0.25, streak=0.0, wear=0.15, var=0.2)
+    raya = pmat("RayaMedia", (0.18, 0.22, 0.38), dirt=0.2, streak=0.0, wear=0.1)
+    p = Part()
+    p.box2((-0.13, -0.045, 0), (0.08, 0.045, 0.035), lana)           # la caña
+    p.box2((-0.13, -0.047, 0.003), (-0.10, 0.047, 0.037), raya)      # el elastico
+    p.box2((-0.06, -0.047, 0.003), (-0.045, 0.047, 0.037), raya)
+    rot = Matrix.Rotation(math.radians(-25), 4, "Z")
+    p.box((0.13, 0.03, 0.017), (0.13, 0.085, 0.034), lana, rot)      # el pie, doblado
+    p.box2((0.20, -0.002, 0.003), (0.24, 0.08, 0.036), raya)         # la punta
+    ob = p.build("Media")
+    bake(ob, "Media", 128, align=True)
+    return ob
+
+
+def charco():
+    """El agua de la nieve que se derrite (al lado de las pantuflas). Plano, de borde irregular."""
+    agua = pmat("AguaCharco", (0.20, 0.22, 0.26), dirt=0.05, streak=0.0, wear=0.0, ao=0.0, var=0.05)
+    pts = [(0.22, 0.0), (0.17, 0.11), (0.05, 0.15), (-0.08, 0.13), (-0.2, 0.06), (-0.23, -0.04), (-0.12, -0.12), (0.02, -0.1), (0.14, -0.13)]
+    p = Part()
+    _flat_poly(p, pts, 0, 0.008, agua)
+    ob = p.build("Charco")
+    bake(ob, "Charco", 64, align=True)
+    return ob
+
+
+def pisada():
+    """Una pisada mojada (suela de zapatilla), para el camino de la puerta a la cama."""
+    agua = pmat("AguaPisada", (0.30, 0.30, 0.31), dirt=0.1, streak=0.0, wear=0.0, ao=0.0, var=0.08)
+    pts = [(0.13, 0.0), (0.12, 0.04), (0.08, 0.05), (0.02, 0.045), (-0.04, 0.035), (-0.1, 0.04), (-0.13, 0.02),
+           (-0.135, -0.015), (-0.1, -0.035), (-0.04, -0.03), (0.02, -0.04), (0.08, -0.045), (0.12, -0.035)]
+    p = Part()
+    _flat_poly(p, pts, 0, 0.008, agua)
+    ob = p.build("Pisada")
+    bake(ob, "Pisada", 64, align=True)
     return ob
 
 
 MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sillas), ("MesaDoblar", mesa),
           ("Lata", lata), ("TuboTecho", tubo), ("ExpendedoraJabon", expendedora),
-          ("ParadaColectivo", parada), ("Farola", farola), ("Colectivo", colectivo)]
+          ("ParadaColectivo", parada), ("Farola", farola), ("Colectivo", colectivo),
+          ("Furin", furin), ("Media", media), ("Charco", charco), ("Pisada", pisada)]   # Paso 76
 
 # Paso 70: con {"LIB_ONLY": True} solo define las funciones (las usa hornear_modelos_viejos.py).
 if not globals().get("LIB_ONLY"):

@@ -290,14 +290,25 @@ public static partial class AtmosphereBuilder
             l.type = LightType.Spot; l.color = new Color(1f, 0.93f, 0.78f);
             l.intensity = 6f; l.range = 22f; l.spotAngle = 55f; l.shadows = LightShadows.None;
         }
-        var inner = new GameObject("LuzAdentro");
-        inner.transform.SetParent(b, false);
-        inner.transform.localPosition = new Vector3(0f, 2.2f, 0f);
-        Light li = inner.AddComponent<Light>();
-        li.type = LightType.Point; li.color = new Color(0.78f, 0.95f, 0.84f); li.intensity = 2.2f; li.range = 6.5f; li.shadows = LightShadows.None;
-        // el cartel de la linea (LEDs) sobre el parabrisas
-        Renderer sign = BSign(b, "CartelLinea", SignMat("Colectivo_44", true), start + new Vector3(5.25f, 2.76f, 0f), new Vector2(1.8f, 0.26f), Vector3.right);
+        // Paso 75: adentro ahora se ve (vidrios transparentes): dos luces, adelante y atras
+        foreach (float x in new[] { -2.6f, 2.4f })
+        {
+            var inner = new GameObject("LuzAdentro");
+            inner.transform.SetParent(b, false);
+            inner.transform.localPosition = new Vector3(x, 2.3f, 0f);
+            Light li = inner.AddComponent<Light>();
+            li.type = LightType.Point; li.color = new Color(0.8f, 0.96f, 0.86f); li.intensity = 1.6f; li.range = 5.5f; li.shadows = LightShadows.None;
+        }
+        // el cartel de la linea (LEDs) sobre el parabrisas, y el de costado, arriba de la puerta
+        Renderer sign = BSign(b, "CartelLinea", SignMat("Colectivo_44", true), start + new Vector3(5.28f, 2.73f, 0f), new Vector2(1.8f, 0.26f), Vector3.right);
         if (sign != null) sign.transform.SetParent(b, true);
+        Renderer sideSign = BSign(b, "CartelCostado", SignMat("Colectivo_44", true), start + new Vector3(2.9f, 2.75f, -1.34f), new Vector2(0.96f, 0.24f), Vector3.back);
+        if (sideSign != null) sideSign.transform.SetParent(b, true);
+        // Paso 75: la cabeza sentado (del lado de la lavanderia, mirando por la ventana y un poco adelante)
+        var seat = new GameObject("AsientoVista").transform;
+        seat.SetParent(b, false);
+        seat.localPosition = new Vector3(-1.68f, 1.62f, -0.78f);     // el banco de x 1.75 (Blender), al medio de la ventana
+        seat.localRotation = Quaternion.LookRotation(new Vector3(-0.25f, -0.12f, -1f));
         // el motor (loop, viaja con el colectivo) y el freno de aire
         AudioSource engine = BSound(b, "Motor", "Colectivo_Nieve", start + Vector3.up, 0.9f, 3f, 50f, true);
         if (engine != null) { engine.loop = true; engine.playOnAwake = false; engine.dopplerLevel = 1.2f; engine.transform.SetParent(b, true); }
@@ -309,6 +320,10 @@ public static partial class AtmosphereBuilder
         var pb = new GameObject("ColectivoQuePasa").AddComponent<PassingBus>();
         pb.transform.SetParent(g, false);
         pb.Setup(b, engine, brake, start, end, P(0.6f, 0.12f, -10.6f), zone, room);
+        // Paso 75: el final alternativo. Esperando en la parada 4 minutos, para con la puerta de
+        // adelante (4.1 m delante del centro) frente al costado de la parada.
+        var waitZone = new Bounds(P(0.6f, 1f, -10.9f), new Vector3(4.5f, 3f, 3.2f));
+        pb.SetupEnding(waitZone, P(-0.7f, 0.02f, -7.3f), FindChildNamed(b, "PuertaDelantera"), FindChildNamed(b, "PuertaTrasera"), seat);
     }
 
     /// <summary>La nieve que cae afuera: copitos chicos y lentos, que se mueven un poco de costado.</summary>
