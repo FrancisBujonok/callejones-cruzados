@@ -314,6 +314,31 @@ public class GameFlow : MonoBehaviour
         StartCoroutine(LoadScene(CanLoad(nextScene) ? nextScene : titleScene, endFade));
     }
 
+    /// <summary>
+    /// Paso 74: el final del capitulo 3 (la cama de la 4B, BedEnding). Fundido lento a negro, la
+    /// tarjeta de fin y vuelve a la pantalla de inicio. No usa CompleteChapter porque no hay
+    /// capitulo 4 todavia (cargaria el titulo jugando directo).
+    /// </summary>
+    public void EndChapterToTitle(string number, string chapter)
+    {
+        if (Current != State.Playing || leaving) return;
+        Current = State.Ending;
+        if (controller != null) controller.enabled = false;
+        StartCoroutine(EndChapterRoutine(number, chapter));
+    }
+
+    private IEnumerator EndChapterRoutine(string number, string chapter)
+    {
+        if (ui != null)
+        {
+            yield return ui.FadeScreen(1f, endFade * 1.6f);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return ui.ShowChapterCard(number, chapter, 3.5f);
+            yield return new WaitForSecondsRealtime(1f);
+        }
+        BackToTitle();
+    }
+
     private IEnumerator LoadScene(string scene, float seconds)
     {
         leaving = true;

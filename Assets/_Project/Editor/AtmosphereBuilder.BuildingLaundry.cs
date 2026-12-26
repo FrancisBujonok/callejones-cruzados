@@ -23,6 +23,7 @@ public static partial class AtmosphereBuilder
     private class LaundryData
     {
         public PortalDoor staff, toilet;
+        public PortalDoor stop;   // Paso 73: la puerta del bloque, del otro lado de la calle
     }
 
     private static LaundryData BuildLaundry(Transform world)
@@ -155,27 +156,159 @@ public static partial class AtmosphereBuilder
             }
 
         // ---- afuera: vereda, calle y la otra vereda, con nieve; parada, farola y el bloque
-        Box("veredanieve", 2f, -25f, -0.2f, -2.6f, 25f, 0.12f, -0.2f);
-        Box("nieve", 2f, -25f, -0.2f, -9f, 25f, 0.02f, -2.6f);
+        // Paso 73: la calle sigue 60 m para cada lado (por ahi viene el colectivo), pero se camina
+        // solo entre x -14 y 14.
+        const float SL = 60f;
+        Box("veredanieve", 2f, -SL, -0.2f, -2.6f, SL, 0.12f, -0.2f);
+        Box("nieve", 2f, -SL, -0.2f, -9f, SL, 0.02f, -2.6f);
         foreach (float z in new[] { -5.0f, -6.6f })                              // huellas de las ruedas
-            Box("asfalto", 1f, -25f, 0f, z - 0.15f, 25f, 0.03f, z + 0.15f);
-        Box("veredanieve", 2f, -25f, -0.2f, -12.5f, 25f, 0.12f, -9f);
-        Box("panel", 12f, -25f, 0f, -16f, 25f, 15f, -12.5f);
-        for (int i = 0; i < 9; i++)                                              // ventanas con luz
+            Box("asfalto", 1f, -SL, 0f, z - 0.15f, SL, 0.03f, z + 0.15f);
+        Box("veredanieve", 2f, -SL, -0.2f, -12.5f, SL, 0.12f, -9f);
+        // el bloque de paneles, con el hueco de la puerta (x 5.2 a 6.8)
+        const float DX = 6f;
+        Box("panel", 12f, -SL, 0f, -16f, DX - 0.8f, 15f, -12.5f);
+        Box("panel", 12f, DX + 0.8f, 0f, -16f, SL, 15f, -12.5f);
+        Box("panel", 12f, DX - 0.8f, 2.7f, -16f, DX + 0.8f, 15f, -12.5f);
+        for (int i = 0; i < 16; i++)                                             // ventanas con luz
         {
-            int col = rng.Next(-8, 8), row = rng.Next(0, 5);
+            int col = rng.Next(-14, 14), row = rng.Next(0, 5);
             float x = col * 3f + 1.5f;
             float y = row * 3f + 1.55f;
+            if (row == 0 && Mathf.Abs(x - DX) < 2f) continue;                    // no sobre la puerta
             BSign(g, "VentanaLuz", WindowMat("Ventana_Luz"), P(x, y, -12.47f), new Vector2(1.3f, 1.3f), Vector3.forward);
         }
+        ld.stop = BuildPortalDoor(g, "PuertaBloque", P(DX, 0.12f, -12.5f), Vector3.forward, "Parada", Mat("panel"), 1.6f, 2.7f, "Puerta_Orc", 12f);
+        Box("hormigon", 1f, DX - 1.1f, 2.75f, -12.5f, DX + 1.1f, 2.9f, -11.6f);  // el alerito de la entrada
+        Box("nieve", 1f, DX - 1.05f, 2.9f, -12.5f, DX + 1.05f, 3.02f, -11.65f);
+        BLight(g, "LuzEntrada", P(DX, 2.6f, -12.1f), new Color(1f, 0.8f, 0.55f), 0.8f, 3.5f);
+
         Prop(g, "Parada", "ParadaColectivo", P(0.6f, 0.12f, -10.6f), 90f, true);
         GameObject lamp = Prop(g, "Farola", "Farola", P(-2.8f, 0.12f, -9.4f), 90f, true);
         BLight(g, "LuzFarola", P(-2.8f, 5.2f, -7.9f), new Color(1f, 0.86f, 0.6f), 5f, 14f);
+        // Paso 73: mas farolas a lo largo de la calle, mas flojas (para ver venir al colectivo)
+        foreach (float x in new[] { -34f, -18f, 16f, 32f, 48f })
+        {
+            Prop(g, "Farola", "Farola", P(x, 0.12f, -9.4f), 90f, true);
+            BLight(g, "LuzFarola", P(x, 5.2f, -7.9f), new Color(1f, 0.86f, 0.6f), 3f, 11f);
+        }
         BLight(g, "LuzCalle", P(4f, 6f, -8f), new Color(0.55f, 0.62f, 0.8f), 1.5f, 16f);    // el reflejo de la nieve, frio
         BLight(g, "LuzVidriera", P(0f, 1.6f, -1.3f), new Color(0.85f, 0.95f, 0.9f), 1.0f, 5f);
         BSound(g, "AfueraNieve", "Lavanderia_Nieve", P(0f, 2f, -4f), 0.35f, 3f, 16f, true);
+        var zoneStop = new GameObject("PensarParada").AddComponent<ThoughtZone>();
+        zoneStop.transform.SetParent(g, false);
+        zoneStop.transform.position = P(0.6f, 1f, -10.9f);
+        zoneStop.Setup(new Vector3(2.8f, 3f, 1.4f), new[] { "Líneas 7, 22 y 44. No dice horarios.", "Hace mucho frío para esperar. Igual espero." });
+
+        BuildLaundryFacade(g, P);
+        BuildStreetLimits(g, P);
+        BuildPassingBus(g, P);
         Snow(g, P(0f, 9f, -8.5f));
         return ld;
+    }
+
+    /// <summary>
+    /// Paso 73: la fachada de la lavanderia vista desde la parada. Abajo, locales cerrados con
+    /// persianas de chapa (un almacen, una farmacia, todo apagado menos la cruz verde); arriba, cuatro
+    /// pisos del mismo bloque de paneles. La lavanderia es lo unico prendido de la cuadra: como el
+    /// diner de Nighthawks de Hopper, una caja de luz en la calle vacia.
+    /// </summary>
+    private static void BuildLaundryFacade(Transform g, System.Func<float, float, float, Vector3> P)
+    {
+        void Box(string mat, float tile, float x0, float y0, float z0, float x1, float y1, float z1) =>
+            D(mat, tile, LaundryLevel).Box(P(x0, y0, z0), P(x1, y1, z1));
+        const float SL = 60f, fz0 = -0.3f, fz1 = -0.2f;
+        Box("hormigon", 3f, -SL, 0f, fz0, -2.8f, 3.1f, fz1);                     // planta baja
+        Box("hormigon", 3f, 2.8f, 0f, fz0, SL, 3.1f, fz1);
+        Box("hormigon", 3f, -2.8f, 2.4f, fz0, 2.8f, 3.1f, fz1);                   // sobre la vidriera
+        Box("hormigon", 1f, -SL, 3.0f, -0.6f, SL, 3.1f, fz0);                    // la cornisa...
+        Box("nieve", 1f, -SL, 3.1f, -0.62f, SL, 3.2f, fz0);                      // ...con nieve
+        Box("panel", 12f, -SL, 3.1f, fz0, SL, 15.1f, fz1);                        // los pisos de arriba
+        var rng = new System.Random(73);
+        for (int i = 0; i < 10; i++)
+        {
+            int col = rng.Next(-12, 12), row = rng.Next(0, 4);
+            BSign(g, "VentanaLuz", WindowMat("Ventana_Luz"), P(col * 3f + 1.5f, 3.1f + row * 3f + 1.55f, fz0 - 0.01f), new Vector2(1.3f, 1.3f), Vector3.back);
+        }
+        // las persianas de los locales vecinos (de a 4.2 m, a los dos lados)
+        Material shutter = BMat("PersianaNieve", "Persiana_Nieve", Color.white, false, 1f, true);
+        for (float x = 5f; x < SL; x += 4.2f)
+            foreach (float sx in new[] { -1f, 1f })
+                BSign(g, "Persiana", shutter, P(sx * x, 1.3f, fz0 - 0.01f), new Vector2(3.6f, 2.6f), Vector3.back);
+        BSign(g, "CartelAlmacen", SignMat("Cartel_Huns"), P(-5f, 2.78f, fz0 - 0.02f), new Vector2(2.6f, 0.65f), Vector3.back);
+        BSign(g, "CartelFarmacia", SignMat("Cartel_Emiin", true), P(5f, 2.78f, fz0 - 0.02f), new Vector2(2.6f, 0.65f), Vector3.back);
+        BLight(g, "LuzFarmacia", P(5f, 2.6f, -0.9f), new Color(0.4f, 1f, 0.6f), 0.6f, 3.5f);
+        // la lavanderia: su cartel de afuera, prendido
+        BSign(g, "CartelLavanderia", SignMat("Lav_Cartel", true), P(0f, 2.75f, fz0 - 0.02f), new Vector2(2.6f, 0.65f), Vector3.back);
+    }
+
+    /// <summary>
+    /// Paso 73: el borde de lo que se puede caminar (x -14 a 14). Montañas de nieve que dejo la
+    /// pala en las veredas y una pared invisible; la calle sigue (por ahi pasa el colectivo).
+    /// </summary>
+    private static void BuildStreetLimits(Transform g, System.Func<float, float, float, Vector3> P)
+    {
+        void Box(string mat, float tile, float x0, float y0, float z0, float x1, float y1, float z1) =>
+            D(mat, tile, LaundryLevel).Box(P(x0, y0, z0), P(x1, y1, z1));
+        foreach (float sx in new[] { -1f, 1f })
+        {
+            float x = 14f * sx;
+            foreach (var zz in new[] { new Vector2(-2.5f, -0.4f), new Vector2(-12.4f, -9.1f) })
+            {
+                Box("nieve", 2f, x - 0.9f, 0.1f, zz.x, x + 0.9f, 0.7f, zz.y);       // la montaña
+                Box("nieve", 2f, x - 0.5f, 0.7f, zz.x + 0.3f, x + 0.6f, 1.15f, zz.y - 0.3f);
+                Box("nieve", 2f, x - 0.2f, 1.15f, zz.x + 0.7f, x + 0.3f, 1.4f, zz.y - 0.8f);
+            }
+            var wall = new GameObject("LimiteCalle").AddComponent<BoxCollider>();
+            wall.transform.SetParent(g, false);
+            wall.transform.position = P(x, 2f, -6.4f);
+            wall.size = new Vector3(0.4f, 4f, 12.4f);
+            var zone = new GameObject("PensarLimite").AddComponent<ThoughtZone>();
+            zone.transform.SetParent(g, false);
+            zone.transform.position = P(x - sx * 1.2f, 1f, -6.4f);
+            zone.Setup(new Vector3(2f, 3f, 12f), new[] { "Para allá no hay nada. Nieve y nada.", "No. Me quedo cerca de la luz." });
+        }
+    }
+
+    /// <summary>
+    /// Paso 73: el colectivo 44, que pasa por el carril de la parada (z -7.3) hacia +X y no frena.
+    /// El modelo mira a -X: con yaw 180 mira a +X y las puertas quedan del lado de la parada.
+    /// </summary>
+    private static void BuildPassingBus(Transform g, System.Func<float, float, float, Vector3> P)
+    {
+        Vector3 start = P(-70f, 0.02f, -7.3f), end = P(70f, 0.02f, -7.3f);
+        GameObject bus = Prop(g, "Colectivo", "Colectivo", start, 180f, false);
+        if (bus == null) return;
+        Transform b = bus.transform;
+        // los faros (dos spots) y la luz de adentro, en coordenadas del colectivo (frente = -X)
+        foreach (float side in new[] { -0.95f, 0.95f })
+        {
+            var go = new GameObject("Faro");
+            go.transform.SetParent(b, false);
+            go.transform.localPosition = new Vector3(-5.3f, 0.75f, side);
+            go.transform.localRotation = Quaternion.Euler(8f, -90f, 0f);
+            Light l = go.AddComponent<Light>();
+            l.type = LightType.Spot; l.color = new Color(1f, 0.93f, 0.78f);
+            l.intensity = 6f; l.range = 22f; l.spotAngle = 55f; l.shadows = LightShadows.None;
+        }
+        var inner = new GameObject("LuzAdentro");
+        inner.transform.SetParent(b, false);
+        inner.transform.localPosition = new Vector3(0f, 2.2f, 0f);
+        Light li = inner.AddComponent<Light>();
+        li.type = LightType.Point; li.color = new Color(0.78f, 0.95f, 0.84f); li.intensity = 2.2f; li.range = 6.5f; li.shadows = LightShadows.None;
+        // el cartel de la linea (LEDs) sobre el parabrisas
+        Renderer sign = BSign(b, "CartelLinea", SignMat("Colectivo_44", true), start + new Vector3(5.25f, 2.76f, 0f), new Vector2(1.8f, 0.26f), Vector3.right);
+        if (sign != null) sign.transform.SetParent(b, true);
+        // el motor (loop, viaja con el colectivo) y el freno de aire
+        AudioSource engine = BSound(b, "Motor", "Colectivo_Nieve", start + Vector3.up, 0.9f, 3f, 50f, true);
+        if (engine != null) { engine.loop = true; engine.playOnAwake = false; engine.dopplerLevel = 1.2f; engine.transform.SetParent(b, true); }
+        AudioSource brake = BSound(b, "Freno", "Colectivo_Freno", start + Vector3.up * 0.6f, 0.8f, 3f, 35f, true);
+        if (brake != null) { brake.loop = false; brake.playOnAwake = false; brake.transform.SetParent(b, true); }
+
+        var zone = new Bounds(P(0f, 3f, -3.5f), new Vector3(30f, 10f, 27f));   // la lavanderia y la calle
+        var room = new Bounds(P(0f, 1.35f, 4.5f), new Vector3(5.6f, 3f, 9.4f));
+        var pb = new GameObject("ColectivoQuePasa").AddComponent<PassingBus>();
+        pb.transform.SetParent(g, false);
+        pb.Setup(b, engine, brake, start, end, P(0.6f, 0.12f, -10.6f), zone, room);
     }
 
     /// <summary>La nieve que cae afuera: copitos chicos y lentos, que se mueven un poco de costado.</summary>

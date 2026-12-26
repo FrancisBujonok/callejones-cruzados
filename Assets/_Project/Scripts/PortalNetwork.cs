@@ -22,13 +22,36 @@ public class PortalNetwork : MonoBehaviour
     [SerializeField] private string[] places;           // nombre de cada lugar...
     [SerializeField] private string[] firstThoughts;    // ...y lo que dice el personaje la primera vez
 
+    [Header("Paso 74: el final")]
+    [SerializeField] private PortalDoor finalDoor;      // la 4B: no sale nunca hasta que...
+    [SerializeField] private int crossingsBeforeEnd = 4; // ...cruzaste tantas puertas y estuviste en todos lados
+
     private bool firstUsed;
+    private int crossings;
     private readonly System.Collections.Generic.HashSet<string> visited = new System.Collections.Generic.HashSet<string>();
 
     /// <summary>Lo usa la herramienta de editor.</summary>
     public void Setup(PortalDoor[] all, PortalDoor fromFirst, PortalDoor toFirst, string[] placeNames, string[] thoughts)
     {
         doors = all; firstFrom = fromFirst; firstTo = toFirst; places = placeNames; firstThoughts = thoughts;
+    }
+
+    /// <summary>Paso 74: lo usa la herramienta de editor.</summary>
+    public void SetFinal(PortalDoor door, int minCrossings)
+    {
+        finalDoor = door; crossingsBeforeEnd = minCrossings;
+    }
+
+    /// <summary>Paso 74: ya recorriste todo (cada lugar menos la 4B) y cruzaste suficientes puertas.</summary>
+    public bool ReadyForEnd
+    {
+        get
+        {
+            if (finalDoor == null || crossings < crossingsBeforeEnd) return false;
+            foreach (string p in places)
+                if (p != finalDoor.Place && !visited.Contains(p)) return false;
+            return true;
+        }
     }
 
     private void Start()
@@ -42,6 +65,7 @@ public class PortalNetwork : MonoBehaviour
     public PortalDoor Pick(PortalDoor from)
     {
         if (!firstUsed && from == firstFrom && firstTo != null) { firstUsed = true; return firstTo; }
+        if (from != finalDoor && ReadyForEnd) return finalDoor;    // Paso 74: la proxima puerta da a tu pieza
         float total = 0f;
         foreach (PortalDoor d in doors) total += Weight(from, d);
         if (total <= 0f) return null;
@@ -56,7 +80,7 @@ public class PortalNetwork : MonoBehaviour
 
     private float Weight(PortalDoor from, PortalDoor d)
     {
-        if (d == null || d == from) return 0f;
+        if (d == null || d == from || d == finalDoor) return 0f;  // Paso 74: la 4B solo al final
         if (d.Place == from.Place) return sameChance;
         return visited.Contains(d.Place) ? 1f : unseenWeight; // Paso 69: los lugares nuevos salen mas
     }
@@ -64,6 +88,7 @@ public class PortalNetwork : MonoBehaviour
     /// <summary>El jugador acaba de salir por la puerta 'door'.</summary>
     public void Arrived(PortalDoor door)
     {
+        crossings++;                                                // Paso 74
         if (door == null || visited.Contains(door.Place)) return;
         visited.Add(door.Place);
         for (int i = 0; places != null && i < places.Length; i++)

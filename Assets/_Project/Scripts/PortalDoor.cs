@@ -38,6 +38,10 @@ public class PortalDoor : MonoBehaviour
     public Transform Arrival => arrival;
     public bool IsOpen { get; private set; }
 
+    /// <summary>Paso 74: con llave (la 4B del final, cuando ya llegaste). E solo dice algo.</summary>
+    public bool Locked { get; set; }
+    [SerializeField] private string lockedLine = "No. Ya llegué.";
+
     private PortalNetwork network;
     private PortalDoor target;
     private Transform player;
@@ -75,7 +79,8 @@ public class PortalDoor : MonoBehaviour
         bool near = local.z < 0f && local.z > -reach && Mathf.Abs(local.x) < 1.2f;
         if (near && UsePressed())
         {
-            if (!IsOpen) Open(); else StartCoroutine(Swing(false));
+            if (!IsOpen && Locked) ThoughtText.Show(lockedLine, 2.6f);   // Paso 74
+            else if (!IsOpen) Open(); else StartCoroutine(Swing(false));
         }
     }
 

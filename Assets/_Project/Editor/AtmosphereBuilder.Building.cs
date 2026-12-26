@@ -103,6 +103,7 @@ public static partial class AtmosphereBuilder
         AlleyData alley = BuildAlley(world);                          // Paso 67
         FairData fair = BuildFair(world);                             // Paso 68
         LaundryData laundry = BuildLaundry(world);                    // Paso 69
+        EndRoomData endRoom = BuildEndRoom(world);                    // Paso 74
         FlushDrafts(world);
         // Paso 65/66: las paredes del cuarto 4B hacen sombra (si no, su luz pasaba a la galeria)
         foreach (MeshRenderer r in world.GetComponentsInChildren<MeshRenderer>())
@@ -125,9 +126,12 @@ public static partial class AtmosphereBuilder
         // Paso 68: las puertas que no deberian estar (la del callejon con campanitas da primero a la feria)
         var net = new GameObject("Puertas").AddComponent<PortalNetwork>();
         net.transform.SetParent(world, false);
-        net.Setup(new[] { alley.doorF1, alley.doorF2, fair.doorA, fair.doorB, laundry.staff, laundry.toilet }, alley.doorF1, fair.doorA,
-            new[] { "Feria", "Callejones", "Lavanderia" },
-            new[] { "La feria de la otra noche. Cerrada. No hay nadie.", "", "Una lavanderia. Hay una maquina andando y no hay nadie." });
+        net.Setup(new[] { alley.doorF1, alley.doorF2, fair.doorA, fair.doorB, laundry.staff, laundry.toilet, laundry.stop, endRoom.door }, alley.doorF1, fair.doorA,
+            new[] { "Feria", "Callejones", "Lavanderia", "Parada", "4B" },
+            new[] { "La feria de la otra noche. Cerrada. No hay nadie.", "", "Una lavanderia. Hay una maquina andando y no hay nadie.",
+                    "Afuera. Hace un frío de verdad. Enfrente, la lavandería prendida.",   // Paso 73
+                    "La 4B. Mi pieza. Todo está como lo dejé." });                         // Paso 74
+        net.SetFinal(endRoom.door, 4); // Paso 74: la 4B sale recien cuando estuviste en todos lados
 
         // Paso 63: los dos sustos (el que barre al agarrar la llave, la vecina frente a la 4B)
         AudioSource sting = BSound(director.transform, "Susto", "Edificio_Susto", Vector3.zero, 1f, 2f, 25f, false);
