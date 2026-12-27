@@ -24,6 +24,11 @@ using UnityEngine.InputSystem;
 /// y vuelta al inicio. Si no subis en 'boardTime' segundos, cierra y se va (y hay que esperar de
 /// nuevo). Es el tren de Night on the Galactic Railroad (Kenji Miyazawa): un viaje sin vuelta.
 ///
+/// Paso 77: el otro lado del 44. El viaje ya no termina en la tarjeta: fundido a negro y el
+/// colectivo entra a una terminal de omnibus comun y vacia (BusTerminal). Para en la darsena 4,
+/// abre las puertas, te bajas, cierra y se apaga de a poco, como si terminara su recorrido. Ademas,
+/// el reloj de la lavanderia (LaundryClock) anda solo mientras esperas: WaitedSeconds.
+///
 /// Lo arma AtmosphereBuilder.BuildingLaundry.cs.
 /// </summary>
 public class PassingBus : MonoBehaviour
@@ -51,6 +56,13 @@ public class PassingBus : MonoBehaviour
     [SerializeField] private float boardTime = 40f;      // cuanto espera con las puertas abiertas
     [SerializeField] private float boardReach = 2.2f;
 
+    [Header("Paso 77: la terminal")]
+    [SerializeField] private BusTerminal terminal;       // si no hay, el viaje termina en la tarjeta (Paso 75)
+    [SerializeField] private Vector3 terminalFrom;       // por donde entra a la terminal
+    [SerializeField] private Vector3 terminalStopAt;     // donde para (centro del colectivo)
+    [SerializeField] private Vector3 terminalExit;       // donde quedas parado al bajar (el piso del anden)
+    [SerializeField] private Vector3 terminalExitLook;   // hacia donde miras al bajar
+
     private static readonly string[] AtStop = { "No paró.", "Tampoco.", "Iba vacío. Ni chofer tenía.", "El 44. Siempre pasa el 44." };
     private Transform player;
     private FirstPersonController fpc;
@@ -62,12 +74,22 @@ public class PassingBus : MonoBehaviour
     private bool special, boarding, hinted3;
     private Quaternion frontClosed, backClosed;
     private float doorSign = 1f;
+    private bool hintedClock;
+
+    /// <summary>Paso 77: cuantos segundos seguidos llevas esperando en la parada (lo lee el reloj).</summary>
+    public float WaitedSeconds => waited;
 
     /// <summary>Lo usa la herramienta de editor.</summary>
     public void Setup(Transform busModel, AudioSource engineSound, AudioSource brakeSound, Vector3 start, Vector3 end, Vector3 stopPoint, Bounds playerZone, Bounds room)
     {
         bus = busModel; engine = engineSound; brake = brakeSound;
         from = start; to = end; stop = stopPoint; zone = playerZone; inside = room;
+    }
+
+    /// <summary>Paso 77: lo usa la herramienta de editor.</summary>
+    public void SetupTerminal(BusTerminal busTerminal, Vector3 from, Vector3 stopAt, Vector3 exit, Vector3 exitLook)
+    {
+        terminal = busTerminal; terminalFrom = from; terminalStopAt = stopAt; terminalExit = exit; terminalExitLook = exitLook;
     }
 
     /// <summary>Paso 75: lo usa la herramienta de editor.</summary>
@@ -93,6 +115,11 @@ public class PassingBus : MonoBehaviour
 
         // Paso 75: la espera en la parada (se corta si te vas)
         if (waitZone.Contains(player.position)) waited += Time.deltaTime; else waited = 0f;
+        if (!hintedClock && waited > 75f)                // Paso 77: el reloj de enfrente anda
+        {
+            hintedClock = true;
+            ThoughtText.Show("¿El reloj de la lavandería se movió?", 3.4f);
+        }
         if (!hinted3 && waited > 180f)
         {
             hinted3 = true;
@@ -240,6 +267,9 @@ public class PassingBus : MonoBehaviour
         var body = player.GetComponent<CharacterController>();
         if (body != null) body.enabled = false;
         Transform cam = Camera.main.transform;
+        Vector3 camLocalPos = cam.localPosition;                     // Paso 77: para devolverla al bajar
+        Quaternion camLocalRot = cam.localRotation;
+        float camOffset = cam.position.y - player.position.y;
 
         // 1. sube y se sienta (pasa por la puerta de adelante)
         Vector3 p0 = cam.position;
@@ -267,6 +297,7 @@ public class PassingBus : MonoBehaviour
         int line = 0;
         string[] lines = { "La lavandería se queda atrás.", "¿A dónde va el 44?" };
         float length = Vector3.Distance(from, to);
+        GameUI ui = FindAnyObjectByType<GameUI>();
         while (true)
         {
             e += Time.deltaTime;
@@ -285,6 +316,7 @@ public class PassingBus : MonoBehaviour
                 texted = true;
                 MamaChat.AddMine("Me subí a un colectivo. El 44. No sé a dónde va.", BuildingDirector.Clock());
             }
+            if (terminal != null && ui != null && e > 10f) break;        // Paso 77: sigue en la terminal
             if (!ended && e > 11f && GameFlow.Instance != null)
             {
                 ended = true;
@@ -292,6 +324,124 @@ public class PassingBus : MonoBehaviour
             }
             yield return null;
         }
+
+        // ---- Paso 77: fundido a negro sin dejar de andar, y aparece entrando a la terminal
+        StartCoroutine(ui.FadeScreen(1f, 2.2f));
+        for (float t = 0f; t < 3.4f; t += Time.deltaTime)
+        {
+            d += v * Time.deltaTime;
+            MoveTo(d, dir, v);
+            cam.SetPositionAndRotation(seatView.position, seatView.rotation);
+            yield return null;
+        }
+        yield return TerminalArrival(ui, cam, camLocalPos, camLocalRot, camOffset);
+    }
+
+    /// <summary>
+    /// Paso 77: la llegada a la terminal. Entra, para en la darsena 4, abre, te bajas al anden,
+    /// cierra y se apaga de a poco. Despues la terminal es tuya (BusTerminal).
+    /// </summary>
+    private IEnumerator TerminalArrival(GameUI ui, Transform cam, Vector3 camLocalPos, Quaternion camLocalRot, float camOffset)
+    {
+        from = terminalFrom;
+        to = terminalStopAt;
+        Vector3 dir = (terminalStopAt - terminalFrom).normalized;
+        float stopD = Vector3.Distance(terminalFrom, terminalStopAt);
+        float d = 0f, v = 7f;
+        bool braked = false;
+        bus.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, 90f, 0f);
+        MoveTo(d, dir, v);
+        cam.SetPositionAndRotation(seatView.position, seatView.rotation);
+        if (terminal != null) terminal.BusComing();
+        StartCoroutine(ui.FadeScreen(0f, 2.5f));
+        while (d < stopD)
+        {
+            float left = stopD - d;
+            v = left > 18f ? 7f : Mathf.Max(0.6f, 7f * Mathf.Sqrt(left / 18f));
+            if (!braked && left < 14f)
+            {
+                braked = true;
+                if (brake != null) brake.Play();
+            }
+            d = Mathf.Min(stopD, d + v * Time.deltaTime);
+            MoveTo(d, dir, v);
+            cam.SetPositionAndRotation(seatView.position, seatView.rotation);
+            yield return null;
+        }
+        if (engine != null) engine.pitch = 0.5f;
+        yield return new WaitForSeconds(1f);
+        if (brake != null) brake.Play();
+        yield return Doors(true);
+        ThoughtText.Show("Llegamos. No sé a dónde.", 3f);
+        yield return new WaitForSeconds(1.6f);
+
+        // ---- bajar: del asiento a la puerta y al anden
+        Quaternion look = Quaternion.LookRotation(new Vector3(terminalExitLook.x - terminalExit.x, 0f, terminalExitLook.z - terminalExit.z));
+        Vector3 exitEye = terminalExit + Vector3.up * (1.05f + camOffset);
+        Vector3 p0 = cam.position, mid = DoorCenter(doorFront) + Vector3.up * 0.4f;
+        Quaternion r0 = cam.rotation;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 3f)
+        {
+            float k = t * t * (3f - 2f * t);
+            Vector3 a = Vector3.Lerp(p0, mid, k), b = Vector3.Lerp(mid, exitEye, k);
+            cam.position = Vector3.Lerp(a, b, k);
+            cam.rotation = Quaternion.Slerp(r0, look, k);
+            yield return null;
+        }
+        // devolverle el cuerpo al jugador
+        player.SetPositionAndRotation(terminalExit + Vector3.up * 1.05f, look);
+        cam.localPosition = camLocalPos;
+        cam.localRotation = camLocalRot;
+        var body = player.GetComponent<CharacterController>();
+        if (body != null) body.enabled = true;
+        Physics.SyncTransforms();
+        if (fpc != null) { fpc.SetPitch(0f); fpc.enabled = true; }
+        if (terminal != null) terminal.PlayerArrived();
+
+        // ---- el 44 cierra y se apaga: termino su recorrido
+        yield return new WaitForSeconds(4f);
+        if (brake != null) brake.Play();
+        yield return Doors(false);
+        yield return new WaitForSeconds(1.5f);
+        yield return TurnOff();
+    }
+
+    /// <summary>Paso 77: se apaga de a poco: las luces de adentro, el cartel, los faros, el motor.</summary>
+    private IEnumerator TurnOff()
+    {
+        Material dark = new Material(Shader.Find("Callejones/PS1 Lit"));
+        dark.SetColor("_BaseColor", new Color(0.16f, 0.17f, 0.16f));
+        string[][] steps = { new[] { "LuzTecho" }, new[] { "LuzCartel", "CartelLinea", "CartelCostado" }, new[] { "LuzFaro", "LuzGuino", "LuzRoja" } };
+        string[][] lights = { new[] { "LuzAdentro" }, new string[0], new[] { "Faro" } };
+        for (int i = 0; i < steps.Length; i++)
+        {
+            foreach (Renderer r in bus.GetComponentsInChildren<Renderer>())
+            {
+                if (System.Array.IndexOf(steps[i], r.name) >= 0) { r.enabled = false; continue; }
+                Material[] mats = r.sharedMaterials;
+                bool changed = false;
+                for (int m = 0; m < mats.Length; m++)
+                    foreach (string key in steps[i])
+                        if (mats[m] != null && mats[m].name.Contains(key)) { mats[m] = dark; changed = true; }
+                if (changed) r.sharedMaterials = mats;
+            }
+            foreach (Light l in bus.GetComponentsInChildren<Light>())
+                if (System.Array.IndexOf(lights[i], l.name) >= 0) l.enabled = false;
+            if (i == 0 && engine != null) StartCoroutine(EngineOff());
+            yield return new WaitForSeconds(i == 0 ? 1.4f : 1.1f);
+        }
+    }
+
+    private IEnumerator EngineOff()
+    {
+        float p0 = engine.pitch, v0 = engine.volume;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 2f)
+        {
+            engine.pitch = Mathf.Lerp(p0, 0.25f, t);
+            engine.volume = Mathf.Lerp(v0, 0f, t);
+            yield return null;
+        }
+        engine.Stop();
     }
 
     // ------------------------------------------------------------------ ayudas

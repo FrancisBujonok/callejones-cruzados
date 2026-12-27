@@ -104,6 +104,9 @@ public static partial class AtmosphereBuilder
         FairData fair = BuildFair(world);                             // Paso 68
         LaundryData laundry = BuildLaundry(world);                    // Paso 69
         EndRoomData endRoom = BuildEndRoom(world);                    // Paso 74
+        TerminalData terminal = BuildTerminal(world);                 // Paso 77: el otro lado del 44
+        if (laundry.bus != null)
+            laundry.bus.SetupTerminal(terminal.terminal, terminal.from, terminal.stopAt, terminal.exit, terminal.exitLook);
         FlushDrafts(world);
         // Paso 65/66: las paredes del cuarto 4B hacen sombra (si no, su luz pasaba a la galeria)
         foreach (MeshRenderer r in world.GetComponentsInChildren<MeshRenderer>())
@@ -1165,6 +1168,11 @@ public static partial class AtmosphereBuilder
             case "nieve": return BMat("Nieve", "Nieve", Color.white);
             case "veredanieve": return BMat("VeredaNieve", "Vereda_Nieve", Color.white);
             case "panel": return BMat("BloquePanel", "Bloque_Panel", Color.white);
+            // Paso 77: la terminal (Herramientas/texturas_terminal.py)
+            case "terminalpiso": return BMat("TerminalPiso", "Terminal_Piso", Color.white);
+            case "terminalpared": return BMat("TerminalPared", "Terminal_Pared", Color.white);
+            case "chapa": return BMat("ChapaAcanalada", "Chapa_Acanalada", Color.white);
+            case "lineaamarilla": return BMat("LineaAmarilla", "Hormigon", new Color(0.86f, 0.68f, 0.12f));
             default: return BMat(key, null, Color.magenta);
         }
     }

@@ -24,6 +24,7 @@ public static partial class AtmosphereBuilder
     {
         public PortalDoor staff, toilet;
         public PortalDoor stop;   // Paso 73: la puerta del bloque, del otro lado de la calle
+        public PassingBus bus;    // Paso 77: para conectarlo con la terminal
     }
 
     private static LaundryData BuildLaundry(Transform world)
@@ -127,7 +128,7 @@ public static partial class AtmosphereBuilder
                     d.AddComponent<Washer>().Setup(FindChildNamed(d.transform, "Vidrio"), true, s, null);
                 }
             }
-        BSign(g, "Reloj", SignMat("Reloj_444"), P(-1.37f, 2.3f, 8.99f), new Vector2(0.32f, 0.32f), Vector3.back);
+        BuildLaundryClock(g, P);                                     // Paso 77: el reloj que anda mientras esperas
 
         // ---- la pared derecha: sillas, mesa para doblar, avisos
         Prop(g, "Sillas", "SillasFila", P(2.27f, 0f, 3.2f), 0f, true);
@@ -201,9 +202,36 @@ public static partial class AtmosphereBuilder
 
         BuildLaundryFacade(g, P);
         BuildStreetLimits(g, P);
-        BuildPassingBus(g, P);
+        ld.bus = BuildPassingBus(g, P);
         Snow(g, P(0f, 9f, -8.5f));
         return ld;
+    }
+
+    /// <summary>
+    /// Paso 77: el reloj de la lavanderia (LaundryClock). Mas grande que el de antes y con la cara
+    /// iluminada, para que se lea por la vidriera desde la parada. Las agujas son carteles con el
+    /// pivote en el centro; cada una un poco mas adelante que la anterior (si no, titilan).
+    /// </summary>
+    private static void BuildLaundryClock(Transform g, System.Func<float, float, float, Vector3> P)
+    {
+        Vector3 center = P(2.28f, 2.2f, 8.99f);                       // a la derecha de la puerta del personal: se ve por la vidriera de la derecha desde toda la parada
+        BSign(g, "Reloj", SignMat("Reloj_Cara", true), center, new Vector2(0.6f, 0.6f), Vector3.back);
+        Transform Hand(string name, string tex, float length, float width, float zOffset)
+        {
+            Transform pivot = BGroup(g, name);
+            pivot.position = center + new Vector3(0f, 0f, -zOffset);
+            Renderer r = BSign(pivot, name + "Aguja", SignMat(tex), pivot.position + Vector3.up * (length / 2f - 0.03f), new Vector2(width, length), Vector3.back);
+            if (r != null) r.transform.SetParent(pivot, true);
+            return pivot;
+        }
+        Transform hour = Hand("AgujaHora", "Reloj_Aguja", 0.17f, 0.035f, 0.015f);
+        Transform minute = Hand("AgujaMinutos", "Reloj_Aguja", 0.26f, 0.025f, 0.03f);
+        Transform second = Hand("Segundero", "Reloj_Segundero", 0.27f, 0.012f, 0.045f);
+        g.gameObject.AddComponent<LaundryClock>().Setup(hour, minute, second);
+        var zone = new GameObject("PensarReloj").AddComponent<ThoughtZone>();
+        zone.transform.SetParent(g, false);
+        zone.transform.position = P(1.8f, 1f, 7.4f);
+        zone.Setup(new Vector3(3f, 3f, 2.6f), new[] { "El reloj está parado. Las cuatro y cuarenta." });
     }
 
     /// <summary>
@@ -273,11 +301,11 @@ public static partial class AtmosphereBuilder
     /// Paso 73: el colectivo 44, que pasa por el carril de la parada (z -7.3) hacia +X y no frena.
     /// El modelo mira a -X: con yaw 180 mira a +X y las puertas quedan del lado de la parada.
     /// </summary>
-    private static void BuildPassingBus(Transform g, System.Func<float, float, float, Vector3> P)
+    private static PassingBus BuildPassingBus(Transform g, System.Func<float, float, float, Vector3> P)
     {
         Vector3 start = P(-70f, 0.02f, -7.3f), end = P(70f, 0.02f, -7.3f);
         GameObject bus = Prop(g, "Colectivo", "Colectivo", start, 180f, false);
-        if (bus == null) return;
+        if (bus == null) return null;
         Transform b = bus.transform;
         // los faros (dos spots) y la luz de adentro, en coordenadas del colectivo (frente = -X)
         foreach (float side in new[] { -0.95f, 0.95f })
@@ -324,6 +352,7 @@ public static partial class AtmosphereBuilder
         // adelante (4.1 m delante del centro) frente al costado de la parada.
         var waitZone = new Bounds(P(0.6f, 1f, -10.9f), new Vector3(4.5f, 3f, 3.2f));
         pb.SetupEnding(waitZone, P(-0.7f, 0.02f, -7.3f), FindChildNamed(b, "PuertaDelantera"), FindChildNamed(b, "PuertaTrasera"), seat);
+        return pb;
     }
 
     /// <summary>La nieve que cae afuera: copitos chicos y lentos, que se mueven un poco de costado.</summary>

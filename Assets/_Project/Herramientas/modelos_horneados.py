@@ -768,10 +768,48 @@ def pisada():
     return ob
 
 
+# ================================================================== Paso 77: la terminal
+
+def maquina_bebidas():
+    """La maquina de bebidas de la terminal: lo unico que funciona. Roja y blanca, con la vidriera
+    de latas iluminada, los botones y la boca de abajo. El frente da a +X (en Unity, a -X con yaw 0)."""
+    W, D, H = 0.9, 0.75, 1.85
+    X, Y = D / 2, W / 2
+    rojo = pmat("RojoMaquina", (0.62, 0.10, 0.09), dirt=0.5, streak=0.4, wear=0.4)
+    blanco = pmat("BlancoMaquina", (0.82, 0.80, 0.74), dirt=0.5, streak=0.3, wear=0.3)
+    negro = pmat("NegroMaquina", (0.07, 0.07, 0.07), dirt=0.3, wear=0.3)
+    gris = pmat("GrisMaquina", (0.5, 0.5, 0.5), dirt=0.3, wear=0.5)
+    panel = glow("LuzPanelMaquina", (0.95, 0.97, 1.0))
+    vid = glow("CristalMaquina", (0.7, 0.8, 0.85))
+    p = Part()
+    p.box2((-X, -Y, 0.0), (X, Y, 0.08), negro)                       # el zocalo
+    p.box2((-X, -Y, 0.08), (X - 0.06, Y, H), rojo)                   # el cuerpo
+    p.box2((X - 0.06, -Y, 0.08), (X, Y, 0.55), blanco)               # el frente de abajo
+    p.box2((X - 0.06, -Y, 1.7), (X, Y, H), blanco)                   # la franja de arriba
+    p.box2((X - 0.06, 0.24, 0.55), (X, Y, 1.7), blanco)              # la columna de los botones
+    p.box2((X - 0.06, -Y, 0.55), (X - 0.05, 0.24, 1.7), panel)       # el fondo iluminado
+    latas = [pmat("Lata%d" % i, c, dirt=0.2, streak=0.0, wear=0.2) for i, c in
+             enumerate([(0.7, 0.1, 0.1), (0.1, 0.3, 0.6), (0.85, 0.6, 0.1), (0.2, 0.5, 0.25), (0.9, 0.9, 0.9)])]
+    for row, z in enumerate((0.68, 0.92, 1.16, 1.4)):                # las latas, por fila
+        for k in range(5):
+            y = -Y + 0.08 + k * 0.125
+            p.tube((X - 0.12, y, z), (X - 0.12, y, z + 0.14), 0.035, latas[(k + row) % 5], seg=6)
+            p.box2((X - 0.08, y - 0.05, z - 0.03), (X - 0.05, y + 0.05, z - 0.015), gris)   # la etiqueta del precio
+    p.box2((X - 0.02, -Y + 0.03, 0.58), (X, 0.22, 1.67), vid)        # el vidrio (al ras)
+    for z in (0.72, 0.86, 1.0, 1.14, 1.28, 1.42):                    # botones
+        p.box2((X, 0.29, z), (X + 0.03, 0.4, z + 0.06), panel)
+    p.box2((X, 0.3, 1.52), (X + 0.02, 0.39, 1.62), negro)            # la ranura de las monedas
+    p.box2((X, -0.3, 0.18), (X + 0.04, 0.2, 0.4), negro)             # la boca de abajo
+    ob = p.build("MaquinaBebidas")
+    bake(ob, "MaquinaBebidas", 256, align=True)
+    return ob
+
+
 MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sillas), ("MesaDoblar", mesa),
           ("Lata", lata), ("TuboTecho", tubo), ("ExpendedoraJabon", expendedora),
           ("ParadaColectivo", parada), ("Farola", farola), ("Colectivo", colectivo),
-          ("Furin", furin), ("Media", media), ("Charco", charco), ("Pisada", pisada)]   # Paso 76
+          ("Furin", furin), ("Media", media), ("Charco", charco), ("Pisada", pisada),   # Paso 76
+          ("MaquinaBebidas", maquina_bebidas)]                                          # Paso 77
 
 # Paso 70: con {"LIB_ONLY": True} solo define las funciones (las usa hornear_modelos_viejos.py).
 if not globals().get("LIB_ONLY"):
