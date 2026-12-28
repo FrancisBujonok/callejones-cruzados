@@ -160,11 +160,20 @@ public static partial class AtmosphereBuilder
         // Paso 73: la calle sigue 60 m para cada lado (por ahi viene el colectivo), pero se camina
         // solo entre x -14 y 14.
         const float SL = 60f;
-        Box("veredanieve", 2f, -SL, -0.2f, -2.6f, SL, 0.12f, -0.2f);
-        Box("nieve", 2f, -SL, -0.2f, -9f, SL, 0.02f, -2.6f);
-        foreach (float z in new[] { -5.0f, -6.6f })                              // huellas de las ruedas
-            Box("asfalto", 1f, -SL, 0f, z - 0.15f, SL, 0.03f, z + 0.15f);
-        Box("veredanieve", 2f, -SL, -0.2f, -12.5f, SL, 0.12f, -9f);
+        // Paso 83 (el bug del piso de la nieve): antes era una sola caja de 120 m por lado, con las
+        // huellas de asfalto a 1 cm de la nieve. Con los vertices que saltan a la grilla de la pantalla
+        // (PS1 Lit), una cara tan larga "nada" y tiembla cuando caminas, y las huellas peleaban con la
+        // nieve (z-fighting: se veian rayas que titilaban). Ahora la cara de arriba va en tramos de 4 m (BDraft.Slab), y las huellas
+        // son surcos: la nieve queda 5 cm mas arriba que el asfalto de las ruedas.
+        void Slab(string mat, float tile, float z0, float y1, float z1) =>
+            D(mat, tile, LaundryLevel).Slab(P(-SL, -0.2f, z0), P(SL, y1, z1), 4f);
+        Slab("veredanieve", 2f, -2.6f, 0.12f, -0.2f);
+        Slab("nieve", 2f, -4.85f, 0.08f, -2.6f);
+        Slab("nieve", 2f, -6.45f, 0.08f, -5.15f);
+        Slab("nieve", 2f, -9f, 0.08f, -6.75f);
+        foreach (float z in new[] { -5.0f, -6.6f })                              // los surcos de las ruedas
+            Slab("asfalto", 1f, z - 0.15f, 0.03f, z + 0.15f);
+        Slab("veredanieve", 2f, -12.5f, 0.12f, -9f);
         // el bloque de paneles, con el hueco de la puerta (x 5.2 a 6.8)
         const float DX = 6f;
         Box("panel", 12f, -SL, 0f, -16f, DX - 0.8f, 15f, -12.5f);
@@ -180,7 +189,7 @@ public static partial class AtmosphereBuilder
         }
         ld.stop = BuildPortalDoor(g, "PuertaBloque", P(DX, 0.12f, -12.5f), Vector3.forward, "Parada", Mat("panel"), 1.6f, 2.7f, "Puerta_Orc", 12f);
         Box("hormigon", 1f, DX - 1.1f, 2.75f, -12.5f, DX + 1.1f, 2.9f, -11.6f);  // el alerito de la entrada
-        Box("nieve", 1f, DX - 1.05f, 2.9f, -12.5f, DX + 1.05f, 3.02f, -11.65f);
+        Box("nieve", 1f, DX - 1.05f, 2.9f, -12.45f, DX + 1.05f, 3.0f, -11.65f);   // Paso 83: 10 cm de nieve, no 2
         BLight(g, "LuzEntrada", P(DX, 2.6f, -12.1f), new Color(1f, 0.8f, 0.55f), 0.8f, 3.5f);
 
         Prop(g, "Parada", "ParadaColectivo", P(0.6f, 0.12f, -10.6f), 90f, true);
@@ -249,7 +258,7 @@ public static partial class AtmosphereBuilder
         Box("hormigon", 3f, 2.8f, 0f, fz0, SL, 3.1f, fz1);
         Box("hormigon", 3f, -2.8f, 2.4f, fz0, 2.8f, 3.1f, fz1);                   // sobre la vidriera
         Box("hormigon", 1f, -SL, 3.0f, -0.6f, SL, 3.1f, fz0);                    // la cornisa...
-        Box("nieve", 1f, -SL, 3.1f, -0.62f, SL, 3.2f, fz0);                      // ...con nieve
+        Box("nieve", 1f, -SL, 3.1f, -0.55f, SL, 3.2f, fz0);                      // ...con nieve (Paso 83: 5 cm adentro del borde, no 2 cm afuera)
         Box("panel", 12f, -SL, 3.1f, fz0, SL, 15.1f, fz1);                        // los pisos de arriba
         var rng = new System.Random(73);
         for (int i = 0; i < 10; i++)

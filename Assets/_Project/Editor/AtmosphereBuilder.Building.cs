@@ -1191,6 +1191,14 @@ public static partial class AtmosphereBuilder
             case "aguapileta": return BMat("AguaPileta", "Agua_Pileta", Color.white, true, 0.35f);
             case "corchera": return BMat("Corchera", "Corchera", Color.white);
             case "escuelapared": return BMat("EscuelaPared", "Escuela_Pared", Color.white);
+            // Paso 83: la pasada de la pileta
+            case "deckpileta": return BMat("DeckPileta", "Deck_Pileta", Color.white);
+            case "paredon": return BMat("Paredon", "Paredon", Color.white);
+            case "tablaazul": return BMat("TablaAzul", "Hormigon", new Color(0.2f, 0.38f, 0.78f));
+            case "tablaamarilla": return BMat("TablaAmarilla", "Hormigon", new Color(0.88f, 0.72f, 0.2f));
+            case "banderaroja": return BMat("BanderaRoja", "Hormigon", new Color(0.78f, 0.16f, 0.12f));
+            case "banderablanca": return BMat("BanderaBlanca", "Hormigon", new Color(0.92f, 0.9f, 0.86f));
+            case "banderaazul": return BMat("BanderaAzul", "Hormigon", new Color(0.18f, 0.28f, 0.62f));
             case "tierra": return BMat("TierraOscura", "Hormigon", new Color(0.2f, 0.22f, 0.17f));
             // Paso 79: el noraebang
             case "karaokealfombra": return BMat("KaraokeAlfombra", "Karaoke_Alfombra", Color.white);
@@ -1319,6 +1327,29 @@ public static partial class AtmosphereBuilder
             Face(new Vector3(x0, y0, z0), new Vector3(x1, y0, z0), new Vector3(x1, y0, z1), new Vector3(x0, y0, z1), Vector3.down, 0, 2);
             Face(new Vector3(x1, y1, z1), new Vector3(x0, y1, z1), new Vector3(x0, y0, z1), new Vector3(x1, y0, z1), Vector3.forward, 0, 1);
             Face(new Vector3(x0, y1, z0), new Vector3(x1, y1, z0), new Vector3(x1, y0, z0), new Vector3(x0, y0, z0), Vector3.back, 0, 1);
+        }
+
+        /// <summary>
+        /// Paso 83: como Box, pero la cara de arriba va partida en tramos de 'step' metros a lo largo de x.
+        /// Para pisos muy largos: con los vertices que saltan a la grilla de la pantalla, una cara de
+        /// 120 m tiembla; partida en tramos no. Y al ser una sola caja no quedan caras escondidas entre
+        /// tramos (esas caras de canto se colaban por las juntas como una linea de puntitos).
+        /// </summary>
+        public void Slab(Vector3 min, Vector3 max, float step)
+        {
+            Vector3 lo = Vector3.Min(min, max), hi = Vector3.Max(min, max);
+            float x0 = lo.x, y0 = lo.y, z0 = lo.z, x1 = hi.x, y1 = hi.y, z1 = hi.z;
+            Face(new Vector3(x1, y1, z0), new Vector3(x1, y1, z1), new Vector3(x1, y0, z1), new Vector3(x1, y0, z0), Vector3.right, 2, 1);
+            Face(new Vector3(x0, y1, z1), new Vector3(x0, y1, z0), new Vector3(x0, y0, z0), new Vector3(x0, y0, z1), Vector3.left, 2, 1);
+            for (float a = x0; a < x1 - 0.001f; a += step)
+            {
+                float b = Mathf.Min(a + step, x1);
+                Face(new Vector3(a, y1, z1), new Vector3(b, y1, z1), new Vector3(b, y1, z0), new Vector3(a, y1, z0), Vector3.up, 0, 2);
+                // los costados largos, partidos igual (si no, sus bordes no coinciden con los de arriba)
+                Face(new Vector3(b, y1, z1), new Vector3(a, y1, z1), new Vector3(a, y0, z1), new Vector3(b, y0, z1), Vector3.forward, 0, 1);
+                Face(new Vector3(a, y1, z0), new Vector3(b, y1, z0), new Vector3(b, y0, z0), new Vector3(a, y0, z0), Vector3.back, 0, 1);
+            }
+            Face(new Vector3(x0, y0, z0), new Vector3(x1, y0, z0), new Vector3(x1, y0, z1), new Vector3(x0, y0, z1), Vector3.down, 0, 2);
         }
 
         /// <summary>Cara de 4 puntos; si quedo al reves (mirando para adentro), se da vuelta sola.</summary>
