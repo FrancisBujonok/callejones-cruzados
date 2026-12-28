@@ -110,6 +110,7 @@ public static partial class AtmosphereBuilder
         PoolData pool = BuildPool(world);                             // Paso 78: la pileta de una escuela
         KaraokeData karaoke = BuildKaraoke(world);                    // Paso 79: el noraebang
         RooftopData roof = BuildRooftop(world);                       // Paso 80: la azotea
+        PCBangData pcbang = BuildPCBang(world);                       // Paso 81: el PC bang
         FlushDrafts(world);
         // Paso 65/66: las paredes del cuarto 4B hacen sombra (si no, su luz pasaba a la galeria)
         foreach (MeshRenderer r in world.GetComponentsInChildren<MeshRenderer>())
@@ -134,14 +135,15 @@ public static partial class AtmosphereBuilder
         net.transform.SetParent(world, false);
         net.Setup(new[] { alley.doorF1, alley.doorF2, fair.doorA, fair.doorB, laundry.staff, laundry.toilet, laundry.stop, endRoom.door,
                            pool.schoolDoor, pool.gate, karaoke.entrance, karaoke.exit,
-                           roof.arrival, roof.stairs }, alley.doorF1, fair.doorA,
-            new[] { "Feria", "Callejones", "Lavanderia", "Parada", "4B", "Escuela", "Karaoke", "Azotea" },
+                           roof.arrival, roof.stairs, pcbang.entrance, pcbang.exit }, alley.doorF1, fair.doorA,
+            new[] { "Feria", "Callejones", "Lavanderia", "Parada", "4B", "Escuela", "Karaoke", "Azotea", "PCBang" },
             new[] { "La feria de la otra noche. Cerrada. No hay nadie.", "", "Una lavanderia. Hay una maquina andando y no hay nadie.",
                     "Afuera. Hace un frío de verdad. Enfrente, la lavandería prendida.",   // Paso 73
                     "La 4B. Mi pieza. Todo está como lo dejé.",                            // Paso 74
                     "Una escuela. La pileta de atrás. Ya está oscureciendo.",              // Paso 78
                     "Un noraebang. Todas las salas están prendidas y no hay nadie.",       // Paso 79
-                    "Una azotea. Abajo, una ciudad que no conozco. Hay viento." });         // Paso 80
+                    "Una azotea. Abajo, una ciudad que no conozco. Hay viento.",            // Paso 80
+                    "Un PC bang. Todas las computadoras prendidas, esperando a alguien." }); // Paso 81
         net.SetFinal(endRoom.door, 4); // Paso 74: la 4B sale recien cuando estuviste en todos lados
 
         // Paso 63: los dos sustos (el que barre al agarrar la llave, la vecina frente a la 4B)
@@ -1197,6 +1199,11 @@ public static partial class AtmosphereBuilder
             case "azoteapared": return BMat("AzoteaPared", "Azotea_Pared", Color.white);
             case "edificionoche": return BMat("EdificioNoche", "Edificio_Noche", Color.white, true, 0.6f);
             case "edificionoche2": return BMat("EdificioNoche2", "Edificio_Noche2", Color.white, true, 0.6f);
+            // Paso 81: el PC bang
+            case "pcpiso": return BMat("PCBangPiso", "PCBang_Piso", Color.white);
+            case "pcpared": return BMat("PCBangPared", "PCBang_Pared", Color.white);
+            case "pctecho": return BMat("PCBangTecho", "PCBang_Techo", Color.white);
+            case "plasticonegro": return BMat("PlasticoNegro", null, new Color(0.04f, 0.04f, 0.05f));
             default: return BMat(key, null, Color.magenta);
         }
     }

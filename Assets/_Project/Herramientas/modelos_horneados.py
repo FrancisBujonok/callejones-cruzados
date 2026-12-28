@@ -1136,6 +1136,84 @@ def silla_plastico():
     return ob
 
 
+# ================================================================== Paso 81: el PC bang
+
+def puesto_pc():
+    """Un puesto de PC bang: escritorio de 95 cm con separadores, monitor (la pantalla la pone
+    Unity), teclado con luz, mouse, auriculares colgados y el gabinete con su LED. El que se sienta
+    queda del lado +X (en Unity, -X con yaw 0)."""
+    tabla = pmat("TablaPuesto", (0.12, 0.12, 0.14), dirt=0.3, streak=0.05, wear=0.4)
+    plast = pmat("PlasticoMonitor", (0.05, 0.05, 0.06), dirt=0.2, wear=0.3)
+    sep = pmat("SeparadorPuesto", (0.2, 0.22, 0.26), dirt=0.3, wear=0.3)
+    gab = pmat("Gabinete", (0.08, 0.08, 0.1), dirt=0.3, wear=0.3)
+    luzT = glow("LuzTeclado", (0.4, 0.6, 1.0))
+    luzG = glow("LuzGabinete", (0.9, 0.2, 0.9))
+    p = Part()
+    p.box2((-0.35, -0.475, 0.70), (0.35, 0.475, 0.74), tabla)
+    p.box2((-0.35, -0.475, 0.0), (-0.32, 0.475, 0.70), tabla)          # el frente de atras
+    for y in (-0.475, 0.475):
+        p.box2((-0.35, y - 0.012, 0.0), (0.35, y + 0.012, 0.74), tabla)
+        p.box2((-0.35, y - 0.01, 0.74), (0.1, y + 0.01, 1.25), sep)     # separador
+    p.box2((-0.26, -0.3, 0.79), (-0.22, 0.3, 1.15), plast)             # monitor
+    p.box2((-0.27, -0.04, 0.74), (-0.24, 0.04, 0.80), plast)
+    p.box2((-0.3, -0.12, 0.74), (-0.18, 0.12, 0.75), plast)
+    p.box2((0.02, -0.22, 0.74), (0.17, 0.2, 0.765), plast)             # teclado
+    p.box2((0.03, -0.215, 0.74), (0.16, 0.195, 0.745), luzT)
+    p.box2((0.06, 0.27, 0.74), (0.13, 0.32, 0.77), plast)              # mouse
+    p.box2((-0.3, 0.2, 0.05), (0.15, 0.42, 0.5), gab)                  # gabinete
+    p.box2((0.15, 0.25, 0.1), (0.155, 0.37, 0.45), luzG)
+    p.tube((-0.05, 0.47, 1.12), (-0.05, 0.47, 0.95), 0.06, plast, seg=8)   # auriculares colgados
+    ob = p.build("PuestoPC")
+    bevel(ob, 0.005)
+    bake(ob, "PuestoPC", 256, align=True)
+    return ob
+
+
+def silla_gamer():
+    """La silla gamer de cuero sintetico negro y rojo, con la base de cinco patas. Mira a +X."""
+    negro = pmat("CueroGamer", (0.06, 0.06, 0.07), dirt=0.25, wear=0.5)
+    rojo = pmat("RojoGamer", (0.55, 0.06, 0.08), dirt=0.25, wear=0.4)
+    metal = pmat("BaseGamer", (0.15, 0.15, 0.16), dirt=0.3, wear=0.4)
+    p = Part()
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        p.box((math.cos(a) * 0.15, math.sin(a) * 0.15, 0.06), (0.3, 0.05, 0.04), metal, Matrix.Rotation(a, 4, "Z"))
+    p.tube((0, 0, 0.06), (0, 0, 0.44), 0.03, metal, seg=8)
+    p.box2((-0.24, -0.25, 0.44), (0.24, 0.25, 0.54), negro)            # asiento
+    p.box2((-0.24, -0.1, 0.54), (0.24, 0.1, 0.545), rojo)
+    rot = Matrix.Rotation(math.radians(-12), 4, "Y")
+    p.box((-0.3, 0.0, 0.95), (0.1, 0.48, 0.8), negro, rot)             # respaldo alto
+    p.box((-0.245, 0.0, 0.95), (0.012, 0.16, 0.7), rojo, rot)
+    for y in (-0.27, 0.27):
+        p.box2((-0.15, y - 0.03, 0.66), (0.15, y + 0.03, 0.7), negro)   # apoyabrazos
+        p.box2((-0.02, y - 0.02, 0.54), (0.02, y + 0.02, 0.66), metal)
+    ob = p.build("SillaGamer")
+    bevel(ob, 0.01, 30)
+    bake(ob, "SillaGamer", 256, align=True)
+    return ob
+
+
+def vaso_ramen():
+    """Un vaso de ramen instantaneo a medio comer, con la tapa levantada y los palitos encima."""
+    vaso = pmat("VasoRamen", (0.85, 0.82, 0.75), dirt=0.25, wear=0.2,
+                decals=[])
+    rojo = pmat("BandaRamen", (0.75, 0.15, 0.1), dirt=0.2, wear=0.3)
+    caldo = pmat("CaldoRamen", (0.55, 0.32, 0.12), dirt=0.1, ao=0.2)
+    palito = pmat("Palitos", (0.8, 0.68, 0.45), dirt=0.2)
+    p = Part()
+    res = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=12, radius1=0.04, radius2=0.052, depth=0.1)
+    bmesh.ops.translate(p.bm, vec=Vector((0, 0, 0.05)), verts=res["verts"])
+    p.tag(p._faces(res["verts"]), vaso)
+    p.cyl((0, 0, 0.06), 0.05, 0.02, rojo, seg=12)
+    p.cyl((0, 0, 0.088), 0.049, 0.004, caldo, seg=12)
+    p.box((-0.02, 0.05, 0.12), (0.09, 0.07, 0.003), vaso, Matrix.Rotation(math.radians(70), 4, "X"))   # la tapa
+    for y in (-0.01, 0.01):
+        p.tube((-0.06, y, 0.1), (0.1, y + 0.01, 0.11), 0.004, palito, seg=4)
+    ob = p.build("VasoRamen")
+    bake(ob, "VasoRamen", 64, align=True)
+    return ob
+
+
 MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sillas), ("MesaDoblar", mesa),
           ("Lata", lata), ("TuboTecho", tubo), ("ExpendedoraJabon", expendedora),
           ("ParadaColectivo", parada), ("Farola", farola), ("Colectivo", colectivo),
@@ -1146,7 +1224,8 @@ MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sil
           ("SofaKaraoke", sofa_karaoke), ("MesaKaraoke", mesa_karaoke), ("Pandereta", pandereta),  # Paso 79
           ("Parlante", parlante), ("FreezerHelados", freezer_helados),
           ("TanqueAgua", tanque_agua), ("Antena", antena), ("Camiseta", camiseta), ("Toalla", toalla),  # Paso 80
-          ("MacetaTelgopor", maceta_telgopor), ("SillaPlastico", silla_plastico)]
+          ("MacetaTelgopor", maceta_telgopor), ("SillaPlastico", silla_plastico),
+          ("PuestoPC", puesto_pc), ("SillaGamer", silla_gamer), ("VasoRamen", vaso_ramen)]  # Paso 81
 
 # Paso 70: con {"LIB_ONLY": True} solo define las funciones (las usa hornear_modelos_viejos.py).
 if not globals().get("LIB_ONLY"):
