@@ -42,6 +42,16 @@ public class PortalDoor : MonoBehaviour
     public bool Locked { get; set; }
     [SerializeField] private string lockedLine = "No. Ya llegué.";
 
+    /// <summary>Paso 78: cerrar o abrir con llave desde otro script, con lo que dice al probarla.</summary>
+    public void SetLocked(bool locked, string line)
+    {
+        Locked = locked;
+        if (!string.IsNullOrEmpty(line)) lockedLine = line;
+    }
+
+    /// <summary>Paso 78: a donde da ahora (null si esta cerrada). PoolZone lo usa para el clima.</summary>
+    public PortalDoor Target => IsOpen ? target : null;
+
     private PortalNetwork network;
     private PortalDoor target;
     private Transform player;

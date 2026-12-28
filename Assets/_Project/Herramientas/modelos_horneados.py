@@ -18,7 +18,7 @@
 # - "Luz...": brilla en Unity (tubos, farola). No se hornea.
 # - Los hijos "Vidrio" (ojo del lavarropas/secadora) usan "Horneado_TamborVacio": una textura
 #   pintada aparte (texturas_lavanderia.py); Unity la gira para que el tambor de vueltas.
-import bpy, bmesh, math, os
+import bpy, bmesh, math, os, random
 from mathutils import Vector, Matrix
 
 PROJ = r"C:\Users\franc\Documents\Callejones\Callejones-Cruzados\Assets\_Project"
@@ -805,11 +805,244 @@ def maquina_bebidas():
     return ob
 
 
+# ================================================================== Paso 78: la pileta de la escuela
+
+def _cone(p, c, r1, r2, h, m, seg=6):
+    res = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=seg, radius1=r1, radius2=r2, depth=h)
+    bmesh.ops.translate(p.bm, vec=Vector(c) + Vector((0, 0, h / 2)), verts=res["verts"])
+    p.tag(p._faces(res["verts"]), m)
+
+
+def _ico(p, c, r, m, sub=1):
+    res = bmesh.ops.create_icosphere(p.bm, subdivisions=sub, radius=r)
+    bmesh.ops.translate(p.bm, vec=Vector(c), verts=res["verts"])
+    p.tag(p._faces(res["verts"]), m)
+
+
+def arbol():
+    """Un arbol de afuera del paredon: tronco y tres copas de pocas caras, oscuro (contra el cielo
+    nublado se ve como silueta). 7 m."""
+    tronco = pmat("TroncoArbol", (0.16, 0.12, 0.09), dirt=0.4, streak=0.6, wear=0.1)
+    hoja = pmat("CopaArbol", (0.07, 0.12, 0.07), dirt=0.3, streak=0.0, wear=0.0, var=0.3)
+    p = Part()
+    _cone(p, (0, 0, 0), 0.28, 0.16, 3.6, tronco, seg=6)
+    p.tube((0, 0, 2.6), (0.9, 0.4, 3.6), 0.09, tronco, seg=5)
+    _ico(p, (0.2, 0, 4.4), 2.0, hoja)
+    _ico(p, (1.3, 0.6, 3.9), 1.3, hoja)
+    _ico(p, (-0.9, -0.5, 5.2), 1.5, hoja)
+    _ico(p, (0.1, 0.3, 6.0), 1.1, hoja)
+    ob = p.build("Arbol")
+    bake(ob, "Arbol", 128, align=True)
+    return ob
+
+
+def montanas():
+    """Las montañas del fondo: un anillo de picos (piramides de pocas caras), radio 55 m, para
+    que el horizonte no sea plano. Gris azulado oscuro; la niebla hace el resto."""
+    roca = pmat("RocaMontana", (0.13, 0.14, 0.16), dirt=0.3, streak=0.4, wear=0.0, var=0.2)
+    rnd = random.Random(78)
+    p = Part()
+    n = 34
+    for i in range(n):
+        a = 2 * math.pi * i / n + rnd.uniform(-0.05, 0.05)
+        r = 55 + rnd.uniform(0, 8)
+        h = rnd.uniform(9, 24)
+        _cone(p, (math.cos(a) * r, math.sin(a) * r, -1), rnd.uniform(9, 15), 0.0, h, roca, seg=rnd.choice((4, 5)))
+    ob = p.build("Montanas")
+    bake(ob, "Montanas", 128, align=True)
+    return ob
+
+
+def silueta():
+    """La silueta que esta parada en el banco de largada 4 y no esta mas cuando volves a mirar.
+    Una persona de pocas cajas, toda negra, un poco encorvada, con los brazos colgando. Mira a +X
+    (en Unity, a -X con yaw 0)."""
+    negro = pmat("NegroSilueta", (0.015, 0.015, 0.018), dirt=0.0, streak=0.0, wear=0.0, ao=0.0)
+    p = Part()
+    rot = Matrix.Rotation(math.radians(8), 4, "Y")                     # encorvada hacia adelante
+    p.box2((-0.08, -0.17, 0.0), (0.1, -0.04, 0.86), negro)            # piernas
+    p.box2((-0.08, 0.04, 0.0), (0.1, 0.17, 0.86), negro)
+    p.box((0.03, 0, 1.18), (0.22, 0.4, 0.66), negro, rot)             # torso
+    p.box2((-0.02, -0.29, 0.66), (0.09, -0.2, 1.42), negro)           # brazos largos
+    p.box2((-0.02, 0.2, 0.66), (0.09, 0.29, 1.42), negro)
+    p.box((0.1, 0, 1.6), (0.2, 0.19, 0.25), negro, rot)               # cabeza
+    p.box((0.05, 0, 1.52), (0.22, 0.23, 0.18), negro, rot)            # el pelo, largo
+    ob = p.build("Silueta")
+    bake(ob, "Silueta", 64, align=True)
+    return ob
+
+
+def llave():
+    """La llave del porton: de bronce, vieja, con un llaverito de plastico rojo con un numero."""
+    bronce = pmat("BronceLlave", (0.62, 0.48, 0.22), dirt=0.3, streak=0.0, wear=0.6)
+    rojo = pmat("PlasticoLlavero", (0.65, 0.1, 0.08), dirt=0.2, streak=0.0, wear=0.3)
+    p = Part()
+    p.box2((0.0, -0.006, 0.0), (0.075, 0.006, 0.006), bronce)        # la caña
+    p.box2((0.055, -0.006, -0.016), (0.062, 0.006, 0.0), bronce)      # dientes
+    p.box2((0.066, -0.006, -0.012), (0.072, 0.006, 0.0), bronce)
+    p.box2((-0.03, -0.018, 0.0), (0.0, 0.018, 0.006), bronce)         # la cabeza
+    p.tube((-0.045, 0, 0.003), (-0.045, 0, 0.004), 0.016, bronce, seg=8)   # el aro
+    p.box2((-0.11, -0.02, 0.0), (-0.06, 0.02, 0.008), rojo)           # el llaverito
+    ob = p.build("Llave")
+    bake(ob, "Llave", 64, align=True)
+    return ob
+
+
+def silla_banero():
+    """La silla alta del profesor/banero, de caño pintado de blanco y oxidado. Mira a +X."""
+    blanco = pmat("BlancoSilla", (0.82, 0.82, 0.78), dirt=0.6, streak=0.7, wear=0.5)
+    madera = pmat("MaderaSilla", (0.42, 0.3, 0.18), dirt=0.5, streak=0.3, wear=0.3)
+    p = Part()
+    for y in (-0.35, 0.35):
+        p.tube((-0.55, y, 0), (-0.15, y * 0.85, 1.85), 0.03, blanco, seg=6)   # patas de atras
+        p.tube((0.45, y, 0), (0.05, y * 0.85, 1.85), 0.03, blanco, seg=6)     # patas de adelante
+        p.tube((-0.15, y * 0.85, 1.85), (-0.2, y * 0.85, 2.55), 0.025, blanco, seg=6)   # respaldo
+        p.tube((-0.15, y * 0.85, 2.15), (0.2, y * 0.85, 2.15), 0.02, blanco, seg=6)     # apoyabrazos
+    for z in (0.35, 0.75, 1.15, 1.55):                                 # escalones (adelante)
+        x = 0.45 - 0.4 * z / 1.85
+        p.box2((x - 0.04, -0.3, z), (x + 0.04, 0.3, z + 0.03), madera)
+    p.box2((-0.2, -0.32, 1.85), (0.15, 0.32, 1.9), madera)             # asiento
+    p.box2((-0.22, -0.3, 2.25), (-0.18, 0.3, 2.5), madera)             # respaldo
+    ob = p.build("SillaBanero")
+    bake(ob, "SillaBanero", 128, align=True)
+    return ob
+
+
+def bloque_largada():
+    """Un banco de largada de la pileta: pedestal de cemento con la tapa inclinada y la manija.
+    El numero lo pone Unity (cartel). Mira a +X (hacia el agua en Unity se gira)."""
+    cemento = pmat("CementoBloque", (0.66, 0.65, 0.6), dirt=0.6, streak=0.5, wear=0.4)
+    goma = pmat("GomaBloque", (0.18, 0.32, 0.5), dirt=0.4, streak=0.1, wear=0.4)
+    cromo = pmat("CromoBloque", (0.7, 0.7, 0.72), dirt=0.3, wear=0.3)
+    p = Part()
+    p.box2((-0.25, -0.25, 0.0), (0.25, 0.25, 0.62), cemento)
+    rot = Matrix.Rotation(math.radians(-10), 4, "Y")
+    p.box((0.02, 0, 0.66), (0.56, 0.52, 0.06), goma, rot)              # la tapa inclinada
+    p.tube((-0.28, -0.18, 0.4), (-0.28, -0.18, 0.62), 0.015, cromo, seg=6)   # la manija de espalda
+    p.tube((-0.28, 0.18, 0.4), (-0.28, 0.18, 0.62), 0.015, cromo, seg=6)
+    p.tube((-0.28, -0.18, 0.4), (-0.28, 0.18, 0.4), 0.015, cromo, seg=6)
+    ob = p.build("BloqueLargada")
+    bake(ob, "BloqueLargada", 128, align=True)
+    return ob
+
+
+def escalerilla():
+    """La escalerita de caño para salir del agua: dos caños que pasan por arriba del borde y
+    bajan, con tres escalones. El borde de la pileta esta en x = 0 (el agua hacia +X)."""
+    cromo = pmat("CromoEscalera", (0.72, 0.72, 0.74), dirt=0.4, streak=0.4, wear=0.3)
+    p = Part()
+    for y in (-0.25, 0.25):
+        p.tube((-0.45, y, 0), (-0.45, y, 0.85), 0.025, cromo, seg=6)
+        p.tube((-0.45, y, 0.85), (-0.15, y, 1.0), 0.025, cromo, seg=6)
+        p.tube((-0.15, y, 1.0), (0.1, y, 0.9), 0.025, cromo, seg=6)
+        p.tube((0.1, y, 0.9), (0.14, y, -1.1), 0.025, cromo, seg=6)
+    for z in (-0.25, -0.55, -0.85):
+        p.box2((0.08, -0.25, z), (0.2, 0.25, z + 0.03), cromo)
+    ob = p.build("Escalerilla")
+    bake(ob, "Escalerilla", 64, align=True)
+    return ob
+
+
+# ================================================================== Paso 79: el noraebang
+
+def sofa_karaoke():
+    """El sillon de las salas: un banco largo de cuero sintetico rojo oscuro, con el respaldo
+    acolchado en tres partes y una costura rota. 2.4 m de largo. Mira a +X."""
+    cuero = pmat("CueroSofa", (0.42, 0.06, 0.1), dirt=0.35, streak=0.05, wear=0.55, var=0.15)
+    base = pmat("BaseSofa", (0.08, 0.07, 0.08), dirt=0.4, streak=0.1)
+    p = Part()
+    p.box2((-0.3, -1.2, 0.0), (0.3, 1.2, 0.08), base)
+    p.box2((-0.3, -1.2, 0.08), (0.3, 1.2, 0.42), cuero)                 # el asiento
+    for y in (-0.8, 0.0, 0.8):                                         # el respaldo en tres
+        p.box2((-0.3, y - 0.39, 0.42), (-0.12, y + 0.39, 0.95), cuero)
+    p.box2((-0.31, -0.3, 0.3), (-0.27, -0.1, 0.36), pmat("EspumaSofa", (0.75, 0.68, 0.4), dirt=0.3))   # la costura rota
+    ob = p.build("SofaKaraoke")
+    bevel(ob, 0.02, 30)
+    bake(ob, "SofaKaraoke", 256, align=True)
+    return ob
+
+
+def mesa_karaoke():
+    """La mesa baja del medio: tapa de vidrio negro con el control remoto, el libro de canciones,
+    dos microfonos inalambricos y una pandereta. Mira a +X."""
+    tapa = pmat("TapaMesaK", (0.05, 0.05, 0.06), dirt=0.3, streak=0.0, wear=0.3)
+    pata = pmat("PataMesaK", (0.4, 0.4, 0.42), dirt=0.3, wear=0.4)
+    libro = pmat("LibroCanciones", (0.15, 0.3, 0.6), dirt=0.3, wear=0.5)
+    control = pmat("ControlRemoto", (0.15, 0.15, 0.17), dirt=0.2, wear=0.4)
+    mic = pmat("Microfono", (0.6, 0.6, 0.63), dirt=0.2, wear=0.4)
+    p = Part()
+    p.box2((-0.4, -0.7, 0.4), (0.4, 0.7, 0.44), tapa)
+    for x in (-0.33, 0.33):
+        for y in (-0.62, 0.62):
+            p.box2((x - 0.03, y - 0.03, 0.0), (x + 0.03, y + 0.03, 0.4), pata)
+    p.box2((-0.2, 0.1, 0.44), (0.12, 0.42, 0.48), libro)
+    p.box2((0.15, -0.5, 0.44), (0.22, -0.28, 0.465), control)
+    for y in (-0.15, 0.0):
+        p.tube((-0.25, y, 0.465), (0.0, y, 0.465), 0.02, mic, seg=8)
+        p.tube((0.0, y, 0.465), (0.06, y, 0.465), 0.032, mic, seg=8)
+    ob = p.build("MesaKaraoke")
+    bevel(ob, 0.006)
+    bake(ob, "MesaKaraoke", 256, align=True)
+    return ob
+
+
+def pandereta():
+    """Una pandereta de plastico con sus platillos (la que suena sola en la sala 6)."""
+    aro = pmat("AroPandereta", (0.85, 0.75, 0.15), dirt=0.3, wear=0.4)
+    plat = pmat("PlatilloPandereta", (0.75, 0.75, 0.72), dirt=0.2, wear=0.5)
+    p = Part()
+    res = bmesh.ops.create_cone(p.bm, cap_ends=False, segments=16, radius1=0.12, radius2=0.12, depth=0.05)
+    bmesh.ops.translate(p.bm, vec=Vector((0, 0, 0.025)), verts=res["verts"])
+    p.tag(p._faces(res["verts"]), aro)
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        p.cyl((math.cos(a) * 0.12, math.sin(a) * 0.12, 0.018), 0.025, 0.014, plat, seg=8)
+    ob = p.build("Pandereta")
+    bake(ob, "Pandereta", 64, align=True)
+    return ob
+
+
+def parlante():
+    """El parlante de pared de las salas: caja negra con la tela gris y el logo gastado."""
+    caja = pmat("CajaParlante", (0.07, 0.07, 0.08), dirt=0.3, wear=0.5)
+    tela = pmat("TelaParlante", (0.22, 0.22, 0.24), dirt=0.2, var=0.3)
+    p = Part()
+    p.box2((-0.25, -0.2, 0.0), (0.0, 0.2, 0.55), caja)
+    p.box2((0.0, -0.17, 0.04), (0.02, 0.17, 0.51), tela)
+    ob = p.build("Parlante")
+    bevel(ob, 0.008)
+    bake(ob, "Parlante", 128, align=True)
+    return ob
+
+
+def freezer_helados():
+    """La heladera horizontal de helados gratis de la recepcion: blanca, con tapa de vidrio
+    corrediza y escarcha. Adentro brilla una luz fria. Mira a +X."""
+    blanco = pmat("BlancoFreezer", (0.85, 0.86, 0.86), dirt=0.45, streak=0.4, wear=0.3)
+    gris = pmat("ZocaloFreezer", (0.25, 0.25, 0.27), dirt=0.5)
+    escarcha = pmat("EscarchaFreezer", (0.8, 0.88, 0.95), dirt=0.05, var=0.3, ao=0.2)
+    luz = glow("LuzFreezer", (0.7, 0.85, 1.0))
+    p = Part()
+    p.box2((-0.35, -0.6, 0.0), (0.35, 0.6, 0.08), gris)
+    p.box2((-0.35, -0.6, 0.08), (0.35, 0.6, 0.85), blanco)
+    p.box2((-0.3, -0.55, 0.855), (0.3, 0.55, 0.87), escarcha)
+    p.box2((-0.3, -0.555, 0.87), (0.3, -0.53, 0.88), luz)
+    p.box2((0.35, -0.3, 0.6), (0.37, 0.3, 0.75), pmat("CalcoFreezer", (0.2, 0.45, 0.8), dirt=0.2, wear=0.4))
+    ob = p.build("FreezerHelados")
+    bevel(ob, 0.01)
+    bake(ob, "FreezerHelados", 256, align=True)
+    return ob
+
+
 MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sillas), ("MesaDoblar", mesa),
           ("Lata", lata), ("TuboTecho", tubo), ("ExpendedoraJabon", expendedora),
           ("ParadaColectivo", parada), ("Farola", farola), ("Colectivo", colectivo),
           ("Furin", furin), ("Media", media), ("Charco", charco), ("Pisada", pisada),   # Paso 76
-          ("MaquinaBebidas", maquina_bebidas)]                                          # Paso 77
+          ("MaquinaBebidas", maquina_bebidas),                                          # Paso 77
+          ("Arbol", arbol), ("Montanas", montanas), ("Silueta", silueta), ("Llave", llave),  # Paso 78
+          ("SillaBanero", silla_banero), ("BloqueLargada", bloque_largada), ("Escalerilla", escalerilla),
+          ("SofaKaraoke", sofa_karaoke), ("MesaKaraoke", mesa_karaoke), ("Pandereta", pandereta),  # Paso 79
+          ("Parlante", parlante), ("FreezerHelados", freezer_helados)]
 
 # Paso 70: con {"LIB_ONLY": True} solo define las funciones (las usa hornear_modelos_viejos.py).
 if not globals().get("LIB_ONLY"):
