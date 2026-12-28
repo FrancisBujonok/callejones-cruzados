@@ -34,14 +34,14 @@ public static partial class AtmosphereBuilder
         void Box(string mat, float tile, float x0, float y0, float z0, float x1, float y1, float z1) =>
             D(mat, tile, PoolLevel).Box(P(x0, y0, z0), P(x1, y1, z1));
 
-        // ---- el piso de cemento (con los huecos de las dos piletas)
-        Box("hormigon", 1.5f, -30f, -0.2f, 5f, 20f, 0f, 14f);
-        Box("hormigon", 1.5f, -30f, -0.2f, -20f, 20f, 0f, -5f);
-        Box("hormigon", 1.5f, 12.5f, -0.2f, -5f, 20f, 0f, 5f);
-        Box("hormigon", 1.5f, -17f, -0.2f, -5f, -12.5f, 0f, 5f);
-        Box("hormigon", 1.5f, -30f, -0.2f, -5f, -24f, 0f, 5f);
-        Box("hormigon", 1.5f, -24f, -0.2f, -5f, -17f, 0f, -3f);
-        Box("hormigon", 1.5f, -24f, -0.2f, 3f, -17f, 0f, 5f);
+        // ---- el piso de cemento (con los huecos de las dos piletas). Paso 83: losas de 2 m con verdin en las juntas
+        Box("deckpileta", 4f, -30f, -0.2f, 5f, 20f, 0f, 14f);
+        Box("deckpileta", 4f, -30f, -0.2f, -20f, 20f, 0f, -5f);
+        Box("deckpileta", 4f, 12.5f, -0.2f, -5f, 20f, 0f, 5f);
+        Box("deckpileta", 4f, -17f, -0.2f, -5f, -12.5f, 0f, 5f);
+        Box("deckpileta", 4f, -30f, -0.2f, -5f, -24f, 0f, 5f);
+        Box("deckpileta", 4f, -24f, -0.2f, -5f, -17f, 0f, -3f);
+        Box("deckpileta", 4f, -24f, -0.2f, 3f, -17f, 0f, 5f);
 
         // ---- la pileta grande: fondo, paredes de azulejo (el borde de arriba es el cemento), agua
         Box("piletaazulejo", 1f, -12.5f, -1.9f, -5f, 12.5f, -1.7f, 5f);
@@ -150,11 +150,11 @@ public static partial class AtmosphereBuilder
         }
 
         // ---- el paredon y el porton del fondo (con candado)
-        Box("hormigon", 2f, -30.2f, 0f, -20.2f, -1.5f, 2.6f, -20f);
-        Box("hormigon", 2f, 1.5f, 0f, -20.2f, 20.2f, 2.6f, -20f);
-        Box("hormigon", 2f, -30.2f, 0f, -20f, -30f, 2.6f, 14f);
-        Box("hormigon", 2f, 20f, 0f, -20f, 20.2f, 2.6f, 14f);
-        data.gate = BuildPortalDoor(g, "PortonEscuela", P(0f, 0f, -20f), Vector3.forward, "Escuela", Mat("hormigon"), 3f, 2.6f, "Cartel_Salida", 2f);
+        Box("paredon", 2.6f, -30.2f, 0f, -20.2f, -1.5f, 2.6f, -20f);
+        Box("paredon", 2.6f, 1.5f, 0f, -20.2f, 20.2f, 2.6f, -20f);
+        Box("paredon", 2.6f, -30.2f, 0f, -20f, -30f, 2.6f, 14f);
+        Box("paredon", 2.6f, 20f, 0f, -20f, 20.2f, 2.6f, 14f);
+        data.gate = BuildPortalDoor(g, "PortonEscuela", P(0f, 0f, -20f), Vector3.forward, "Escuela", Mat("paredon"), 3f, 2.6f, "Cartel_Salida", 2.6f);
         GameObject padlock = null;
         Transform gateHinge = FindChildNamed(data.gate.transform, "Bisagra");
         if (gateHinge != null)
@@ -167,6 +167,8 @@ public static partial class AtmosphereBuilder
         Think("PensarParedonS", P(-15f, 1f, -19.4f), new Vector3(29f, 3f, 1.2f), "Del otro lado hay árboles y nada más.");
         Think("PensarParedonO", P(-29.4f, 1f, -3f), new Vector3(1.2f, 3f, 34f), "Del otro lado hay árboles y nada más.");
         Think("PensarParedonE", P(19.4f, 1f, -3f), new Vector3(1.2f, 3f, 34f), "Es muy alto para saltarlo.");
+
+        BuildPoolDecor(g, P, Box);
 
         // ---- los reflectores: uno anda (como una linterna sobre el piso), el otro titila
         Light flood = Floodlight(g, P(17.5f, 0f, 11.5f), P(0f, 0f, 0f), false);
@@ -284,5 +286,91 @@ public static partial class AtmosphereBuilder
         r.sharedMaterial = m;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         r.receiveShadows = false;
+    }
+
+    // ------------------------------------------------------------------ Paso 83: la pasada de decoracion
+    // Inspiracion: las piletas de escuela japonesas de las peliculas de Shunji Iwai (All About Lily Chou-Chou)
+    // y la pileta de The Mimic: banderines de espalda, tablas de nado apiladas, bancos contra la pared,
+    // hojas que el viento junto en las esquinas y charcos que no se secan. Nada de esto se mueve: es
+    // para que el lugar parezca usado hasta ayer y no un decorado vacio.
+    private static void BuildPoolDecor(Transform g, System.Func<float, float, float, Vector3> P,
+        System.Action<string, float, float, float, float, float, float, float> Box)
+    {
+        // los banderines de espalda, a 5 m de cada punta (un piolin con triangulitos de colores)
+        string[] flagMats = { "banderaroja", "banderablanca", "banderaazul" };
+        foreach (float x in new[] { -7.5f, 7.5f })
+        {
+            foreach (float z in new[] { -5.7f, 5.7f })
+                Box("metal", 1f, x - 0.04f, 0f, z - 0.04f, x + 0.04f, 1.95f, z + 0.04f);
+            Box("metal", 1f, x - 0.008f, 1.86f, -5.7f, x + 0.008f, 1.875f, 5.7f);
+            int k = 0;
+            for (float z = -5.3f; z <= 5.31f; z += 0.4f, k++)
+            {
+                Box(flagMats[k % 3], 1f, x - 0.006f, 1.72f, z - 0.1f, x + 0.006f, 1.86f, z + 0.1f);
+                Box(flagMats[k % 3], 1f, x - 0.006f, 1.66f, z - 0.04f, x + 0.006f, 1.72f, z + 0.04f);
+            }
+        }
+
+        // bancos de madera contra la escuela (lejos de las puertas de los vestuarios y de la entrada)
+        foreach (Vector2 span in new[] { new Vector2(-24f, -18.5f), new Vector2(-14f, -10.5f), new Vector2(11f, 16.5f) })
+        {
+            Box("sentomadera", 1f, span.x, 0.4f, 13.1f, span.y, 0.46f, 13.6f);
+            for (float x = span.x + 0.15f; x < span.y; x += 1.6f)
+                Box("sentomaderaoscura", 1f, x, 0f, 13.15f, x + 0.08f, 0.4f, 13.55f);
+            Box("sentomaderaoscura", 1f, span.y - 0.23f, 0f, 13.15f, span.y - 0.15f, 0.4f, 13.55f);
+        }
+        Prop(g, "CanastaOlvidada", "Canasta", P(-12.6f, 0.46f, 13.35f), 20f, false);
+        Prop(g, "BaldeDucha", "Balde", P(-15.6f, 0f, 6.2f), 0f, false);
+
+        // las tablas de nado apiladas al lado de la silla del profesor (y una que se cayo)
+        for (int i = 0; i < 7; i++)
+        {
+            float dx = (i % 2) * 0.03f, dz = (i % 3) * 0.025f;
+            Box(i % 2 == 0 ? "tablaazul" : "tablaamarilla", 1f, 1.6f + dx, i * 0.035f, -7.2f + dz, 1.9f + dx, i * 0.035f + 0.03f, -6.75f + dz);
+        }
+        Box("tablaazul", 1f, 2.5f, 0f, -6.4f, 2.95f, 0.03f, -6.1f);
+
+        // el salvavidas en la pared de la escuela y otro en el paredon
+        BSign(g, "Salvavidas", SignMat("Salvavidas"), P(-12f, 1.7f, 13.97f), new Vector2(0.7f, 0.7f), Vector3.back);
+        BSign(g, "Salvavidas", SignMat("Salvavidas"), P(6f, 1.5f, -19.97f), new Vector2(0.7f, 0.7f), Vector3.forward);
+        // los carteles del gimnasio: el estiramiento de antes de nadar y la clase suspendida
+        BSign(g, "CartelTaiso", SignMat("Cartel_Taiso"), P(3.2f, 1.75f, 13.97f), new Vector2(0.6f, 0.8f), Vector3.back);
+        BSign(g, "CartelHorario", SignMat("Cartel_Horario"), P(4.6f, 2.25f, 13.97f), new Vector2(0.8f, 0.4f), Vector3.back);
+
+        // charcos y hojas secas (calcos con transparencia, apenas por delante del piso)
+        Material puddle = DecalMat("CharcoPiso", "Charco_Piso");
+        Material leaves = DecalMat("HojasPiso", "Hojas_Piso");
+        foreach (Vector4 c in new[]
+        {
+            new Vector4(-10f, 5.9f, 1.6f, 0.9f), new Vector4(10.4f, -5.9f, 1.3f, 0.8f), new Vector4(-15.9f, 5.5f, 1.1f, 0.9f),
+            new Vector4(13.6f, 1.2f, 1.2f, 2.0f), new Vector4(-20.5f, 4.0f, 2.2f, 0.7f), new Vector4(0.8f, -8.4f, 1.8f, 1.0f),
+        })
+            BSign(g, "Charco", puddle, P(c.x, 0.006f, c.y), new Vector2(c.z, c.w), Vector3.up);
+        foreach (Vector4 c in new[]
+        {
+            new Vector4(-29.2f, -19.2f, 1.6f, 1.4f), new Vector4(19.2f, -19.2f, 1.6f, 1.4f), new Vector4(-6f, -19.4f, 2.6f, 1.0f),
+            new Vector4(12f, -19.4f, 2.2f, 0.9f), new Vector4(-29.4f, 4f, 0.9f, 2.4f), new Vector4(19.4f, 8f, 0.9f, 2.2f),
+            new Vector4(-26f, 13.4f, 2.0f, 0.9f), new Vector4(7.2f, -11f, 1.0f, 0.8f),
+        })
+            BSign(g, "Hojas", leaves, P(c.x, 0.008f, c.y), new Vector2(c.z, c.w), Vector3.up);
+    }
+
+    /// <summary>Paso 83: un calco transparente (la textura trae su alfa) que se dibuja apenas por delante.</summary>
+    private static Material DecalMat(string name, string tex)
+    {
+        Material m = BMat(name, tex, Color.white, false, 1f, true);
+        m.SetFloat("_Surface", 1f);
+        m.SetFloat("_Blend", 0f);
+        m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+        m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_ZWrite", 0f);
+        m.SetFloat("_PS1DepthOffset", -2f);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        UnityEditor.EditorUtility.SetDirty(m);
+        return m;
     }
 }
