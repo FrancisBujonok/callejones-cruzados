@@ -1034,6 +1034,108 @@ def freezer_helados():
     return ob
 
 
+# ================================================================== Paso 80: la azotea
+
+def tanque_agua():
+    """El tanque de agua de acero inoxidable de las azoteas de Taipei: un cilindro acostado sobre
+    una base de hierro, con el caño y la escalerita. Mira a +X."""
+    acero = pmat("AceroTanque", (0.66, 0.67, 0.68), dirt=0.45, streak=0.6, wear=0.3)
+    hierro = pmat("HierroBase", (0.25, 0.18, 0.14), dirt=0.6, streak=0.4, wear=0.4)
+    cano = pmat("CanoTanque", (0.75, 0.75, 0.72), dirt=0.4, wear=0.3)
+    p = Part()
+    for x in (-0.6, 0.6):
+        for y in (-0.45, 0.45):
+            p.box2((x - 0.04, y - 0.04, 0.0), (x + 0.04, y + 0.04, 1.0), hierro)
+    p.box2((-0.75, -0.5, 0.95), (0.75, 0.5, 1.02), hierro)
+    res = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=12, radius1=0.55, radius2=0.55, depth=1.7)
+    bmesh.ops.transform(p.bm, matrix=Matrix.Translation(Vector((0, 0, 1.58))) @ Matrix.Rotation(math.pi / 2, 4, "Y"), verts=res["verts"])
+    p.tag(p._faces(res["verts"]), acero)
+    p.tube((0.86, 0.0, 1.4), (0.86, 0.0, 0.0), 0.04, cano, seg=6)
+    p.tube((0.86, 0.0, 1.4), (0.78, 0.0, 1.4), 0.04, cano, seg=6)
+    p.cyl((0.0, 0.0, 2.1), 0.12, 0.08, acero, seg=10)                  # la tapa
+    ob = p.build("TanqueAgua")
+    bake(ob, "TanqueAgua", 256, align=True)
+    return ob
+
+
+def antena():
+    """Una antena de tele de las viejas (espina de pescado) en un caño de 3 m, torcida."""
+    metal = pmat("MetalAntena", (0.5, 0.5, 0.52), dirt=0.5, streak=0.3, wear=0.5)
+    p = Part()
+    p.tube((0, 0, 0), (0.05, 0, 3.0), 0.03, metal, seg=6)
+    p.tube((0.05, -0.6, 2.85), (0.05, 0.7, 2.95), 0.015, metal, seg=4)    # el brazo, torcido
+    for k in range(7):
+        y = -0.5 + k * 0.18
+        w = 0.5 - k * 0.05
+        p.tube((0.05 - w / 2, y, 2.86 + k * 0.012), (0.05 + w / 2, y, 2.86 + k * 0.012), 0.008, metal, seg=4)
+    p.box2((-0.15, -0.15, 0.0), (0.15, 0.15, 0.05), metal)
+    ob = p.build("Antena")
+    bake(ob, "Antena", 64, align=True)
+    return ob
+
+
+def camiseta():
+    """Una remera colgada de la soga (plana, con broches). Cuelga desde arriba (z 0 = la soga)."""
+    tela = pmat("TelaRemera", (0.85, 0.85, 0.82), dirt=0.2, streak=0.1, wear=0.0, var=0.2, ao=0.3)
+    broche = pmat("Broche", (0.2, 0.5, 0.8), dirt=0.1)
+    p = Part()
+    p.box2((-0.01, -0.25, -0.7), (0.01, 0.25, -0.02), tela)             # el cuerpo
+    p.box2((-0.01, -0.42, -0.25), (0.01, -0.25, -0.02), tela)           # las mangas
+    p.box2((-0.01, 0.25, -0.25), (0.01, 0.42, -0.02), tela)
+    for y in (-0.2, 0.2):
+        p.box2((-0.02, y - 0.015, -0.05), (0.02, y + 0.015, 0.03), broche)
+    ob = p.build("Camiseta")
+    bake(ob, "Camiseta", 64, align=True)
+    return ob
+
+
+def toalla():
+    """Una toalla doblada sobre la soga, con rayas."""
+    tela = pmat("TelaToalla", (0.8, 0.8, 0.78), dirt=0.25, streak=0.1, wear=0.0, var=0.25, ao=0.3,
+                decals=())
+    p = Part()
+    p.box2((-0.015, -0.3, -0.55), (0.015, 0.3, 0.0), tela)
+    p.box2((0.0, -0.3, -0.4), (0.03, 0.3, 0.0), tela)                   # la otra mitad, del otro lado
+    ob = p.build("Toalla")
+    bake(ob, "Toalla", 64, align=True)
+    return ob
+
+
+def maceta_telgopor():
+    """Una caja de telgopor usada de maceta, con verdura que crece (las huertas de las azoteas)."""
+    telgo = pmat("Telgopor", (0.86, 0.86, 0.82), dirt=0.6, streak=0.3, wear=0.2)
+    tierra = pmat("TierraMaceta", (0.18, 0.12, 0.08), dirt=0.2)
+    hoja = pmat("HojaMaceta", (0.18, 0.4, 0.15), dirt=0.2, var=0.35)
+    rnd = random.Random(80)
+    p = Part()
+    p.box2((-0.3, -0.22, 0.0), (0.3, 0.22, 0.3), telgo)
+    p.box2((-0.27, -0.19, 0.3), (0.27, 0.19, 0.31), tierra)
+    for k in range(7):
+        x, y = rnd.uniform(-0.22, 0.22), rnd.uniform(-0.14, 0.14)
+        h = rnd.uniform(0.15, 0.35)
+        rot = Matrix.Rotation(rnd.uniform(-0.4, 0.4), 4, "X") @ Matrix.Rotation(rnd.uniform(0, 3.14), 4, "Z")
+        p.box((x, y, 0.31 + h / 2), (0.1, 0.012, h), hoja, rot)
+    ob = p.build("MacetaTelgopor")
+    bake(ob, "MacetaTelgopor", 128, align=True)
+    return ob
+
+
+def silla_plastico():
+    """La silla de plastico rojo de siempre, un poco descolorida, mirando la ciudad. Mira a +X."""
+    roja = pmat("PlasticoRojo", (0.62, 0.1, 0.08), dirt=0.3, streak=0.2, wear=0.4, var=0.12)
+    p = Part()
+    for x in (-0.2, 0.2):
+        for y in (-0.2, 0.2):
+            p.tube((x * 1.1, y * 1.1, 0.0), (x, y, 0.44), 0.02, roja, seg=6)
+    p.box2((-0.22, -0.22, 0.44), (0.22, 0.22, 0.47), roja)
+    rot = Matrix.Rotation(math.radians(-10), 4, "Y")
+    p.box((-0.24, 0.0, 0.7), (0.03, 0.44, 0.45), roja, rot)            # el respaldo
+    ob = p.build("SillaPlastico")
+    bevel(ob, 0.008)
+    bake(ob, "SillaPlastico", 128, align=True)
+    return ob
+
+
 MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sillas), ("MesaDoblar", mesa),
           ("Lata", lata), ("TuboTecho", tubo), ("ExpendedoraJabon", expendedora),
           ("ParadaColectivo", parada), ("Farola", farola), ("Colectivo", colectivo),
@@ -1042,7 +1144,9 @@ MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sil
           ("Arbol", arbol), ("Montanas", montanas), ("Silueta", silueta), ("Llave", llave),  # Paso 78
           ("SillaBanero", silla_banero), ("BloqueLargada", bloque_largada), ("Escalerilla", escalerilla),
           ("SofaKaraoke", sofa_karaoke), ("MesaKaraoke", mesa_karaoke), ("Pandereta", pandereta),  # Paso 79
-          ("Parlante", parlante), ("FreezerHelados", freezer_helados)]
+          ("Parlante", parlante), ("FreezerHelados", freezer_helados),
+          ("TanqueAgua", tanque_agua), ("Antena", antena), ("Camiseta", camiseta), ("Toalla", toalla),  # Paso 80
+          ("MacetaTelgopor", maceta_telgopor), ("SillaPlastico", silla_plastico)]
 
 # Paso 70: con {"LIB_ONLY": True} solo define las funciones (las usa hornear_modelos_viejos.py).
 if not globals().get("LIB_ONLY"):

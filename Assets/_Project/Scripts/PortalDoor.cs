@@ -49,6 +49,11 @@ public class PortalDoor : MonoBehaviour
         if (!string.IsNullOrEmpty(line)) lockedLine = line;
     }
 
+    /// <summary>Paso 80: si tiene, la puerta da siempre a esta (la escalera de la azotea que vuelve
+    /// a la azotea). null = la elige PortalNetwork, como siempre.</summary>
+    public void SetFixedTarget(PortalDoor door) => fixedTarget = door;
+    private PortalDoor fixedTarget;
+
     /// <summary>Paso 78: a donde da ahora (null si esta cerrada). PoolZone lo usa para el clima.</summary>
     public PortalDoor Target => IsOpen ? target : null;
 
@@ -115,7 +120,7 @@ public class PortalDoor : MonoBehaviour
     public void Open()
     {
         if (network == null) return;
-        target = network.Pick(this);
+        target = fixedTarget != null ? fixedTarget : network.Pick(this);   // Paso 80
         if (target == null) return;
         EnsureCamera();
         IsOpen = true;
