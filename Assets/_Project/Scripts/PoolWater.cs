@@ -13,6 +13,10 @@ public class PoolWater : MonoBehaviour
 
     private Material water;
     private Vector3 basePos;
+    private float stirUntil;
+
+    /// <summary>Paso 82: el agua se mueve mas fuerte un rato (alguien salio de la pileta del sentō).</summary>
+    public void Stir(float seconds) => stirUntil = Time.time + seconds;
 
     private void Start()
     {
@@ -24,11 +28,12 @@ public class PoolWater : MonoBehaviour
     private void Update()
     {
         float t = Time.time;
+        float k = Time.time < stirUntil ? 4f : 1f;                      // Paso 82
         if (water != null)
         {
-            Vector2 offset = drift * t + new Vector2(Mathf.Sin(t * 0.21f), Mathf.Sin(t * 0.42f) * 0.5f) * sway;
+            Vector2 offset = drift * t + new Vector2(Mathf.Sin(t * 0.21f * k), Mathf.Sin(t * 0.42f * k) * 0.5f) * sway * k;
             water.SetTextureOffset("_BaseMap", offset);
         }
-        transform.localPosition = basePos + Vector3.up * (Mathf.Sin(t * 0.7f) * bob);
+        transform.localPosition = basePos + Vector3.up * (Mathf.Sin(t * 0.7f * k) * bob * k);
     }
 }

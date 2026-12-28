@@ -85,9 +85,13 @@ public class PortalNetwork : MonoBehaviour
         return visited.Contains(d.Place) ? 1f : unseenWeight; // Paso 69: los lugares nuevos salen mas
     }
 
+    /// <summary>Paso 82: avisa a quien quiera saber por que puerta llego el jugador (las pantuflas del sentō).</summary>
+    public static System.Action<PortalDoor> ArrivedAt;
+
     /// <summary>El jugador acaba de salir por la puerta 'door'.</summary>
     public void Arrived(PortalDoor door)
     {
+        if (ArrivedAt != null) ArrivedAt(door);                    // Paso 82
         crossings++;                                                // Paso 74
         if (door == null || visited.Contains(door.Place)) return;
         visited.Add(door.Place);

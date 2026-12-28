@@ -1214,6 +1214,49 @@ def vaso_ramen():
     return ob
 
 
+# ================================================================== Paso 82: el sentō
+
+def banquito():
+    """El banquito bajo de plastico de los lugares para lavarse (amarillento, gastado)."""
+    plast = pmat("PlasticoBanquito", (0.88, 0.8, 0.55), dirt=0.35, streak=0.2, wear=0.4)
+    p = Part()
+    p.box2((-0.15, -0.15, 0.2), (0.15, 0.15, 0.24), plast)
+    for x in (-0.12, 0.12):
+        p.box2((x - 0.025, -0.13, 0.0), (x + 0.025, 0.13, 0.2), plast)
+    ob = p.build("Banquito")
+    bevel(ob, 0.008)
+    bake(ob, "Banquito", 64, align=True)
+    return ob
+
+
+def balde():
+    """El balde de plastico amarillo de los sentō (sin marca)."""
+    plast = pmat("PlasticoBalde", (0.92, 0.78, 0.2), dirt=0.3, streak=0.15, wear=0.35)
+    adentro = pmat("AdentroBalde", (0.8, 0.66, 0.15), dirt=0.2, ao=0.8)
+    p = Part()
+    res = bmesh.ops.create_cone(p.bm, cap_ends=False, segments=14, radius1=0.1, radius2=0.12, depth=0.12)
+    bmesh.ops.translate(p.bm, vec=Vector((0, 0, 0.06)), verts=res["verts"])
+    p.tag(p._faces(res["verts"]), plast)
+    p.cyl((0, 0, 0.0), 0.1, 0.01, adentro, seg=14)
+    ob = p.build("Balde")
+    bake(ob, "Balde", 64, align=True)
+    return ob
+
+
+def canasta():
+    """Una canasta de mimbre del vestuario, para la ropa."""
+    mimbre = pmat("Mimbre", (0.62, 0.48, 0.28), dirt=0.3, var=0.3, wear=0.3)
+    p = Part()
+    p.box2((-0.22, -0.16, 0.0), (0.22, 0.16, 0.02), mimbre)
+    for y in (-0.16, 0.16):
+        p.box2((-0.22, y - 0.01, 0.0), (0.22, y + 0.01, 0.2), mimbre)
+    for x in (-0.22, 0.22):
+        p.box2((x - 0.01, -0.16, 0.0), (x + 0.01, 0.16, 0.2), mimbre)
+    ob = p.build("Canasta")
+    bake(ob, "Canasta", 64, align=True)
+    return ob
+
+
 MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sillas), ("MesaDoblar", mesa),
           ("Lata", lata), ("TuboTecho", tubo), ("ExpendedoraJabon", expendedora),
           ("ParadaColectivo", parada), ("Farola", farola), ("Colectivo", colectivo),
@@ -1225,7 +1268,8 @@ MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sil
           ("Parlante", parlante), ("FreezerHelados", freezer_helados),
           ("TanqueAgua", tanque_agua), ("Antena", antena), ("Camiseta", camiseta), ("Toalla", toalla),  # Paso 80
           ("MacetaTelgopor", maceta_telgopor), ("SillaPlastico", silla_plastico),
-          ("PuestoPC", puesto_pc), ("SillaGamer", silla_gamer), ("VasoRamen", vaso_ramen)]  # Paso 81
+          ("PuestoPC", puesto_pc), ("SillaGamer", silla_gamer), ("VasoRamen", vaso_ramen),  # Paso 81
+          ("Banquito", banquito), ("Balde", balde), ("Canasta", canasta)]                    # Paso 82
 
 # Paso 70: con {"LIB_ONLY": True} solo define las funciones (las usa hornear_modelos_viejos.py).
 if not globals().get("LIB_ONLY"):
