@@ -1209,8 +1209,8 @@ public static partial class AtmosphereBuilder
             // Paso 80: la azotea
             case "azoteapiso": return BMat("AzoteaPiso", "Azotea_Piso", Color.white);
             case "azoteapared": return BMat("AzoteaPared", "Azotea_Pared", Color.white);
-            case "edificionoche": return BMat("EdificioNoche", "Edificio_Noche", Color.white, true, 0.6f);
-            case "edificionoche2": return BMat("EdificioNoche2", "Edificio_Noche2", Color.white, true, 0.6f);
+            case "edificionoche": return BMat("EdificioNoche", "Edificio_Noche", Color.white, true, 1.1f);   // Paso 87: era 0.6
+            case "edificionoche2": return BMat("EdificioNoche2", "Edificio_Noche2", Color.white, true, 1.1f);
             // Paso 81: el PC bang
             case "pcpiso": return BMat("PCBangPiso", "PCBang_Piso", Color.white);
             case "pcpared": return BMat("PCBangPared", "PCBang_Pared", Color.white);
@@ -1222,7 +1222,7 @@ public static partial class AtmosphereBuilder
             case "sentomadera": return BMat("SentoMadera", "Sento_Madera", Color.white);
             case "sentomaderaoscura": return BMat("SentoMaderaOscura", "Sento_Madera", new Color(0.55f, 0.45f, 0.38f));
             case "sentopiedra": return BMat("SentoPiedra", "Sento_Piso", new Color(0.5f, 0.5f, 0.48f));
-            case "sentopared": return BMat("SentoPared", "Hormigon", new Color(0.88f, 0.84f, 0.74f));
+            case "sentopared": return BMat("SentoPared", "Sento_Pared", Color.white);   // Paso 88
             default: return BMat(key, null, Color.magenta);
         }
     }
@@ -1237,6 +1237,9 @@ public static partial class AtmosphereBuilder
     {
         return BMat("Cartel_" + tex, tex, Color.white, glow, glow ? 1.1f : 0f, true);
     }
+
+    /// <summary>Paso 86: un cartel que se ilumina un poco solo ('emit' de 0 a 1), para leerlo en lugares oscuros.</summary>
+    private static Material SoftMat(string tex, float emit) => BMat("Suave_" + tex, tex, Color.white, true, emit, true);
 
     /// <summary>Un cartel que ya existe en Materials/Carteles (los de la feria y los callejones).</summary>
     private static Material CartelMat(string name) =>

@@ -33,16 +33,16 @@ public static partial class AtmosphereBuilder
         const float H = 2.8f;
 
         // ---- piso, techo, paredes y las dos puertas
-        Box("pcpiso", 2f, -8.15f, -0.15f, -4.2f, 8.15f, 0f, 14.2f);
-        Box("pctecho", 2f, -8.15f, H, -4.2f, 8.15f, H + 0.15f, 14.2f);
-        Box("pcpared", 2f, -8.15f, 0f, -4.2f, -8f, H, 14.2f);
-        Box("pcpared", 2f, 8f, 0f, -4.2f, 8.15f, H, 14.2f);
-        Box("pcpared", 2f, -8f, 0f, -4.2f, -1.5f, H, -4f);
-        Box("pcpared", 2f, 1.5f, 0f, -4.2f, 8f, H, -4f);
-        Box("pcpared", 2f, -8f, 0f, 14f, 5f, H, 14.2f);
-        Box("pcpared", 2f, 7f, 0f, 14f, 8f, H, 14.2f);
-        data.entrance = BuildPortalDoor(g, "PuertaPCBang", P(0f, 0f, -4f), Vector3.forward, "PCBang", Mat("pcpared"), 3f, H, null, 2f);
-        data.exit = BuildPortalDoor(g, "PuertaPCBangEscalera", P(6f, 0f, 14f), Vector3.back, "PCBang", Mat("pcpared"), 2f, H, "Cartel_Escalera", 2f);
+        Box("pcpiso", 2.6f, -8.15f, -0.15f, -4.2f, 8.15f, 0f, 14.2f);
+        Box("pctecho", 2.4f, -8.15f, H, -4.2f, 8.15f, H + 0.15f, 14.2f);
+        Box("pcpared", 2.8f, -8.15f, 0f, -4.2f, -8f, H, 14.2f);
+        Box("pcpared", 2.8f, 8f, 0f, -4.2f, 8.15f, H, 14.2f);
+        Box("pcpared", 2.8f, -8f, 0f, -4.2f, -1.5f, H, -4f);
+        Box("pcpared", 2.8f, 1.5f, 0f, -4.2f, 8f, H, -4f);
+        Box("pcpared", 2.8f, -8f, 0f, 14f, 5f, H, 14.2f);
+        Box("pcpared", 2.8f, 7f, 0f, 14f, 8f, H, 14.2f);
+        data.entrance = BuildPortalDoor(g, "PuertaPCBang", P(0f, 0f, -4f), Vector3.forward, "PCBang", Mat("pcpared"), 3f, H, null, 2.8f);
+        data.exit = BuildPortalDoor(g, "PuertaPCBangEscalera", P(6f, 0f, 14f), Vector3.back, "PCBang", Mat("pcpared"), 2f, H, "Cartel_Escalera", 2.8f);
         BLight(g, "LuzSalida", P(6f, 2.4f, 13.5f), new Color(0.3f, 1f, 0.45f), 0.5f, 3f);
 
         // ---- la entrada: neon, mostrador vacio, kiosco, precios, bebidas
@@ -56,7 +56,7 @@ public static partial class AtmosphereBuilder
         BSign(g, "Kiosco", login, P(2.05f, 1.15f, -3.34f), new Vector2(0.38f, 0.22f), Vector3.forward);
         BSign(g, "Menu", SignMat("PCBang_Menu"), P(5f, 1.8f, -3.98f), new Vector2(0.72f, 0.96f), Vector3.forward);
         Prop(g, "Bebidas", "MaquinaBebidas", P(7.55f, 0f, -0.6f), 0f, true);
-        BLight(g, "LuzMostrador", P(5f, 2.4f, -2.2f), new Color(1f, 0.82f, 0.6f), 0.9f, 4.5f);
+        BLight(g, "LuzMostrador", P(5f, 2.4f, -2.2f), new Color(1f, 0.82f, 0.6f), 2.6f, 5.5f);
         Prop(g, "Caja", "Registradora", P(4.2f, 1.1f, -2.2f), 90f, false);
 
         // ---- techo: dos tiras de luz azul y unas luces bajas
@@ -66,7 +66,7 @@ public static partial class AtmosphereBuilder
         s.Box(P(5.55f, H - 0.05f, -3f), P(5.65f, H, 13.5f));
         BCommit(g, "TirasTecho", s, strip, false);
         foreach (float z in new[] { 0.5f, 6f, 11.5f })
-            BLight(g, "LuzTecho", P(0f, 2.5f, z), new Color(0.5f, 0.55f, 0.85f), 2f, 8f);
+            BLight(g, "LuzTecho", P(0f, 2.5f, z), new Color(0.55f, 0.6f, 0.9f), 3.2f, 9f);
 
         // ---- los 44 puestos: 4 filas de 11, todos mirando al fondo (+z). Se numeran desde el fondo:
         // la 44 queda en la primera fila, y desde ahi se ven todas las otras pantallas de frente.
@@ -129,8 +129,8 @@ public static partial class AtmosphereBuilder
         // ---- pensamientos al empujar el mostrador
         var think = new GameObject("PensarMostrador").AddComponent<ThoughtZone>();
         think.transform.SetParent(g, false);
-        think.transform.position = P(5f, 1f, -1.4f);
-        think.Setup(new Vector3(4.4f, 3f, 0.9f), new[] { "No hay nadie atrás del mostrador. El cartel dice 무인: sin atención." });
+        think.transform.position = P(4.1f, 1f, -1.4f);
+        think.Setup(new Vector3(2.4f, 3f, 0.9f), new[] { "No hay nadie atrás del mostrador. El cartel dice que acá no atiende nadie." });
 
         // ---- sonidos y la zona
         AudioSource amb = BSound(g, "Ambiente", "PCBang_Ambiente", P(0f, 1.5f, 5f), 0.5f, 25f, 50f, false);
@@ -145,6 +145,106 @@ public static partial class AtmosphereBuilder
         zone.transform.position = P(0f, 1.3f, 5f);
         zone.Setup(new Vector3(17f, 4f, 19f), amb, chatScreen, frames, P(4.75f, 0f, 1.15f), ping, keys, screens.ToArray(), login, sleep);
         zone.SetupPresence(typing, typingChair, camPoint, camScreen, P(-0.95f, 0f, 3.95f), ghost);
+        BuildPCBangDecor(g, zone);
         return data;
+    }
+
+    // ------------------------------------------------------------------ Paso 86: la pasada de decoracion
+
+    /// <summary>
+    /// - Camperas largas con la capucha puesta en nueve sillas: de atras parece gente. Adentro no hay nadie.
+    /// - Fideos recien servidos, humeando, en puestos vacios. Tres torres de vasos vacios al lado de la 44.
+    /// - El ranking de horas conectadas, en la pared del fondo: primera, 엄마 (mama), 44 dias.
+    /// - La caja de objetos perdidos del mostrador: todos los celulares vibran, y en todos llama mama.
+    /// - Paredes con tiras de neon (magenta a la izquierda, cian a la derecha), afiches y "hay gente durmiendo".
+    /// Inspiracion: Don't Look Now (Nicolas Roeg, 1973), por la figura encapuchada de espaldas, y Kairo.
+    /// </summary>
+    private static void BuildPCBangDecor(Transform world, PCBangZone zone)
+    {
+        Transform g = BGroup(world, "Decoracion");
+        Vector3 P(float x, float y, float z) => PCBangOrigin + new Vector3(x, y, z);
+
+        // ---- las paredes: neon, luces y afiches
+        void Strip(string name, float x0, float x1, Color c)
+        {
+            var d = new BDraft { tile = 1f };
+            d.Box(P(x0, 2.18f, -3.9f), P(x1, 2.26f, 13.9f));
+            BCommit(g, name, d, BMat(name, null, c, true, 2f), false);
+            float lx = x0 < 0f ? -7.2f : 7.2f;
+            foreach (float z in new[] { -0.5f, 4.5f, 9.5f }) BLight(g, "Luz" + name, P(lx, 2f, z), c, 1.9f, 5.5f);
+        }
+        Strip("NeonMagentaPC", -8f, -7.96f, new Color(1f, 0.25f, 0.62f));
+        Strip("NeonCianPC", 7.96f, 8f, new Color(0.25f, 0.8f, 1f));
+        void Poster(string tex, float z, Vector2 size, bool left, float y = 1.62f) =>
+            BSign(g, tex, SoftMat(tex, 0.3f), P(left ? -7.985f : 7.985f, y, z), size, left ? Vector3.right : Vector3.left);
+        Poster("Cartel_Silencio", -1.6f, new Vector2(1.2f, 0.675f), true);
+        Poster("Poster_Luna", 2.4f, new Vector2(0.78f, 1.1f), true);
+        Poster("Poster_Torneo", 6.4f, new Vector2(1.5f, 1.04f), true);
+        Poster("Poster_Luna", 10.6f, new Vector2(0.78f, 1.1f), true);
+        Poster("Poster_Torneo", 2.6f, new Vector2(1.5f, 1.04f), false);
+        Poster("Cartel_Silencio", 6.6f, new Vector2(1.2f, 0.675f), false);
+        Poster("Poster_Luna", 10.4f, new Vector2(0.78f, 1.1f), false);
+        BLight(g, "LuzBebidas", P(6.7f, 1.4f, -0.6f), new Color(0.8f, 0.9f, 1f), 1.3f, 3f);
+
+        // ---- el ranking, en la pared del fondo
+        var frame = new BDraft { tile = 1f };
+        frame.Box(P(-4.15f, 0.5f, 13.94f), P(-0.65f, 2.74f, 14f));
+        BCommit(g, "MarcoRanking", frame, Mat("plasticonegro"), false);
+        Renderer ranking = BSign(g, "Ranking", SignMat("Ranking_1", true), P(-2.4f, 1.62f, 13.9f), new Vector2(3.3f, 2.17f), Vector3.back);
+        BLight(g, "LuzRanking", P(-2.4f, 1.7f, 12.8f), new Color(0.5f, 0.6f, 1f), 1.4f, 4f);
+
+        // ---- las camperas: la misma en nueve sillas, con la capucha aparte (gira desde la nuca)
+        var hoods = new System.Collections.Generic.List<Transform>();
+        foreach (int seat in new[] { 35, 38, 41, 24, 31, 13, 19, 4, 9 })
+        {
+            Transform chair = FindChildNamed(world, "Silla" + seat);
+            if (chair == null) continue;
+            float yaw = chair.eulerAngles.y;
+            Prop(g, "Campera" + seat, "CamperaSilla", chair.position, yaw, false);
+            GameObject hood = Prop(g, "Capucha" + seat, "CapuchaSilla", chair.position + chair.rotation * new Vector3(0.3f, 1.33f, 0f), yaw, false);
+            if (hood != null) hoods.Add(hood.transform);
+        }
+
+        // ---- los fideos humeantes y la torre de vasos
+        var steams = new System.Collections.Generic.List<ParticleSystem>();
+        foreach (int seat in new[] { 36, 40, 25, 30, 14, 20, 2, 7 })
+        {
+            Transform desk = FindChildNamed(world, "Puesto" + seat);
+            if (desk == null) continue;
+            Vector3 at = desk.position + new Vector3(-0.32f, 0.74f, -0.15f);
+            Prop(g, "Fideos" + seat, "VasoRamen", at, seat * 47f, false);
+            steams.Add(MakePuff(g, "VaporFideos" + seat, at + Vector3.up * 0.12f, new Color(0.85f, 0.88f, 1f, 0.13f), 9f, 0.14f, 2.2f, 0.24f));
+        }
+        Prop(g, "TorreVasos", "TorreRamen", P(5.55f, 0f, 1.95f), 0f, true);          // en el piso, al lado de la 44: cuarenta y
+        Prop(g, "TorreVasos", "TorreRamen", P(5.72f, 0f, 1.55f), 70f, true);         // cuatro dias de fideos
+        Prop(g, "TorreVasos", "TorreRamen", P(5.5f, 0f, 1.2f), 200f, true);
+
+        // ---- la caja de objetos perdidos
+        Vector3 box = P(6.1f, 1.1f, -2.15f);
+        Prop(g, "CajaPerdidos", "CajaPerdidos", box, 90f, false);
+        BSign(g, "CartelPerdidos", SoftMat("Cartel_Perdidos", 0.15f), box + new Vector3(0f, 0.1f, 0.215f), new Vector2(0.48f, 0.17f), Vector3.forward);
+        Transform phones = BGroup(g, "Celulares");
+        var glass = new BDraft { tile = 1f };
+        var body = new BDraft { tile = 1f };
+        var rnd = new System.Random(86);
+        for (int i = 0; i < 7; i++)
+        {
+            Quaternion turn = Quaternion.Euler(0f, (float)rnd.NextDouble() * 70f - 35f, 0f);
+            Vector3 facing = turn * new Vector3(0f, 0.8f, 0.6f), up = turn * new Vector3(0f, 0.6f, -0.8f);
+            Vector3 c = box + new Vector3(-0.2f + (i % 4) * 0.13f + (i / 4) * 0.06f, 0.15f + (i % 3) * 0.02f, -0.08f + (i / 4) * 0.15f);
+            glass.Sign(c, new Vector2(0.075f, 0.15f), facing, up);
+            body.Sign(c - facing * 0.012f, new Vector2(0.09f, 0.17f), facing, up);
+        }
+        BCommit(phones, "Pantallas", glass, SignMat("Celu_Mama", true), false);
+        BCommit(g, "CarcasasCelulares", body, Mat("negro"), false);
+        BLight(phones, "LuzCelulares", box + new Vector3(0f, 0.45f, 0.1f), new Color(0.55f, 0.7f, 1f), 0.9f, 1.6f);
+        AudioSource buzz = BSound(g, "Vibracion", "Celu_Vibra", box, 0.55f, 0.8f, 8f, true);
+        if (buzz != null) { buzz.loop = true; buzz.playOnAwake = false; }
+        var think = new GameObject("PensarPerdidos").AddComponent<ThoughtZone>();
+        think.transform.SetParent(g, false);
+        think.transform.position = P(6.1f, 1f, -1.4f);
+        think.Setup(new Vector3(1.5f, 3f, 0.9f), new[] { "Objetos perdidos. En todos los celulares llama la misma persona. Mamá." });
+
+        zone.SetupUneasy(hoods.ToArray(), ranking, SignMat("Ranking_2", true), phones.gameObject, buzz, steams.ToArray());
     }
 }

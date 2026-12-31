@@ -16,9 +16,13 @@ using UnityEngine.InputSystem;
 /// 3. La computadora 27 muestra su camara: el pasillo de atras tuyo... y vos no salis. Si te quedas
 ///    mirando, en la pantalla aparece alguien parado atras tuyo. Atras no hay nadie (esta en una capa
 ///    que la camara del jugador no dibuja).
+/// 4. Paso 86: las camperas con la capucha puesta parecen gente sentada, y no hay nadie adentro. El ranking
+///    de horas tiene primera a mama, 44 dias conectada. En la caja de objetos perdidos vibran todos los
+///    celulares: llama mama. Cuando le contestas en la 44, el ranking la marca desconectada, los celulares
+///    se apagan y las capuchas se inclinan, como si se quedaran dormidas.
 ///
 /// Inspiracion: Kairo (Kiyoshi Kurosawa) y Serial Experiments Lain: lo que pasa adentro de las
-/// pantallas. Lo arma AtmosphereBuilder.BuildingPCBang.cs.
+/// pantallas. La espalda encapuchada que no es quien crees es la de Don't Look Now (Nicolas Roeg, 1973). Lo arma AtmosphereBuilder.BuildingPCBang.cs.
 /// </summary>
 public class PCBangZone : MonoBehaviour
 {
@@ -46,6 +50,15 @@ public class PCBangZone : MonoBehaviour
     [SerializeField] private Vector3 camSeat;
     [SerializeField] private GameObject ghost;
 
+    [Header("Paso 86: las camperas, el ranking y los celulares")]
+    [SerializeField] private Transform[] hoods;          // las capuchas (giran desde la nuca)
+    [SerializeField] private Renderer rankScreen;
+    [SerializeField] private Material rankOffline;
+    [SerializeField] private GameObject phoneScreens;
+    [SerializeField] private AudioSource buzz;
+    [SerializeField] private ParticleSystem[] steams;    // los fideos humeantes
+
+    private bool saidCoat, phonesOff;
     private Transform player;
     private bool inside, chatStarted, waitingReply, replied, typingStopped, ghostShown, ghostDone, saidInvisible;
     private float nearReplyTime, chairSpin, nearCam;
@@ -66,6 +79,12 @@ public class PCBangZone : MonoBehaviour
         typing = typingSound; typingChair = chair; camPoint = cameraPoint; camScreen = screen27; camSeat = seat27; ghost = figure;
     }
 
+    /// <summary>Lo usa la herramienta de editor (Paso 86).</summary>
+    public void SetupUneasy(Transform[] coatHoods, Renderer ranking, Material offline, GameObject phones, AudioSource phoneBuzz, ParticleSystem[] noodleSteam)
+    {
+        hoods = coatHoods; rankScreen = ranking; rankOffline = offline; phoneScreens = phones; buzz = phoneBuzz; steams = noodleSteam;
+    }
+
     private void Start()
     {
         var fpc = FindAnyObjectByType<FirstPersonController>();
@@ -82,6 +101,9 @@ public class PCBangZone : MonoBehaviour
         bool nowInside = new Bounds(transform.position, zoneSize).Contains(player.position);
         if (nowInside != inside)
         {
+            if (nowInside) ZoneWeather.On(this, new Color(0.26f, 0.27f, 0.41f), new Color(0.27f, 0.27f, 0.38f), new Color(0.18f, 0.17f, 0.23f), new Color(0.03f, 0.03f, 0.06f), 0.02f);   // la penumbra azul de las pantallas
+            else ZoneWeather.Off(this);
+            if (buzz != null && !phonesOff) { if (nowInside) buzz.Play(); else buzz.Stop(); }
             if (nowInside) { if (ambience != null) ambience.Play(); if (typing != null && !typingStopped) typing.Play(); }
             else { if (ambience != null) ambience.Stop(); if (typing != null) typing.Stop(); }
         }
@@ -91,6 +113,43 @@ public class PCBangZone : MonoBehaviour
         Chat();
         Typing();
         Webcam();
+        Coats();
+    }
+
+    // ------------------------------------------------------------------ Paso 86: las camperas
+
+    private void Coats()
+    {
+        if (saidCoat || hoods == null) return;
+        foreach (Transform h in hoods)
+            if (h != null && Flat(player.position - h.position).magnitude < 1.5f)
+            {
+                saidCoat = true;
+                ThoughtText.Show("Creí que era alguien. Es una campera.", 3.2f);
+                return;
+            }
+    }
+
+    /// <summary>Mama se desconecta: el ranking, los celulares, los fideos y las capuchas que se inclinan.</summary>
+    private IEnumerator Asleep()
+    {
+        if (rankScreen != null && rankOffline != null) rankScreen.sharedMaterial = rankOffline;
+        phonesOff = true;
+        if (phoneScreens != null) phoneScreens.SetActive(false);
+        if (buzz != null) buzz.Stop();
+        if (steams != null) foreach (ParticleSystem p in steams) if (p != null) p.Stop();
+        if (hoods == null) yield break;
+        var from = new Quaternion[hoods.Length];
+        for (int i = 0; i < hoods.Length; i++) if (hoods[i] != null) from[i] = hoods[i].localRotation;
+        for (float t = 0f; t < 5f; t += Time.deltaTime)
+        {
+            for (int i = 0; i < hoods.Length; i++)                 // una despues de la otra
+            {
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - i * 0.25f) / 2.2f));
+                if (hoods[i] != null) hoods[i].localRotation = from[i] * Quaternion.Euler(0f, 0f, 42f * k);   // el frente es -X
+            }
+            yield return null;
+        }
     }
 
     // ------------------------------------------------------------------ el chat de la 44
@@ -138,6 +197,7 @@ public class PCBangZone : MonoBehaviour
         // todas las pantallas dicen lo mismo
         if (screens != null) foreach (Renderer r in screens) if (r != null && r != camScreen) r.sharedMaterial = sleepMat;
         ThoughtText.Show("Todas las pantallas dicen lo mismo.", 3.2f);
+        StartCoroutine(Asleep());                                      // Paso 86
         yield return new WaitForSeconds(5f);
         for (int k = 0; k < 3; k++)                                    // parpadean y vuelven
         {
