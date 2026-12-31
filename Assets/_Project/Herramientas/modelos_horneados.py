@@ -1487,6 +1487,135 @@ def pelota():
     return ob
 
 
+# ================================================================== Paso 86: el PC bang, decoracion inquietante
+
+def campera_silla():
+    """Una campera larga inflada (롱패딩) puesta en el respaldo de una silla gamer, cerrada, con las mangas
+    colgando. De atras parece alguien sentado. La capucha va aparte (CapuchaSilla). Mira a +X, igual que
+    SillaGamer, y se pone en la misma posicion."""
+    tela = pmat("TelaCampera", (0.40, 0.38, 0.33), dirt=0.45, streak=0.15, wear=0.35, var=0.2)
+    forro = pmat("ForroCampera", (0.32, 0.07, 0.08), dirt=0.3, wear=0.1)
+    cierre = pmat("CierreCampera", (0.55, 0.55, 0.58), dirt=0.2, wear=0.4)
+    p = Part()
+    rot = Matrix.Rotation(math.radians(-10), 4, "Y")
+    for k in range(6):                                                     # los rollos del inflado
+        z = 0.6 + k * 0.128; w = 0.56 + (0.05 if k in (3, 4) else 0.0) - (0.1 if k == 5 else 0.0)
+        p.box((-0.2 - (z - 0.55) * 0.15, 0, z), (0.34 - k * 0.012, w, 0.122), tela, rot)
+    p.box((-0.03, 0, 0.88), (0.02, 0.05, 0.6), cierre, rot)
+    p.box((-0.27, 0, 1.31), (0.2, 0.24, 0.07), forro, rot)                 # el cuello, vacio
+    for s in (-1, 1):                                                      # las mangas
+        for k in range(5):
+            z = 1.16 - k * 0.12
+            p.box((-0.24 + k * 0.035, s * (0.35 + 0.012 * k), z), (0.17 - k * 0.006, 0.15, 0.115), tela, Matrix.Rotation(math.radians(-14), 4, "Y"))
+        p.box((-0.075, s * 0.41, 0.6), (0.11, 0.11, 0.035), forro)         # el puño: no hay mano
+    ob = p.build("CamperaSilla")
+    bevel(ob, 0.022, 30)
+    bake(ob, "CamperaSilla", 256, align=True)
+    return ob
+
+
+def capucha_silla():
+    """La capucha de la campera, armada como si hubiera una cabeza, con el borde de piel. El origen es la
+    nuca: Unity la gira para que se incline. Mira a +X."""
+    tela = bpy.data.materials.get("TelaCampera") or pmat("TelaCampera", (0.40, 0.38, 0.33), dirt=0.45, streak=0.15, wear=0.35, var=0.2)
+    piel = pmat("PielCapucha", (0.5, 0.44, 0.36), dirt=0.3, wear=0.0, var=0.6)
+    hueco = pmat("HuecoCapucha", (0.012, 0.012, 0.014), dirt=0.0, streak=0.0, wear=0.0, ao=0.0)
+    p = Part()
+    p.box2((-0.15, -0.14, 0.0), (0.08, 0.14, 0.27), tela)
+    p.box2((-0.11, -0.115, 0.27), (0.05, 0.115, 0.31), tela)
+    p.box2((-0.175, -0.1, 0.05), (-0.15, 0.1, 0.23), tela)
+    p.box2((0.08, -0.105, 0.03), (0.084, 0.105, 0.24), hueco)              # adentro no hay nada
+    for y in (-0.15, 0.108): p.box2((0.06, y, 0.0), (0.12, y + 0.042, 0.27), piel)
+    p.box2((0.06, -0.15, 0.24), (0.12, 0.15, 0.29), piel)
+    ob = p.build("CapuchaSilla")
+    bevel(ob, 0.018, 30)
+    bake(ob, "CapuchaSilla", 128, align=True)
+    return ob
+
+
+def caja_perdidos():
+    """La caja de carton de los objetos perdidos, abierta (los celulares y el cartel los pone Unity)."""
+    carton = pmat("CartonPerdidos", (0.62, 0.46, 0.28), dirt=0.4, streak=0.1, wear=0.4)
+    adentro = pmat("AdentroPerdidos", (0.36, 0.26, 0.16), dirt=0.3)
+    p = Part()
+    p.box2((-0.2, -0.28, 0.0), (0.2, 0.28, 0.02), adentro)
+    for y in (-0.28, 0.268): p.box2((-0.2, y, 0.0), (0.2, y + 0.012, 0.2), carton)
+    for x in (-0.2, 0.188): p.box2((x, -0.28, 0.0), (x + 0.012, 0.28, 0.2), carton)
+    p.box((-0.27, 0, 0.17), (0.16, 0.54, 0.008), carton, Matrix.Rotation(math.radians(-28), 4, "Y"))
+    p.box((0, -0.35, 0.17), (0.38, 0.16, 0.008), carton, Matrix.Rotation(math.radians(24), 4, "X"))
+    p.box((0, 0.35, 0.17), (0.38, 0.16, 0.008), carton, Matrix.Rotation(math.radians(-24), 4, "X"))
+    ob = p.build("CajaPerdidos")
+    bake(ob, "CajaPerdidos", 128, align=True)
+    return ob
+
+
+def torre_ramen():
+    """Doce vasos de ramen vacios, apilados y torcidos."""
+    vaso = pmat("VasoTorre", (0.85, 0.82, 0.75), dirt=0.45, streak=0.2, wear=0.2)
+    rojo = pmat("BandaTorre", (0.75, 0.15, 0.1), dirt=0.3, wear=0.3)
+    rnd = random.Random(86); p = Part(); x = y = 0.0
+    for k in range(12):
+        z = k * 0.045; _cone(p, (x, y, z), 0.04, 0.052, 0.1, vaso if k % 3 else rojo, seg=9)
+        x += rnd.uniform(-0.007, 0.008); y += rnd.uniform(-0.007, 0.007)
+    ob = p.build("TorreRamen")
+    bake(ob, "TorreRamen", 128, align=True)
+    return ob
+
+
+# ================================================================== Paso 87: la azotea, decoracion inquietante
+
+def tambor_papel():
+    """El tacho de chapa donde se queman las ofrendas de papel, con agujeros por los que se ven las brasas."""
+    chapa = pmat("ChapaTambor", (0.32, 0.22, 0.17), dirt=0.6, streak=0.5, wear=0.5, var=0.3)
+    ceniza = pmat("CenizaTambor", (0.24, 0.23, 0.22), dirt=0.2, var=0.5)
+    papel = pmat("PapelOfrenda", (0.86, 0.68, 0.24), dirt=0.3, wear=0.1, var=0.3)
+    brasa = glow("LuzBrasaTambor", (1.0, 0.42, 0.1))
+    rnd = random.Random(87); p = Part()
+    p.cyl((0, 0, 0.0), 0.29, 0.72, chapa, seg=14)
+    for z in (0.24, 0.48): p.cyl((0, 0, z), 0.305, 0.025, chapa, seg=14)
+    p.cyl((0, 0, 0.72), 0.27, 0.01, ceniza, seg=14)
+    for k in range(7):
+        a = 2 * math.pi * k / 7; p.box((math.cos(a) * 0.29, math.sin(a) * 0.29, 0.12), (0.03, 0.06, 0.05), brasa, Matrix.Rotation(a, 4, "Z"))
+    for k in range(9):
+        a, r = rnd.uniform(0, 6.28), rnd.uniform(0, 0.2); p.box((math.cos(a) * r, math.sin(a) * r, 0.745), (0.05, 0.04, 0.025), brasa if k % 3 == 0 else ceniza, Matrix.Rotation(a, 4, "Z"))
+    for k in range(6):                                                     # papelitos a medio quemar, y una pila al lado
+        a = rnd.uniform(0, 6.28); p.box((math.cos(a) * 0.17, math.sin(a) * 0.17, 0.77), (0.11, 0.07, 0.004), papel, Matrix.Rotation(rnd.uniform(-0.6, 0.6), 4, "Y") @ Matrix.Rotation(a, 4, "Z"))
+    for k in range(5): p.box((0.02 * k, -0.5 + 0.01 * k, 0.012 + 0.022 * k), (0.2, 0.13, 0.02), papel, Matrix.Rotation(0.1 * k, 4, "Z"))
+    ob = p.build("TamborPapel")
+    bake(ob, "TamborPapel", 256, align=True)
+    return ob
+
+
+def _chico_papel(name, tunica, borde):
+    """Un chico de papel (de los que se queman para acompañar a los muertos): tunica acampanada, cuello
+    blanco, mangas y una cabeza cuadrada. La cara la pone Unity. 92 cm. Mira a +X."""
+    t = pmat("Tunica" + name, tunica, dirt=0.35, streak=0.3, wear=0.15, var=0.25)
+    b = pmat("Borde" + name, borde, dirt=0.3, wear=0.2)
+    blanco = pmat("PapelBlanco" + name, (0.92, 0.89, 0.83), dirt=0.25, streak=0.15, wear=0.0)
+    negro = pmat("PeloPapel" + name, (0.05, 0.045, 0.055), dirt=0.1, wear=0.1)
+    p = Part()
+    _cone(p, (0, 0, 0.0), 0.19, 0.12, 0.6, t, seg=4)
+    _cone(p, (0, 0, 0.0), 0.196, 0.19, 0.05, b, seg=4)
+    p.box2((0.1, -0.02, 0.06), (0.135, 0.02, 0.58), b)
+    p.box2((-0.07, -0.08, 0.6), (0.07, 0.08, 0.64), blanco)
+    for s in (-1, 1):
+        p.box((0.08, s * 0.14, 0.48), (0.2, 0.07, 0.08), t, Matrix.Rotation(math.radians(18), 4, "Y")); p.box((0.18, s * 0.1, 0.45), (0.05, 0.06, 0.05), blanco)
+    p.box2((-0.1, -0.11, 0.64), (0.1, 0.11, 0.86), blanco)
+    p.box2((-0.115, -0.12, 0.7), (0.06, 0.12, 0.9), negro)
+    if name == "Nina":
+        for s in (-1, 1): p.box((-0.02, s * 0.14, 0.88), (0.07, 0.06, 0.07), negro)          # los rodetes
+    else: p.box2((-0.13, -0.13, 0.88), (0.1, 0.13, 0.93), b)               # el gorrito
+    ob = p.build(name + "Papel")
+    bake(ob, name + "Papel", 128, align=True)
+    return ob
+
+
+def nino_papel(): return _chico_papel("Nino", (0.2, 0.36, 0.66), (0.86, 0.7, 0.24))
+
+
+def nina_papel(): return _chico_papel("Nina", (0.76, 0.16, 0.26), (0.9, 0.76, 0.3))
+
+
 MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sillas), ("MesaDoblar", mesa),
           ("Lata", lata), ("TuboTecho", tubo), ("ExpendedoraJabon", expendedora),
           ("ParadaColectivo", parada), ("Farola", farola), ("Colectivo", colectivo),
@@ -1502,7 +1631,9 @@ MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sil
           ("Banquito", banquito), ("Balde", balde), ("Canasta", canasta),                    # Paso 82
           ("MaquinaGarra", maquina_garra), ("ConejoPeluche", conejo_peluche), ("Paraguero", paraguero),  # Paso 84
           ("RackMicrofonos", rack_microfonos), ("Torta", torta), ("Gorrito", gorrito), ("Globo", globo), ("Ofrenda", ofrenda),
-          ("TeruTeru", teru_teru), ("Pelota", pelota)]                                   # Paso 85
+          ("TeruTeru", teru_teru), ("Pelota", pelota),                                   # Paso 85
+          ("CamperaSilla", campera_silla), ("CapuchaSilla", capucha_silla), ("CajaPerdidos", caja_perdidos), ("TorreRamen", torre_ramen),  # Paso 86
+          ("TamborPapel", tambor_papel), ("NinoPapel", nino_papel), ("NinaPapel", nina_papel)]     # Paso 87
 
 # Paso 70: con {"LIB_ONLY": True} solo define las funciones (las usa hornear_modelos_viejos.py).
 if not globals().get("LIB_ONLY"):

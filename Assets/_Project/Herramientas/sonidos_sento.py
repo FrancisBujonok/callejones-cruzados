@@ -3,6 +3,8 @@
 # - Sento_Canilla: loop de 4 s. Una canilla abierta que llena un balde.
 # - Sento_Balde: el "kaaan" de un balde de plastico contra el piso de azulejo (el sonido de los sentō).
 # - Sento_Agua: alguien que se mueve en el agua de la pileta grande.
+# - Locker_Gotea (Paso 88): gotas que caen en un charco adentro del vestuario. Loop de 4 s.
+# - Locker_Golpe (Paso 88): la puerta de chapa del locker que se cierra sola.
 # Uso: python sonidos_sento.py <carpeta Audio>
 import sys, os, wave
 import numpy as np
@@ -77,3 +79,15 @@ for k in range(20):
     st = int(rng.uniform(0.2, 2.6) * SR); d = drop(0.05)
     x[st:st + len(d)] += d * 0.4
 save(reverb(x), "Sento_Agua", 0.7)
+
+# ---- Paso 88: el locker que gotea y el portazo
+T = 4.0; t = np.arange(int(SR * T)) / SR
+x = np.zeros(len(t))
+for st_s, f in ((0.1, 820), (0.95, 700), (1.7, 910), (2.15, 760), (3.05, 850)):
+    st = int(st_s * SR); n_ = int(0.16 * SR); tk = np.arange(n_) / SR
+    x[st:st + n_] += np.sin(2 * np.pi * (f * tk + 900 * tk ** 2)) * np.exp(-tk * 34) + 0.12 * rng.normal(0, 1, n_) * np.exp(-tk * 90)
+save(reverb(x, ((0.05, 0.3), (0.11, 0.18), (0.19, 0.1))), "Locker_Gotea", 0.6)
+T = 1.6; t = np.arange(int(SR * T)) / SR
+x = lowpass(rng.normal(0, 1, len(t)), 4) * np.exp(-t * 28) * 1.6 + np.sin(2 * np.pi * 96 * t) * np.exp(-t * 14)
+x += sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) * g for f, d, g in ((412, 9, 0.35), (655, 12, 0.25), (1130, 16, 0.18), (1870, 22, 0.1)))
+save(reverb(x), "Locker_Golpe", 0.85)

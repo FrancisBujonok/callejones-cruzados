@@ -4,6 +4,7 @@
 # - PCBang_Teclado: loop de 6 s. Alguien que escribe rapido en un teclado mecanico.
 # - Chat_Aviso: el sonidito de un mensaje nuevo (inventado: dos notas de campana).
 # - Chat_Teclear: el teclado del jugador escribiendo "estoy bien" (corto).
+# - Celu_Vibra (Paso 86): varios celulares que vibran adentro de una caja de carton. Loop de 3.2 s.
 # Uso: python sonidos_pcbang.py <carpeta Audio>
 import sys, os, wave
 import numpy as np
@@ -70,3 +71,14 @@ save(x, "Chat_Aviso", 0.5)
 
 # ---- tecleo corto ("estoy bien" + enter)
 save(clicks(1.8, 7, 4), "Chat_Teclear", 0.6)
+
+# ---- Paso 86: los celulares de la caja de objetos perdidos
+T = 3.2; t = np.arange(int(SR * T)) / SR
+x = np.zeros(len(t))
+for st_s, f, vol in ((0.0, 152, 1.0), (0.22, 171, 0.7), (0.5, 139, 0.8)):
+    st = int(st_s * SR); n_ = int(1.05 * SR); tk = np.arange(n_) / SR
+    env = np.minimum(1, tk / 0.03) * np.minimum(1, (1.05 - tk) / 0.05)
+    buzz = np.sign(np.sin(2 * np.pi * f * tk)) * 0.5 + np.sin(2 * np.pi * f * 2 * tk) * 0.4
+    rattle = rng.normal(0, 1, n_) * (np.sin(2 * np.pi * f * tk) > 0.92) * 0.8          # el carton
+    x[st:st + n_] += vol * env * (buzz + rattle)
+save(lowpass(x, 5), "Celu_Vibra", 0.5)
