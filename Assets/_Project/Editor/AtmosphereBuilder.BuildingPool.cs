@@ -429,6 +429,10 @@ public static partial class AtmosphereBuilder
         Material m = BMat(name, tex, Color.white, false, 1f, true);
         m.SetFloat("_Surface", 1f);
         m.SetFloat("_Blend", 0f);
+        // Paso 89: sin esto, Unity lo pasa a "premultiplicado" y la niebla y la luz propia se suman aunque el alfa
+        // sea 0: en los lugares con niebla se veia el rectangulo entero del calco
+        m.SetFloat("_BlendModePreserveSpecular", 0f);
+        m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
         m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
         m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
         m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
