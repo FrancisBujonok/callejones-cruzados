@@ -5,6 +5,7 @@
 # - Nieve, Vereda_Nieve (reemplazan las de texturas_lavanderia.py).
 # - Pileta_Azulejo, Pileta_Linea, Agua_Pileta, Escuela_Pared (reemplazan las de texturas_escuela.py).
 # - Deck_Pileta (el piso de alrededor de la pileta), Paredon, Cartel_Taiso, Cartel_Horario (nuevas).
+# - Paso 85: Cartel_Carriles, y con transparencia Cara_Teru, Manos_Mojadas y Dibujo_Tiza.
 # Uso: python texturas_mejoras.py <carpeta Textures/Edificio>
 import sys, os, random
 import numpy as np
@@ -221,3 +222,52 @@ d.line((14, 64, 40, 64), fill=(200, 195, 180), width=2); d.line((88, 64, 114, 64
 d.text((50, 116), "救命", font=font(CJK, 10), fill=(230, 225, 215))
 img = np.asarray(im).astype(float) / 255 * (0.85 + 0.2 * fbm(128, 128, 4, 3))[..., None]
 save(to_img(img), "Salvavidas")
+
+# ================================================================ Paso 85: lo inquietante de la pileta
+import math
+# la lista de carriles: el nombre del 4 esta tachado hasta taparlo
+im = Image.new("RGB", (224, 256), (235, 232, 222)); d = ImageDraw.Draw(im)
+d.rectangle((2, 2, 221, 253), outline=(30, 70, 140), width=4)
+d.text((112, 24), "コース表", font=font(CJK, 24), fill=(30, 70, 140), anchor="mm"); d.text((112, 46), "CARRILES", font=font(LAT, 12), fill=(30, 70, 140), anchor="mm")
+for k, n in enumerate(["佐藤", "鈴木", "高橋", "", "田中", "伊藤"]):
+    y = 76 + k * 30
+    d.text((40, y), str(k + 1), font=font(LAT, 20), fill=(40, 40, 40), anchor="mm"); d.text((124, y), n, font=font(CJK, 21), fill=(40, 40, 40), anchor="mm")
+    d.line((16, y + 15, 208, y + 15), fill=(170, 170, 165))
+for q in range(46):
+    y = 154 + R.randrange(14); d.line((78 + R.randrange(8), y, 172 - R.randrange(8), y + R.randrange(-7, 8)), fill=(16, 14, 18), width=3)
+a = np.asarray(im).astype(float) / 255 * (0.78 + 0.26 * fbm(224, 256, 4, 5))[..., None]
+save(to_img(a), "Cartel_Carriles")
+
+# la cara dibujada con marcador en uno solo de los muñequitos
+im = Image.new("RGBA", (32, 32), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+d.ellipse((7, 9, 11, 14), fill=(10, 8, 12, 255)); d.ellipse((20, 9, 24, 14), fill=(10, 8, 12, 255))
+d.arc((5, 6, 27, 27), 15, 165, fill=(10, 8, 12, 255), width=2)
+for x in (9, 13, 18, 22): d.line((x, 21, x, 26), fill=(10, 8, 12, 255), width=1)
+save(im, "Cara_Teru")
+
+# dos manos mojadas que salen del agua en el carril 4 (los dedos para afuera de la pileta)
+im = Image.new("RGBA", (96, 144), (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = (34, 38, 42)
+for cy, flip in ((34, -1), (110, 1)):
+    d.ellipse((22, cy - 15, 54, cy + 15), fill=c + (215,))
+    for k, (dy, L) in enumerate(((-11, 30), (-4, 37), (4, 36), (11, 28))): d.line((46, cy + dy, 50 + L, cy + dy * 1.7), fill=c + (215,), width=7)
+    d.line((30, cy + flip * -12, 52, cy + flip * -28), fill=c + (215,), width=7)
+    d.rectangle((0, cy - 9, 30, cy + 9), fill=c + (150,))
+a = np.asarray(im).astype(float); a[..., 3] *= 0.7 + 0.45 * fbm(96, 144, 6, 4)
+save(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA"), "Manos_Mojadas")
+
+# un dibujo con tiza en el piso: siete chicos de la mano. El cuarto esta todo pintado de negro
+im = Image.new("RGBA", (384, 192), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+chalk = [(236, 236, 230), (236, 190, 200), (190, 214, 236), None, (236, 226, 170), (200, 232, 196), (236, 236, 230)]
+for k in range(7):
+    x = 36 + k * 52; y = 60 + R.randrange(-5, 6); col = (chalk[k] or (14, 14, 18)) + (235,)
+    if chalk[k] is None:
+        d.ellipse((x - 17, y - 24, x + 17, y + 14), fill=col); d.polygon((x - 10, y + 8, x + 10, y + 8, x + 24, y + 96, x - 24, y + 96), fill=col)
+        for q in range(26): d.line((x - 26 + R.randrange(8), y - 20 + q * 4.6, x + 26 - R.randrange(8), y - 24 + q * 4.6 + R.randrange(9)), fill=col, width=2)
+    else:
+        d.ellipse((x - 14, y - 18, x + 14, y + 10), outline=col, width=3); d.line((x, y + 10, x, y + 56), fill=col, width=3)
+        d.line((x, y + 56, x - 12, y + 86), fill=col, width=3); d.line((x, y + 56, x + 12, y + 86), fill=col, width=3)
+        d.ellipse((x - 7, y - 8, x - 4, y - 5), fill=col); d.ellipse((x + 4, y - 8, x + 7, y - 5), fill=col); d.arc((x - 7, y - 6, x + 7, y + 5), 20, 160, fill=col, width=2)
+    if k < 6: d.line((x + 2, y + 24, x + 50, y + 26), fill=(236, 236, 230, 230), width=4)
+d.text((192, 178), "みんな いっしょ", font=font(CJK, 18), fill=(236, 236, 230, 230), anchor="mm")
+a = np.asarray(im).astype(float); a[..., 3] *= np.where(NP.random((192, 384)) > 0.28, 1, 0.25)      # el grano de la tiza
+save(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA"), "Dibujo_Tiza")

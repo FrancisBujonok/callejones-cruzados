@@ -6,6 +6,9 @@
 # - Karaoke_Ambiente: loop de 10 s. El zumbido del neon y, ahogado, el bajo de otras salas.
 # - Karaoke_Golpe: dos golpes en un vidrio.
 # - Karaoke_Pandereta: una pandereta que alguien sacude una vez.
+# - Garra_Musica (Paso 84): la cajita de musica de la maquina de garra: la misma melodia de la sala 5,
+#   mas lenta y un poco desafinada. Loop de 12.8 s.
+# - Karaoke_Soplido (Paso 84): alguien sopla las velas.
 # Uso: python sonidos_karaoke.py <carpeta Audio>
 import sys, os, wave
 import numpy as np
@@ -119,3 +122,21 @@ for st_s in (0.0, 0.12, 0.2):
     jing = rng.normal(0, 1, n_); jing = jing - lowpass(jing, 2)
     x[st:st + n_] += jing * np.exp(-tk * 9) * (1 + 0.5 * np.sin(2 * np.pi * 37 * tk))
 save(x, "Karaoke_Pandereta", 0.6)
+
+# ---- Paso 84: la cajita de musica de la maquina de garra (la melodia de la cancion 4444, sin nadie)
+STEP = 0.4; T = STEP * 32; t = np.arange(int(SR * T)) / SR
+x = np.zeros(len(t) + SR * 2)
+for b in range(4):
+    for k, n in enumerate(mel[b]):
+        if k % 2 == 1 and b % 2 == 1: continue                       # le faltan dientes al peine
+        st = int((b * 8 + k) * STEP * SR); n_ = int(1.6 * SR); tm = np.arange(n_) / SR
+        f = note(n + 15) * (1 + rng.uniform(-0.007, 0.007))          # apenas desafinada
+        x[st:st + n_] += 0.3 * (np.sin(2 * np.pi * f * tm) + 0.35 * np.sin(2 * np.pi * f * 3.01 * tm) * np.exp(-tm * 6)) * np.exp(-tm * 3.2)
+x[:SR * 2] += x[len(t):]                                             # la cola vuelve al principio: empalma
+save(x[:len(t)], "Garra_Musica", 0.5)
+
+# ---- Paso 84: el soplido de las velas
+T = 1.1; t = np.arange(int(SR * T)) / SR
+x = lowpass(rng.normal(0, 1, len(t)), 5) - lowpass(rng.normal(0, 1, len(t)), 60)
+x *= np.minimum(1, t / 0.12) * np.exp(-np.maximum(0, t - 0.35) * 7)
+save(x, "Karaoke_Soplido", 0.55)

@@ -1257,6 +1257,236 @@ def canasta():
     return ob
 
 
+# ================================================================== Paso 84: el noraebang, decoracion inquietante
+
+def maquina_garra():
+    """La maquina de garra (인형뽑기) de la recepcion. El vidrio lo pone Unity; los conejos tambien.
+    Caja de abajo rosa con el tablero y la puerta del premio, cuatro parantes, techo y la garra. Mira a +X."""
+    rosa = pmat("RosaGarra", (0.78, 0.34, 0.5), dirt=0.5, streak=0.35, wear=0.5)
+    blanco = pmat("BlancoGarra", (0.82, 0.8, 0.8), dirt=0.45, streak=0.3, wear=0.4)
+    negro = pmat("NegroGarra", (0.06, 0.05, 0.07), dirt=0.2, wear=0.5)
+    metal = pmat("MetalGarra", (0.55, 0.56, 0.6), dirt=0.3, wear=0.6)
+    rojo = pmat("BotonGarra", (0.75, 0.1, 0.1), dirt=0.2, wear=0.4)
+    tela = pmat("FondoGarra", (0.36, 0.2, 0.46), dirt=0.3, var=0.3)
+    luz = glow("LuzGarra", (1.0, 0.8, 0.92))
+    p = Part()
+    p.box2((-0.45, -0.45, 0.0), (0.45, 0.45, 0.08), negro)
+    p.box2((-0.45, -0.45, 0.08), (0.45, 0.45, 0.78), rosa)
+    p.box2((0.45, -0.32, 0.18), (0.47, -0.02, 0.5), negro)                 # la puerta del premio
+    p.box2((0.45, 0.1, 0.3), (0.465, 0.3, 0.5), metal)                     # el monedero
+    p.box2((0.45, -0.4, 0.62), (0.58, 0.4, 0.7), blanco)                   # el tablero
+    p.tube((0.52, -0.15, 0.7), (0.52, -0.13, 0.82), 0.012, metal, seg=6)   # la palanca
+    p.box((0.52, -0.128, 0.84), (0.045, 0.045, 0.045), rojo)
+    p.cyl((0.52, 0.15, 0.7), 0.035, 0.02, rojo, seg=8)
+    p.box2((-0.42, -0.42, 0.78), (0.42, 0.42, 0.8), tela)                  # el piso de adentro
+    p.box2((-0.45, -0.45, 0.78), (-0.42, 0.45, 1.75), blanco)              # el fondo
+    for y in (-0.45, 0.41):
+        for x in (-0.45, 0.41):
+            p.box2((x, y, 0.78), (x + 0.04, y + 0.04, 1.75), blanco)       # parantes
+    p.box2((-0.45, -0.45, 1.75), (0.45, 0.45, 2.0), rosa)                  # el techo (el cartel lo pone Unity)
+    p.box2((-0.38, -0.4, 1.735), (0.4, -0.36, 1.75), luz)                  # tubos
+    p.box2((-0.38, 0.36, 1.735), (0.4, 0.4, 1.75), luz)
+    p.box2((-0.4, -0.02, 1.7), (0.4, 0.02, 1.73), metal)                   # el riel y la garra
+    p.tube((0.1, 0, 1.7), (0.1, 0, 1.45), 0.008, metal, seg=5)
+    p.box((0.1, 0, 1.43), (0.08, 0.08, 0.05), metal)
+    for a in (0, 2.09, 4.19):
+        c, s = math.cos(a), math.sin(a)
+        p.tube((0.1 + c * 0.03, s * 0.03, 1.41), (0.1 + c * 0.11, s * 0.11, 1.35), 0.009, metal, seg=5)
+        p.tube((0.1 + c * 0.11, s * 0.11, 1.35), (0.1 + c * 0.05, s * 0.05, 1.26), 0.009, metal, seg=5)
+    ob = p.build("MaquinaGarra")
+    bevel(ob, 0.008)
+    bake(ob, "MaquinaGarra", 256, align=True)
+    return ob
+
+
+def conejo_peluche():
+    """El conejo de la luna (달토끼) de peluche, sentado: gris rosado, un ojo de boton y el otro
+    descosido, la boca cosida con puntadas. 32 cm. Mira a +X."""
+    felpa = pmat("FelpaConejo", (0.72, 0.62, 0.64), dirt=0.5, streak=0.1, wear=0.1, var=0.35)
+    panza = pmat("PanzaConejo", (0.84, 0.78, 0.72), dirt=0.5, streak=0.0, wear=0.0, var=0.3)
+    adentro = pmat("OrejaConejo", (0.7, 0.36, 0.42), dirt=0.3, streak=0.0, wear=0.0, var=0.2)
+    negro = pmat("BotonConejo", (0.02, 0.02, 0.025), dirt=0.0, streak=0.0, wear=0.2, ao=0.0)
+    hilo = pmat("HiloConejo", (0.16, 0.05, 0.06), dirt=0.0, streak=0.0, wear=0.0, ao=0.0)
+    p = Part()
+    p.box((0.0, 0, 0.085), (0.13, 0.15, 0.17), felpa)                      # cuerpo
+    p.box((0.062, 0, 0.085), (0.02, 0.1, 0.12), panza)
+    for y in (-0.055, 0.055): p.box((0.1, y, 0.03), (0.12, 0.05, 0.055), felpa)              # patas estiradas
+    p.box((0.035, -0.09, 0.11), (0.05, 0.035, 0.11), felpa, Matrix.Rotation(-0.4, 4, "Y"))   # brazos
+    p.box((0.035, 0.09, 0.11), (0.05, 0.035, 0.11), felpa, Matrix.Rotation(-0.4, 4, "Y"))
+    p.box((0.01, 0, 0.23), (0.13, 0.155, 0.13), felpa)                     # cabeza
+    p.box((0.075, 0, 0.205), (0.03, 0.07, 0.05), panza)                    # hocico
+    p.box((-0.005, -0.045, 0.36), (0.03, 0.045, 0.15), felpa, Matrix.Rotation(0.12, 4, "X"))
+    p.box((-0.005, 0.045, 0.36), (0.03, 0.045, 0.15), felpa, Matrix.Rotation(-0.12, 4, "X"))
+    p.box((0.012, -0.045, 0.36), (0.008, 0.024, 0.11), adentro, Matrix.Rotation(0.12, 4, "X"))
+    p.box((0.012, 0.045, 0.36), (0.008, 0.024, 0.11), adentro, Matrix.Rotation(-0.12, 4, "X"))
+    p.disc_x((0.078, -0.042, 0.25), 0.02, 0.012, negro, seg=8)             # el ojo de boton
+    p.box((0.076, 0.042, 0.25), (0.004, 0.034, 0.006), hilo, Matrix.Rotation(0.7, 4, "X"))   # el descosido: una cruz
+    p.box((0.076, 0.042, 0.25), (0.004, 0.034, 0.006), hilo, Matrix.Rotation(-0.7, 4, "X"))
+    p.box((0.091, 0, 0.2), (0.003, 0.06, 0.005), hilo)                     # la boca cosida
+    for y in (-0.022, -0.008, 0.008, 0.022): p.box((0.092, y, 0.2), (0.003, 0.004, 0.02), hilo)
+    ob = p.build("ConejoPeluche")
+    bevel(ob, 0.012, 30)
+    bake(ob, "ConejoPeluche", 128, align=True)
+    return ob
+
+
+def paraguero():
+    """El paraguero de la entrada con siete paraguas mojados (afuera no llueve)."""
+    chapa = pmat("ChapaParaguero", (0.3, 0.3, 0.33), dirt=0.5, streak=0.4, wear=0.5)
+    mango = pmat("MangoParaguas", (0.35, 0.2, 0.1), dirt=0.2, wear=0.4)
+    colores = [(0.08, 0.08, 0.1), (0.1, 0.13, 0.3), (0.5, 0.08, 0.1), (0.75, 0.78, 0.8), (0.1, 0.24, 0.16), (0.08, 0.08, 0.1), (0.85, 0.7, 0.15)]
+    rnd = random.Random(84)
+    p = Part()
+    p.box2((-0.17, -0.3, 0.0), (0.17, 0.3, 0.03), chapa)
+    for z in (0.22, 0.48):
+        for y in (-0.3, 0.28): p.box2((-0.17, y, z), (0.17, y + 0.02, z + 0.02), chapa)
+        for x in (-0.17, 0.15): p.box2((x, -0.3, z), (x + 0.02, 0.3, z + 0.02), chapa)
+    for x in (-0.17, 0.15):
+        for y in (-0.3, 0.28): p.box2((x, y, 0.0), (x + 0.02, y + 0.02, 0.5), chapa)
+    for k, col in enumerate(colores):
+        tela = pmat("TelaParaguas%d" % k, col, dirt=0.15, streak=0.6, wear=0.05, var=0.2)
+        x, y = -0.08 + 0.15 * (k % 2), -0.23 + 0.077 * k
+        lean = Vector((rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09), 1)).normalized()
+        a = Vector((x, y, 0.04)); L = rnd.uniform(0.62, 0.8)
+        d = lean.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        res = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=6, radius1=0.012, radius2=0.05, depth=L * 0.8)
+        bmesh.ops.transform(p.bm, matrix=Matrix.Translation(a + lean * L * 0.4) @ d, verts=res["verts"]); p.tag(p._faces(res["verts"]), tela)
+        p.tube(a + lean * L * 0.8, a + lean * L, 0.011, mango, seg=5)
+        hook = a + lean * L
+        p.tube(hook, hook + Vector((0.0, 0.05, 0.02)), 0.011, mango, seg=5); p.tube(hook + Vector((0.0, 0.05, 0.02)), hook + Vector((0.0, 0.065, -0.03)), 0.011, mango, seg=5)
+    ob = p.build("Paraguero")
+    bake(ob, "Paraguero", 256, align=True)
+    return ob
+
+
+def rack_microfonos():
+    """El estante de los microfonos, con sus fundas rojas de goma espuma y un numero por sala. Falta el 4."""
+    caja = pmat("CajaRack", (0.13, 0.12, 0.15), dirt=0.4, wear=0.5)
+    mic = pmat("MicRack", (0.62, 0.62, 0.66), dirt=0.2, wear=0.5)
+    funda = pmat("FundaMic", (0.72, 0.08, 0.1), dirt=0.25, var=0.35, wear=0.1)
+    chapa = pmat("NumeroRack", (0.9, 0.82, 0.5), dirt=0.3, wear=0.3)
+    luz = glow("LuzVerdeRack", (0.3, 1.0, 0.4))
+    p = Part()
+    p.box2((-0.1, -0.6, 0.0), (0.12, 0.6, 0.06), caja)
+    p.box2((-0.1, -0.6, 0.06), (-0.07, 0.6, 0.4), caja)
+    for k in range(6):
+        y = -0.5 + k * 0.2
+        p.box2((0.12, y - 0.035, 0.015), (0.125, y + 0.035, 0.05), chapa)
+        p.cyl((0.02, y, 0.06), 0.035, 0.03, caja, seg=8)
+        if k == 3: continue                                                # el de la sala 4 no volvio
+        p.tube((0.02, y, 0.07), (0.02, y, 0.27), 0.02, mic, seg=8)
+        p.box((0.02, y, 0.31), (0.075, 0.075, 0.085), funda)
+        p.box2((0.1, y + 0.05, 0.06), (0.112, y + 0.062, 0.07), luz)
+    ob = p.build("RackMicrofonos")
+    bevel(ob, 0.006)
+    bake(ob, "RackMicrofonos", 128, align=True)
+    return ob
+
+
+def torta():
+    """Una torta de cumpleaños con cuatro velas, sin cortar. Las llamas las pone Unity (se apagan)."""
+    crema = pmat("CremaTorta", (0.9, 0.86, 0.78), dirt=0.2, streak=0.1, wear=0.0, var=0.12)
+    frutilla = pmat("FrutillaTorta", (0.7, 0.08, 0.08), dirt=0.15, wear=0.1)
+    plato = pmat("PlatoTorta", (0.76, 0.7, 0.42), dirt=0.3, wear=0.5)
+    vela = pmat("VelaTorta", (0.55, 0.7, 0.88), dirt=0.05, wear=0.0)
+    p = Part()
+    p.cyl((0, 0, 0.0), 0.16, 0.008, plato, seg=12)
+    p.cyl((0, 0, 0.008), 0.13, 0.09, crema, seg=12)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        p.box((math.cos(a) * 0.1, math.sin(a) * 0.1, 0.108), (0.028, 0.028, 0.024), frutilla, Matrix.Rotation(a, 4, "Z"))
+    for x in (-0.03, 0.03):
+        for y in (-0.03, 0.03): p.tube((x, y, 0.098), (x, y, 0.165), 0.005, vela, seg=5)
+    ob = p.build("Torta")
+    bake(ob, "Torta", 128, align=True)
+    return ob
+
+
+def gorrito():
+    """Un gorrito de cumpleaños de carton, apoyado."""
+    carton = pmat("CartonGorrito", (0.85, 0.35, 0.5), dirt=0.2, streak=0.0, wear=0.2, var=0.4)
+    pompon = pmat("PomponGorrito", (0.95, 0.85, 0.35), dirt=0.1, var=0.3)
+    p = Part()
+    _cone(p, (0, 0, 0), 0.075, 0.006, 0.17, carton, seg=9)
+    p.box((0, 0, 0.175), (0.03, 0.03, 0.03), pompon)
+    ob = p.build("Gorrito")
+    bake(ob, "Gorrito", 64, align=True)
+    return ob
+
+
+def globo():
+    """Un globo nacarado con su piolin (el origen es la punta de abajo del piolin)."""
+    goma = pmat("GomaGlobo", (0.86, 0.7, 0.78), dirt=0.12, streak=0.0, wear=0.0, var=0.08, ao=0.3)
+    piolin = pmat("PiolinGlobo", (0.8, 0.8, 0.8), dirt=0.1)
+    p = Part()
+    p.tube((0, 0, 0), (0, 0, 0.6), 0.003, piolin, seg=4)
+    _cone(p, (0, 0, 0.6), 0.02, 0.012, 0.03, goma, seg=6)
+    _ico(p, (0, 0, 0.77), 0.15, goma, sub=2)
+    ob = p.build("Globo")
+    bake(ob, "Globo", 64, align=True)
+    return ob
+
+
+def ofrenda():
+    """Lo que alguien dejo en la puerta de la sala 4: una bandeja con un cuenco de arroz con la cuchara
+    clavada (asi se le sirve a los muertos en Corea), un vasito y tres sahumerios prendidos. Mira a +X."""
+    laca = pmat("LacaBandeja", (0.2, 0.05, 0.05), dirt=0.3, wear=0.5)
+    laton = pmat("LatonCuenco", (0.72, 0.58, 0.28), dirt=0.3, wear=0.6)
+    arroz = pmat("ArrozOfrenda", (0.92, 0.9, 0.85), dirt=0.05, streak=0.0, wear=0.0, var=0.25, ao=0.4)
+    vidrio = pmat("VasitoOfrenda", (0.62, 0.74, 0.7), dirt=0.1, wear=0.3)
+    ceniza = pmat("CenizaOfrenda", (0.5, 0.48, 0.46), dirt=0.1, var=0.3)
+    palo = pmat("PaloSahumerio", (0.42, 0.2, 0.12), dirt=0.1)
+    brasa = glow("LuzBrasaSahumerio", (1.0, 0.35, 0.1))
+    p = Part()
+    p.box2((-0.15, -0.24, 0.0), (0.15, 0.24, 0.02), laca)
+    for y in (-0.24, 0.225): p.box2((-0.15, y, 0.02), (0.15, y + 0.015, 0.035), laca)
+    _cone(p, (0.02, -0.08, 0.02), 0.04, 0.07, 0.06, laton, seg=10)
+    _ico(p, (0.02, -0.08, 0.075), 0.062, arroz, sub=1)
+    p.tube((0.02, -0.08, 0.1), (0.03, -0.07, 0.25), 0.005, laton, seg=5)    # la cuchara clavada, parada
+    p.box((0.031, -0.069, 0.262), (0.03, 0.008, 0.045), laton)
+    p.cyl((0.09, 0.03, 0.02), 0.022, 0.045, vidrio, seg=8)
+    _cone(p, (-0.02, 0.14, 0.02), 0.035, 0.05, 0.05, laton, seg=8)
+    p.cyl((-0.02, 0.14, 0.066), 0.043, 0.006, ceniza, seg=8)
+    for k, (dx, dy) in enumerate(((-0.02, 0.0), (0.012, 0.018), (0.012, -0.018))):
+        h = 0.2 + 0.02 * k
+        p.tube((-0.02 + dx, 0.14 + dy, 0.07), (-0.02 + dx * 1.6, 0.14 + dy * 1.6, h), 0.003, palo, seg=4)
+        p.box((-0.02 + dx * 1.6, 0.14 + dy * 1.6, h + 0.004), (0.009, 0.009, 0.012), brasa)
+    ob = p.build("Ofrenda")
+    bake(ob, "Ofrenda", 128, align=True)
+    return ob
+
+
+# ================================================================== Paso 85: la pileta, decoracion inquietante
+
+def teru_teru():
+    """Un teru teru bozu (てるてる坊主), el muñequito de tela que se cuelga para que no llueva. Este va
+    dado vuelta, cabeza abajo: asi se pide que SI llueva. El origen es el piolin, arriba."""
+    tela = pmat("TelaTeru", (0.86, 0.86, 0.83), dirt=0.45, streak=0.35, wear=0.0, var=0.15)
+    cinta = pmat("CintaTeru", (0.6, 0.1, 0.1), dirt=0.2)
+    p = Part()
+    p.tube((0, 0, 0), (0, 0, -0.1), 0.003, cinta, seg=4)
+    _cone(p, (0, 0, -0.3), 0.03, 0.115, 0.19, tela, seg=8)                   # la pollera, abierta arriba
+    p.cyl((0, 0, -0.315), 0.034, 0.018, cinta, seg=8)                        # el cuello atado
+    _ico(p, (0, 0, -0.37), 0.062, tela, sub=2)                               # la cabeza, abajo
+    ob = p.build("TeruTeru")
+    bake(ob, "TeruTeru", 64, align=True)
+    return ob
+
+
+def pelota():
+    """Una pelota de goma de escuela, roja y blanca, gastada. El origen es el centro."""
+    roja = pmat("GomaRojaPelota", (0.72, 0.12, 0.1), dirt=0.35, streak=0.0, wear=0.3, var=0.15, ao=0.2)
+    blanca = pmat("GomaBlancaPelota", (0.86, 0.84, 0.78), dirt=0.4, streak=0.0, wear=0.2, var=0.12, ao=0.2)
+    p = Part()
+    res = bmesh.ops.create_uvsphere(p.bm, u_segments=12, v_segments=8, radius=0.14)
+    fs = p._faces(res["verts"])
+    p.tag([f for f in fs if int((math.atan2(f.calc_center_median().y, f.calc_center_median().x) + math.pi) / (2 * math.pi) * 6 - 1e-4) % 2 == 0], roja)
+    p.tag([f for f in fs if int((math.atan2(f.calc_center_median().y, f.calc_center_median().x) + math.pi) / (2 * math.pi) * 6 - 1e-4) % 2 == 1], blanca)
+    ob = p.build("Pelota")
+    bake(ob, "Pelota", 128, align=True)
+    return ob
+
+
 MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sillas), ("MesaDoblar", mesa),
           ("Lata", lata), ("TuboTecho", tubo), ("ExpendedoraJabon", expendedora),
           ("ParadaColectivo", parada), ("Farola", farola), ("Colectivo", colectivo),
@@ -1269,7 +1499,10 @@ MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sil
           ("TanqueAgua", tanque_agua), ("Antena", antena), ("Camiseta", camiseta), ("Toalla", toalla),  # Paso 80
           ("MacetaTelgopor", maceta_telgopor), ("SillaPlastico", silla_plastico),
           ("PuestoPC", puesto_pc), ("SillaGamer", silla_gamer), ("VasoRamen", vaso_ramen),  # Paso 81
-          ("Banquito", banquito), ("Balde", balde), ("Canasta", canasta)]                    # Paso 82
+          ("Banquito", banquito), ("Balde", balde), ("Canasta", canasta),                    # Paso 82
+          ("MaquinaGarra", maquina_garra), ("ConejoPeluche", conejo_peluche), ("Paraguero", paraguero),  # Paso 84
+          ("RackMicrofonos", rack_microfonos), ("Torta", torta), ("Gorrito", gorrito), ("Globo", globo), ("Ofrenda", ofrenda),
+          ("TeruTeru", teru_teru), ("Pelota", pelota)]                                   # Paso 85
 
 # Paso 70: con {"LIB_ONLY": True} solo define las funciones (las usa hornear_modelos_viejos.py).
 if not globals().get("LIB_ONLY"):

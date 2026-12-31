@@ -6,6 +6,7 @@
 # - Escuela_Timbre: el timbre de las escuelas japonesas (la melodia de Westminster, de dominio
 #   publico), en una campana electronica vieja.
 # - Llave_Agarrar: el ruidito del llavero.
+# - Pelota_Pique (Paso 85): una pelota de goma que pica tres veces y rueda.
 # Uso: python sonidos_escuela.py <carpeta Audio>
 import sys, os, wave
 import numpy as np
@@ -91,3 +92,12 @@ for k in range(6):
     i = int(rng.uniform(0, 0.35) * SR); n = int(0.18 * SR); tt = np.arange(n) / SR
     x[i:i + n] += sum(np.sin(2 * np.pi * f * tt) for f in rng.uniform(3000, 7000, 3)) * np.exp(-tt * 30)
 save(x, "Llave_Agarrar", 0.6)
+
+# ---- Paso 85: la pelota que pica y rueda
+T = 2.4; t = np.arange(int(SR * T)) / SR
+x = np.zeros(len(t))
+for st_s, vol in ((0.05, 1.0), (0.62, 0.65), (1.02, 0.4), (1.28, 0.22), (1.44, 0.12)):
+    st = int(st_s * SR); n_ = int(0.22 * SR); tk = np.arange(n_) / SR
+    x[st:st + n_] += vol * (np.sin(2 * np.pi * (150 * np.exp(-tk * 25) + 85) * tk) * np.exp(-tk * 24) + 0.25 * np.sin(2 * np.pi * 620 * tk) * np.exp(-tk * 45) + 0.15 * rng.normal(0, 1, n_) * np.exp(-tk * 90))
+roll = lowpass(rng.normal(0, 1, len(t)), 45) * np.clip((t - 1.4) * 4, 0, 1) * np.clip((2.4 - t) / 0.9, 0, 1)
+save(x + 0.5 * roll, "Pelota_Pique", 0.8)
