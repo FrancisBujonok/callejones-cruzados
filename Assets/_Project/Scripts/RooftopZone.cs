@@ -13,8 +13,15 @@ using UnityEngine;
 ///    mirando hacia afuera) unos segundos. La ciudad se oye mas bajo, sube el viento, suenan unas
 ///    campanitas, los carteles vuelven a prender y el que fumaba ya no esta. Desde ahi la escalera
 ///    lleva a otro lugar, como cualquier puerta.
+/// 4. Paso 87, lo que se acumula mientras no paras: en los edificios de enfrente aparece cada vez mas
+///    gente parada en la ventana, toda en la misma pose, con la mano en el vidrio. El cartel de la clinica
+///    de ojos se va despertando. De la soga falta siempre la prenda mas chica. Y los dos chicos de papel
+///    del tacho de las ofrendas, a la segunda vuelta, estan parados a los costados de la silla. Cuando
+///    respiras, las ventanas se apagan de a una y el cartel cierra los ojos.
 ///
 /// Inspiracion: las azoteas de Chungking Express y Fallen Angels (Wong Kar-wai) y de Tsai Ming-liang;
+/// los vecinos inmoviles en la ventana de enfrente son los de El inquilino (Polanski, 1976) y el cartel de
+/// los ojos es el del doctor Eckleburg de El gran Gatsby;
 /// la escalera que vuelve es la de P.T. (Kojima), pero aca no se rompe con miedo sino quedandose quieto.
 /// Lo arma AtmosphereBuilder.BuildingRooftop.cs.
 /// </summary>
@@ -24,9 +31,9 @@ public class RooftopZone : MonoBehaviour
     [SerializeField] private Vector3 zoneSize = new Vector3(24f, 8f, 20f);   // centrada en este objeto
     [SerializeField] private Color fogColor = new Color(0.14f, 0.1f, 0.12f);
     [SerializeField] private float fogDensity = 0.009f;
-    [SerializeField] private Color skyColor = new Color(0.16f, 0.12f, 0.18f);
-    [SerializeField] private Color equatorColor = new Color(0.15f, 0.11f, 0.11f);
-    [SerializeField] private Color groundColor = new Color(0.06f, 0.05f, 0.05f);
+    [SerializeField] private Color skyColor = new Color(0.27f, 0.21f, 0.31f);
+    [SerializeField] private Color equatorColor = new Color(0.25f, 0.19f, 0.19f);
+    [SerializeField] private Color groundColor = new Color(0.11f, 0.09f, 0.09f);
     [SerializeField] private Light cityGlow;                                  // luz baja y naranja, solo en la zona
 
     [Header("Las puertas")]
@@ -46,17 +53,25 @@ public class RooftopZone : MonoBehaviour
     [SerializeField] private Transform smoker;            // el que fuma en otra terraza
     [SerializeField] private Vector3[] smokerSpots;       // cada vez mas cerca
 
+    [Header("Paso 87: lo que se acumula")]
+    [SerializeField] private GameObject[] windows;        // las ventanas con alguien, en orden de aparicion
+    [SerializeField] private int[] windowsPerLoop = { 2, 6, 12, 20 };
+    [SerializeField] private Renderer eyes;
+    [SerializeField] private Material[] eyeStages;        // cerrados, a medias, abiertos
+    [SerializeField] private Transform[] paperKids;
+    [SerializeField] private Vector3[] kidSpots;          // al lado de la silla
+    [SerializeField] private float kidYaw;
+    [SerializeField] private Light ember;                 // el fuego del tacho
+
     private Transform player;
     private Camera cam;
+    private bool kidsMoved;
+    private float emberBase;
     private bool inside, weatherOn, everArrived, released, saidChair;
     private int loops;
     private float lastY, still;
     private Vector3 lastPos;
     private PortalDoor[] doors;
-
-    private UnityEngine.Rendering.AmbientMode oldMode;
-    private Color oldSky, oldEquator, oldGround, oldFog;
-    private float oldDensity;
 
     /// <summary>Lo usa la herramienta de editor.</summary>
     public void Setup(Vector3 size, Light glow, PortalDoor arrival, PortalDoor stairs, Vector3 spot, Vector3 toCity,
@@ -72,8 +87,16 @@ public class RooftopZone : MonoBehaviour
         laundry = clothes; laundrySway = sway; neons = signs; smoker = smokerFigure; smokerSpots = spots;
     }
 
+    /// <summary>Lo usa la herramienta de editor: lo que se acumula (Paso 87).</summary>
+    public void SetupUneasy(GameObject[] litWindows, Renderer billboard, Material[] stages, Transform[] kids, Vector3[] chairSpots, float yaw, Light fire)
+    {
+        windows = litWindows; eyes = billboard; eyeStages = stages; paperKids = kids; kidSpots = chairSpots; kidYaw = yaw; ember = fire;
+    }
+
     private void Start()
     {
+        if (ember != null) emberBase = ember.intensity;
+        Accumulate();
         var fpc = FindAnyObjectByType<FirstPersonController>();
         if (fpc != null) { player = fpc.transform; lastPos = player.position; lastY = player.position.y; }
         cam = Camera.main;
@@ -98,6 +121,8 @@ public class RooftopZone : MonoBehaviour
         Sway();
         if (inside)
         {
+            if (ember != null) ember.intensity = emberBase * (0.6f + 0.8f * Mathf.PerlinNoise(Time.time * 4f, 7f));
+            MoveKids();
             Loop();
             Breathe();
             if (smoker != null && smoker.gameObject.activeSelf)          // el que fuma te mira
@@ -138,10 +163,11 @@ public class RooftopZone : MonoBehaviour
         if (laundry != null && loops - 1 < laundry.Length && laundry[loops - 1] != null) laundry[loops - 1].SetActive(false);
         if (neons != null && loops - 1 < neons.Length && neons[loops - 1] != null) neons[loops - 1].SetActive(false);
         PlaceSmoker();
+        Accumulate();
         string[] lines =
         {
             "Bajé un piso. Y estoy arriba otra vez.",
-            "Otra vez la azotea. Falta una remera en la soga.",
+            "Otra vez la azotea. De la soga falta la más chica.",
             "No es la escalera. Soy yo, que no paro.",
             "Hay una silla mirando la ciudad.",
         };
@@ -152,6 +178,47 @@ public class RooftopZone : MonoBehaviour
     {
         if (smoker == null || smokerSpots == null || smokerSpots.Length == 0) return;
         smoker.position = smokerSpots[Mathf.Min(loops, smokerSpots.Length - 1)];
+    }
+
+    // ------------------------------------------------------------------ Paso 87: lo que se acumula
+
+    private void Accumulate()
+    {
+        if (windows != null && windowsPerLoop.Length > 0)
+        {
+            int on = windowsPerLoop[Mathf.Min(loops, windowsPerLoop.Length - 1)];
+            for (int i = 0; i < windows.Length; i++) if (windows[i] != null) windows[i].SetActive(i < on);
+        }
+        SetEyes(loops);
+    }
+
+    private void SetEyes(int stage)
+    {
+        if (eyes != null && eyeStages != null && eyeStages.Length > 0) eyes.sharedMaterial = eyeStages[Mathf.Min(stage, eyeStages.Length - 1)];
+    }
+
+    /// <summary>A la segunda vuelta, los chicos de papel estan al lado de la silla (se mueven cuando no los miras).</summary>
+    private void MoveKids()
+    {
+        if (paperKids == null || released || loops < 2 || cam == null) return;
+        for (int i = 0; i < paperKids.Length && i < kidSpots.Length; i++)
+        {
+            if (paperKids[i] == null) continue;
+            bool seesFrom = Vector3.Angle(cam.transform.forward, paperKids[i].position - cam.transform.position) < 60f;
+            bool seesTo = Vector3.Angle(cam.transform.forward, kidSpots[i] - cam.transform.position) < 60f;
+            if (kidsMoved || (!seesFrom && !seesTo)) { paperKids[i].SetPositionAndRotation(kidSpots[i], Quaternion.Euler(0f, kidYaw, 0f)); if (i == paperKids.Length - 1) kidsMoved = true; }
+        }
+    }
+
+    private IEnumerator WindowsOff()
+    {
+        if (windows == null) yield break;
+        for (int i = 0; i < windows.Length; i++)
+        {
+            if (windows[i] == null || !windows[i].activeSelf) continue;
+            windows[i].SetActive(false);
+            yield return new WaitForSeconds(0.28f);
+        }
     }
 
     // ------------------------------------------------------------------ respirar
@@ -183,6 +250,9 @@ public class RooftopZone : MonoBehaviour
         if (release != null) release.Play();
         if (neons != null) foreach (GameObject n in neons) if (n != null) n.SetActive(true);
         if (smoker != null) smoker.gameObject.SetActive(false);
+        StartCoroutine(WindowsOff());                                     // Paso 87
+        SetEyes(0);
+        if (paperKids != null) foreach (Transform k in paperKids) if (k != null) k.gameObject.SetActive(false);
         if (stairDoor != null) stairDoor.SetFixedTarget(null);
         if (arrivalDoor != null) arrivalDoor.SetLocked(false, null);
         ThoughtText.Show("...", 2f);
@@ -227,21 +297,14 @@ public class RooftopZone : MonoBehaviour
     private void WeatherOn()
     {
         weatherOn = true;
-        oldMode = RenderSettings.ambientMode;
-        oldSky = RenderSettings.ambientSkyColor; oldEquator = RenderSettings.ambientEquatorColor; oldGround = RenderSettings.ambientGroundColor;
-        oldFog = RenderSettings.fogColor; oldDensity = RenderSettings.fogDensity;
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = skyColor; RenderSettings.ambientEquatorColor = equatorColor; RenderSettings.ambientGroundColor = groundColor;
-        RenderSettings.fogColor = fogColor; RenderSettings.fogDensity = fogDensity;
+        ZoneWeather.On(this, skyColor, equatorColor, groundColor, fogColor, fogDensity);   // Paso 88
         if (cityGlow != null) cityGlow.enabled = true;
     }
 
     private void WeatherOff()
     {
         weatherOn = false;
-        RenderSettings.ambientMode = oldMode;
-        RenderSettings.ambientSkyColor = oldSky; RenderSettings.ambientEquatorColor = oldEquator; RenderSettings.ambientGroundColor = oldGround;
-        RenderSettings.fogColor = oldFog; RenderSettings.fogDensity = oldDensity;
+        ZoneWeather.Off(this);
         if (cityGlow != null) cityGlow.enabled = false;
     }
 
