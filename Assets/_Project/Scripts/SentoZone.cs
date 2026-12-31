@@ -307,6 +307,7 @@ public class SentoZone : MonoBehaviour
         if (!lockerSeen || d < 1.6f || InView(lockerDoor.position, 65f)) return;
         lockerShut = true;
         lockerFrames = 10;
+        if (LittleSteps.Instance != null) LittleSteps.Instance.Note();     // Paso 89: este rastro tambien cuenta
         if (lockerInside != null) lockerInside.SetActive(false);
         if (drip != null) drip.Stop();
         if (slam != null) slam.Play();

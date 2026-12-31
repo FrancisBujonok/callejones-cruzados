@@ -16,6 +16,7 @@ public static partial class AtmosphereBuilder
     private class EndRoomData
     {
         public PortalDoor door;
+        public Bounds room;        // Paso 89
     }
 
     private static EndRoomData BuildEndRoom(Transform world)
@@ -30,7 +31,8 @@ public static partial class AtmosphereBuilder
         Transform g = FindChildNamed(world, "Habitacion4B_Final");
 
         // la puerta: en el hueco de la puerta 4B, mirando hacia adentro del cuarto
-        data.door = BuildPortalDoor(g, "Puerta4B_Final", P(-2f, y0, 7.8f), Vector3.back, "4B", Mat("papelhab"), 1.6f, 2.6f, null, 1.2f);
+        // (Paso 89: 2 cm mas adelante y con la pared justa; el marco quedaba al ras del empapelado y titilaba)
+        data.door = BuildPortalDoor(g, "Puerta4B_Final", P(-2f, y0, 7.78f), Vector3.back, "4B", Mat("papelhab"), 1.12f, 2.11f, null, 1.2f);
         Transform hinge = FindChildNamed(data.door.transform, "Bisagra");
         if (hinge != null)                                            // el aviso de las reglas, como en la de verdad
         {
@@ -54,6 +56,7 @@ public static partial class AtmosphereBuilder
         end.Setup(bed, lamp != null ? lamp.GetComponent<Light>() : null, night, city, click, data.door, room,
             P(-3.72f, y0 + 0.72f, 3.85f), P(-1.1f, y0 + 2.0f, 4.0f));
         BuildRoomMemories(g, P, y0, room);                           // Paso 76
+        data.room = room;
         return data;
     }
 

@@ -103,20 +103,21 @@ public static partial class AtmosphereBuilder
                 if (side < 0 && i == 7) { Stools(g, P(-3.3f, 0f, z)); continue; }
                 GameObject stall = Prop(g, "Puesto", "PuestoTapado", P(x, 0f, z), side < 0 ? 180f : 0f, true);
                 int c = rng.Next(colors.Length);
-                SwapMaterial(stall, "ToldoColor", BMat("Toldo" + colors[c], null, rgb[c]));
+                // Paso 70: el toldo viene horneado en gris (Horneado_PuestoTapado_Toldo) y aca se tiñe
+                SwapMaterial(stall, "PuestoTapado_Toldo", BMat("Toldo" + colors[c], "Horneado_PuestoTapado_Toldo", rgb[c], false, 1f, true));
                 if (rng.Next(3) == 0) Nobori(g, P(x - side * 0.4f, 0f, z + 1.45f), nobori[rng.Next(nobori.Length)], side < 0 ? Vector3.right : Vector3.left);
             }
         }
 
         // ---- cables de lado a lado con farolitos apagados (algunos blancos)
-        Material white = BMat("FarolitoBlanco", null, new Color(0.85f, 0.83f, 0.78f));
+        Material white = BMat("FarolitoBlanco", "Horneado_Farolito_Papel", new Color(1f, 0.98f, 0.92f), false, 1f, true);
         for (float z = 4f; z < 36f; z += 6f)
         {
             Box("negro", -6f, 4.29f, z - 0.01f, 6f, 4.31f, z + 0.01f);
             for (float x = -4.5f; x <= 4.6f; x += 1f)
             {
                 GameObject l = Prop(g, "Farolito", "Farolito", P(x, 4.18f, z), 0f, false);
-                if (rng.Next(3) == 0) SwapMaterial(l, "Farolito", white);
+                if (rng.Next(3) == 0) SwapMaterial(l, "Farolito_Papel", white);
             }
         }
 
@@ -134,7 +135,7 @@ public static partial class AtmosphereBuilder
         var guide = g.gameObject.AddComponent<LanternGuide>();
         var area = new Bounds();
         area.SetMinMax(P(-10f, -5f, -6f), P(10f, 12f, 44f));
-        guide.Setup(row.ToArray(), lights.ToArray(), BMat("FarolitoPrendido", null, new Color(1f, 0.5f, 0.3f), true, 2.2f), area);
+        guide.Setup(row.ToArray(), lights.ToArray(), BMat("FarolitoPrendido", "Horneado_Farolito_Papel", new Color(1f, 0.55f, 0.35f), true, 2.2f, true), area);
 
         // ---- la luz del amanecer: fria, pareja, desde arriba (como la hora azul en las fotos de
         // calles vacias de Tokio de Michael Kenna). Sin ella los puestos son manchas negras.
@@ -158,7 +159,7 @@ public static partial class AtmosphereBuilder
     private static void GoldfishPool(Transform g, Vector3 c)
     {
         D("balde", 1f, FairLevel).Box(c + new Vector3(-0.6f, 0f, -0.9f), c + new Vector3(0.6f, 0.32f, 0.9f));
-        D("lejos", 1f, FairLevel).Box(c + new Vector3(-0.55f, 0.32f, -0.85f), c + new Vector3(0.55f, 0.33f, 0.85f));
+        D("negro", 1f, FairLevel).Box(c + new Vector3(-0.55f, 0.32f, -0.85f), c + new Vector3(0.55f, 0.33f, 0.85f));
         Nobori(g, c + new Vector3(-0.5f, 0f, 1.1f), "Nobori_Kingyo", Vector3.right);
     }
 

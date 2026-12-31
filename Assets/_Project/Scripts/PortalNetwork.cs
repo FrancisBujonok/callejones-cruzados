@@ -26,6 +26,10 @@ public class PortalNetwork : MonoBehaviour
     [SerializeField] private PortalDoor finalDoor;      // la 4B: no sale nunca hasta que...
     [SerializeField] private int crossingsBeforeEnd = 4; // ...cruzaste tantas puertas y estuviste en todos lados
 
+    [Header("Paso 89: la remera amarilla")]
+    [SerializeField] private PortalDoor lastStop;       // la lavanderia: la ultima parada antes de la 4B
+    [SerializeField] private YellowShirt shirt;
+
     private bool firstUsed;
     private int crossings;
     private readonly System.Collections.Generic.HashSet<string> visited = new System.Collections.Generic.HashSet<string>();
@@ -40,6 +44,12 @@ public class PortalNetwork : MonoBehaviour
     public void SetFinal(PortalDoor door, int minCrossings)
     {
         finalDoor = door; crossingsBeforeEnd = minCrossings;
+    }
+
+    /// <summary>Paso 89: lo usa la herramienta de editor.</summary>
+    public void SetLastStop(PortalDoor door, YellowShirt yellowShirt)
+    {
+        lastStop = door; shirt = yellowShirt;
     }
 
     /// <summary>Paso 74: ya recorriste todo (cada lugar menos la 4B) y cruzaste suficientes puertas.</summary>
@@ -65,7 +75,13 @@ public class PortalNetwork : MonoBehaviour
     public PortalDoor Pick(PortalDoor from)
     {
         if (!firstUsed && from == firstFrom && firstTo != null) { firstUsed = true; return firstTo; }
-        if (from != finalDoor && ReadyForEnd) return finalDoor;    // Paso 74: la proxima puerta da a tu pieza
+        if (from != finalDoor && ReadyForEnd)                      // Paso 74: la proxima puerta da a tu pieza
+        {
+            // Paso 89: pero antes, a la lavanderia, a buscar la remera. Si ya estas ahi y no la agarraste, te deja seguir.
+            if (lastStop != null && shirt != null && !shirt.Taken && from.Place != lastStop.Place) return lastStop;
+            if (shirt != null) shirt.PrepareHome();
+            return finalDoor;
+        }
         float total = 0f;
         foreach (PortalDoor d in doors) total += Weight(from, d);
         if (total <= 0f) return null;

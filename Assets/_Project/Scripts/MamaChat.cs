@@ -20,7 +20,7 @@ using UnityEngine;
 /// los dialogos de verdad se escriben despues.
 /// Capitulo 3 (el edificio, prototipo): "c3_porfin", "c3_piso", "c3_mira" y "c3_dormi", mas
 /// Chapter3Signal (vuelve la señal para siempre) y AddMine (un mensaje tuyo que no escribiste).
-/// Los dispara BuildingDirector.
+/// Los dispara BuildingDirector. Paso 89: "c3_remera" y "c3_muchacho" los dispara YellowShirt.
 /// Cada uno llega una sola vez, unos segundos después de lo que pasó, como en Fears to Fathom.
 /// </summary>
 public static class MamaChat
@@ -58,6 +58,9 @@ public static class MamaChat
         { "c3_piso",   new Script { text = "Qué bueno. ¿En qué piso era?", sent = "", choices = "c3_piso" } },
         { "c3_mira",   new Script { text = "Mirá bien los números.", sent = "", choices = "c3_mira" } },
         { "c3_dormi",  new Script { text = "Ahora sí. Dormí.", sent = "", choices = "" } },
+        // Paso 89: la remera amarilla. Dejan pensar quien es el de las pisadas; sin "c3_muchacho" queda abierto del todo.
+        { "c3_remera",   new Script { text = "Ordenando encontré tu remera amarilla, la de cuando te perdiste en la feria. ¿Te acordás?", sent = "", choices = "c3_remera" } },
+        { "c3_muchacho", new Script { text = "Te trajo un muchacho de la mano, los dos empapados. Nunca supimos quién era.", sent = "", choices = "" } },
     };
 
     private static readonly Dictionary<string, string[]> ChoiceSets = new Dictionary<string, string[]>
@@ -74,6 +77,7 @@ public static class MamaChat
         { "c3_porfin", new[] { "Ya estoy en el hospedaje.", "Perdón, no tenía señal." } },
         { "c3_piso",   new[] { "En el cuarto.", "No me acuerdo." } },
         { "c3_mira",   new[] { "¿Qué números?", "Ok." } },
+        { "c3_remera", new[] { "¿Me perdí?", "Un poco. Llovía." } },
     };
 
     /// <summary>La respuesta que no manda nada: guarda el celular.</summary>
@@ -169,7 +173,7 @@ public static class MamaChat
                 p.typingShown = true;
                 p.at = Time.time + TypingSeconds;
                 Typing = true;
-                SignalUntil = Time.time + SignalSeconds;
+                if (!FullSignal) SignalUntil = Time.time + SignalSeconds;
                 Changed?.Invoke();
                 continue;
             }
@@ -188,7 +192,7 @@ public static class MamaChat
         SetChoices(s.choices);
         Typing = false;
         lastArrival = Time.time;
-        SignalUntil = Time.time + SignalSeconds;
+        if (!FullSignal) SignalUntil = Time.time + SignalSeconds;
         if (!open) Unread++;
         DeliverWaiting(); // con la señal sale lo que estaba esperando
         Arrived?.Invoke(m);

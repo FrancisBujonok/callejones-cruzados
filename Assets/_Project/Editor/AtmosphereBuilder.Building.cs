@@ -147,6 +147,7 @@ public static partial class AtmosphereBuilder
                     "Una azotea. Abajo, una ciudad que no conozco. Hay viento.",            // Paso 80
                     "Un PC bang. Todas las computadoras prendidas, esperando a alguien.",   // Paso 81
                     "Un sentō. Las luces prendidas y el agua caliente. No hay nadie." });   // Paso 82
+        BuildYellowShirt(world, net, fair, alley, laundry, pool, karaoke, roof, pcbang, endRoom);   // Paso 89: las pisadas chiquitas y la remera
         net.SetFinal(endRoom.door, 4); // Paso 74: la 4B sale recien cuando estuviste en todos lados
 
         // Paso 63: los dos sustos (el que barre al agarrar la llave, la vecina frente a la 4B)

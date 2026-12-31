@@ -244,21 +244,7 @@ public static partial class AtmosphereBuilder
         // ---- las pisadas chiquitas: del charco al salon (aparecen cuando el locker se cierra)
         Transform steps = BGroup(g, "PisadasChiquitas");
         Vector3[] path = { P(-4.8f, F, 3.95f), P(-2.6f, F, 6.4f), P(-0.4f, F, 8.3f), P(-0.2f, F, 11.6f), P(0.9f, F, 17.9f) };
-        int n = 0;
-        for (int s = 0; s < path.Length - 1; s++)
-        {
-            Vector3 dir = (path[s + 1] - path[s]).normalized, side = Vector3.Cross(Vector3.up, dir);
-            float yaw = Quaternion.LookRotation(dir).eulerAngles.y + 90f;                 // el modelo mira a -X
-            int count = Mathf.Max(1, Mathf.RoundToInt(Vector3.Distance(path[s], path[s + 1]) / 0.36f));
-            for (int i = 0; i < count; i++, n++)
-            {
-                Vector3 at = Vector3.Lerp(path[s], path[s + 1], i / (float)count) + side * (n % 2 == 0 ? 0.06f : -0.06f) + Vector3.up * 0.003f;
-                GameObject step = Prop(steps, "PisadaChica", "Pisada", at, yaw + (n % 2 == 0 ? 5f : -5f), false);
-                if (step == null) continue;
-                step.transform.localScale = Vector3.one * 0.58f;
-                FrontOf(step, -2f);
-            }
-        }
+        LittleFootpath(steps, path, false);                                          // Paso 89: antes eran suelas; ahora, pies descalzos
 
         AudioSource drip = BSound(g, "GoteaLocker", "Locker_Gotea", P(-5f, 0.4f, lz), 0.7f, 1f, 10f, true);
         AudioSource slam = BSound(g, "PortazoLocker", "Locker_Golpe", P(-5.4f, ly, lz), 1f, 3f, 25f, true);

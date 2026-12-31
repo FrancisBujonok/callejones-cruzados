@@ -124,7 +124,11 @@ public class BedEnding : MonoBehaviour
         MamaChat.AddMine("Ya estoy acostado. Mañana te llamo.", BuildingDirector.Clock());
 
         // 4. fundido, tarjeta de fin y al inicio
-        if (GameFlow.Instance != null) GameFlow.Instance.EndChapterToTitle("FIN DEL CAPÍTULO 3", "Llegué");
+        if (GameFlow.Instance != null) 
+        {
+            var shirt = FindAnyObjectByType<YellowShirt>();                   // Paso 89: si trajiste la remera, no llegaste solo
+            GameFlow.Instance.EndChapterToTitle("FIN DEL CAPÍTULO 3", shirt != null && shirt.Taken ? "Llegamos" : "Llegué");
+        }
     }
 
     private Renderer[] GetPlafon()
