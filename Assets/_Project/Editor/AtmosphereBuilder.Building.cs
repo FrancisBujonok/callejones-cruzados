@@ -570,7 +570,7 @@ public static partial class AtmosphereBuilder
                     hinge.position = new Vector3(doorX[1] - 0.5f, y, 7.9f);
                     var door = new BDraft { tile = 1f };
                     door.Box(new Vector3(0f, 0f, -0.04f), new Vector3(1f, 2.05f, 0.04f));
-                    BCommit(hinge, "Puerta", door, BMat("PuertaChapa3D", "Puerta_Chapa", Color.white, false, 1f, true), true);
+                    BCommit(hinge, "Puerta", door.Fit(1f, 2.05f), BMat("PuertaChapa3D", "Puerta_Chapa", Color.white, false, 1f, true), true);
                     goalDoor = hinge;
                 }
                 else if (!(k == 2 && i == 3)) // la 4D la arma BuildNeighborDoor (Paso 66)
@@ -1204,6 +1204,7 @@ public static partial class AtmosphereBuilder
             case "karaokealfombra": return BMat("KaraokeAlfombra", "Karaoke_Alfombra", Color.white);
             case "karaokepared": return BMat("KaraokePared", "Karaoke_Pared", Color.white);
             case "karaoketecho": return BMat("KaraokeTecho", "Karaoke_Techo", Color.white);
+            case "mostradorkaraoke": return BMat("MostradorKaraoke", "Mostrador_Karaoke", Color.white);   // Paso 84
             case "mostrador": return BMat("Mostrador", "Hormigon", new Color(0.28f, 0.13f, 0.08f));
             // Paso 80: la azotea
             case "azoteapiso": return BMat("AzoteaPiso", "Azotea_Piso", Color.white);
@@ -1327,6 +1328,42 @@ public static partial class AtmosphereBuilder
             Face(new Vector3(x0, y0, z0), new Vector3(x1, y0, z0), new Vector3(x1, y0, z1), new Vector3(x0, y0, z1), Vector3.down, 0, 2);
             Face(new Vector3(x1, y1, z1), new Vector3(x0, y1, z1), new Vector3(x0, y0, z1), new Vector3(x1, y0, z1), Vector3.forward, 0, 1);
             Face(new Vector3(x0, y1, z0), new Vector3(x1, y1, z0), new Vector3(x1, y0, z0), new Vector3(x0, y0, z0), Vector3.back, 0, 1);
+        }
+
+        /// <summary>
+        /// Paso 85: un piso con huecos (el de la pileta), en una sola malla sin rendijas. 'xs' y 'zs' son
+        /// los cortes; 'solid' dice que celdas tienen piso. Todas las celdas vecinas comparten sus esquinas,
+        /// asi que con el temblor de la grilla PS1 se mueven juntas. Con cajas sueltas de distinto largo,
+        /// las esquinas de una caian en el medio del borde de otra y se veia una linea de puntitos.
+        /// </summary>
+        public void Grid(Vector3 origin, float[] xs, float[] zs, float bottom, System.Func<float, float, bool> solid)
+        {
+            Vector3 V(float x, float y, float z) => origin + new Vector3(x, y, z);
+            bool Solid(int i, int k) => i >= 0 && k >= 0 && i < xs.Length - 1 && k < zs.Length - 1 &&
+                                        solid((xs[i] + xs[i + 1]) / 2f, (zs[k] + zs[k + 1]) / 2f);
+            for (int i = 0; i < xs.Length - 1; i++)
+                for (int k = 0; k < zs.Length - 1; k++)
+                {
+                    if (!Solid(i, k)) continue;
+                    float x0 = xs[i], x1 = xs[i + 1], z0 = zs[k], z1 = zs[k + 1], b = bottom;
+                    Face(V(x0, 0f, z1), V(x1, 0f, z1), V(x1, 0f, z0), V(x0, 0f, z0), Vector3.up, 0, 2);
+                    // los costados, solo donde hay un hueco al lado
+                    if (!Solid(i + 1, k)) Face(V(x1, 0f, z0), V(x1, 0f, z1), V(x1, b, z1), V(x1, b, z0), Vector3.right, 2, 1);
+                    if (!Solid(i - 1, k)) Face(V(x0, 0f, z1), V(x0, 0f, z0), V(x0, b, z0), V(x0, b, z1), Vector3.left, 2, 1);
+                    if (!Solid(i, k + 1)) Face(V(x1, 0f, z1), V(x0, 0f, z1), V(x0, b, z1), V(x1, b, z1), Vector3.forward, 0, 1);
+                    if (!Solid(i, k - 1)) Face(V(x0, 0f, z0), V(x1, 0f, z0), V(x1, b, z0), V(x0, b, z0), Vector3.back, 0, 1);
+                }
+        }
+
+        /// <summary>
+        /// Paso 84: acomoda la textura para que entre una sola vez en una pieza de 'width' x 'height'
+        /// metros (armada desde el origen). La hoja de las puertas mide 2.05 m y su textura es de cartel
+        /// (no se repite): sin esto quedaba entera en el primer metro y arriba se estiraba el borde.
+        /// </summary>
+        public BDraft Fit(float width, float height)
+        {
+            for (int i = 0; i < uv.Count; i++) uv[i] = new Vector2(uv[i].x * tile / width, uv[i].y * tile / height);
+            return this;
         }
 
         /// <summary>

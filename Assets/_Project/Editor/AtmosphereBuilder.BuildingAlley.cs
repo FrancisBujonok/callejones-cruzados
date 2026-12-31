@@ -55,7 +55,7 @@ public static partial class AtmosphereBuilder
         hinge.position = new Vector3(door.x - 0.5f, door.y, door.z);
         var leaf = new BDraft { tile = 1f };
         leaf.Box(new Vector3(0f, 0f, -0.04f), new Vector3(1f, 2.05f, 0.04f));
-        BCommit(hinge, "Puerta", leaf, BMat("PuertaChapa3D", "Puerta_Chapa", Color.white, false, 1f, true), true);
+        BCommit(hinge, "Puerta", leaf.Fit(1f, 2.05f), BMat("PuertaChapa3D", "Puerta_Chapa", Color.white, false, 1f, true), true);
         BSign(withDoor, "Numero4B", SignMat("Puerta_4B"), new Vector3(door.x, door.y + 2.28f, wz1 + 0.01f), new Vector2(0.5f, 0.25f), Vector3.forward);
         BLight(withDoor, "LuzPuerta4B", new Vector3(door.x, door.y + 2.45f, wz1 + 0.55f), new Color(1f, 0.72f, 0.42f), 0.5f, 2.4f);
         Transform withoutDoor = BGroup(g, "SinPuerta");

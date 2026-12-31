@@ -42,7 +42,7 @@ public static partial class AtmosphereBuilder
         hinge.localRotation = Quaternion.identity;
         var leaf = new BDraft { tile = 1f };
         leaf.Box(new Vector3(0f, 0f, -0.03f), new Vector3(1f, 2.05f, 0.03f));
-        BCommit(hinge, "Hoja", leaf, BMat("PuertaChapa3D", "Puerta_Chapa", Color.white, false, 1f, true), true);
+        BCommit(hinge, "Hoja", leaf.Fit(1f, 2.05f), BMat("PuertaChapa3D", "Puerta_Chapa", Color.white, false, 1f, true), true);
         var knob = new BDraft { tile = 1f };
         knob.Box(new Vector3(0.84f, 0.98f, -0.08f), new Vector3(0.9f, 1.04f, -0.03f));
         BCommit(hinge, "Picaporte", knob, Mat("metal"), false);

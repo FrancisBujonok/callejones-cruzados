@@ -129,7 +129,7 @@ public static partial class AtmosphereBuilder
         hinge.rotation = Quaternion.Euler(0f, -90f, 0f); // el ancho de la puerta va hacia +Z
         var door = new BDraft { tile = 1f };
         door.Box(new Vector3(0f, 0f, -0.04f), new Vector3(1f, 2.05f, 0.04f));
-        BCommit(hinge, "Puerta", door, BMat("PuertaChapa3D", "Puerta_Chapa", Color.white, false, 1f, true), true);
+        BCommit(hinge, "Puerta", door.Fit(1f, 2.05f), BMat("PuertaChapa3D", "Puerta_Chapa", Color.white, false, 1f, true), true);
         // el recibidor: oscuro, con la luz apagada (lo unico que se ve es un perchero y zapatos)
         D("oscuro", 1f, 2).Box(new Vector3(-10.9f, y - 0.2f, 12.75f), new Vector3(-9.2f, y, 14.25f));
         D("negro", 1f, 2).Box(new Vector3(-10.9f, y, 12.75f), new Vector3(-10.7f, y + 2.3f, 14.25f));
