@@ -16,6 +16,10 @@ using UnityEngine.InputSystem;
 ///    Si te acercas o lo dejas de mirar, ya no esta y el agua se mueve. Un balde se cae solo en un
 ///    lugar para lavarse cuando no lo miras. Una canilla quedo abierta (con E la cerras).
 ///
+/// - Paso 88: los espejos de la izquierda dicen "NO HAY NADIE EN EL AGUA". Cuando el del agua desaparece,
+///   se escriben los de la derecha y el que se fue aparece en el mural, caminando hacia la montaña, cada
+///   vez mas lejos. En el vestuario, el locker 14 gotea; si te das vuelta, se cierra solo.
+///
 /// Inspiracion: la casa de baños de El viaje de Chihiro (Miyazaki) vacia, y los sentō de barrio de
 /// Tokio con su mural de la montaña. Lo arma AtmosphereBuilder.BuildingSento.cs.
 /// </summary>
@@ -52,9 +56,29 @@ public class SentoZone : MonoBehaviour
     private Vector3 placePos;
     private Quaternion placeRot;
 
-    private UnityEngine.Rendering.AmbientMode oldMode;
-    private Color oldSky, oldEquator, oldGround, oldFog;
-    private float oldDensity;
+    [Header("Paso 88: los espejos, el mural y el locker")]
+    [SerializeField] private Renderer[] exitMirrors;             // los de la derecha: se escriben al final
+    [SerializeField] private Material[] exitTexts;
+    [SerializeField] private Renderer mural;
+    [SerializeField] private Material[] muralSteps;              // el que se va: cerca, lejos, arriba, y nadie
+    [SerializeField] private Transform lockerDoor;
+    [SerializeField] private Quaternion lockerClosed;
+    [SerializeField] private GameObject lockerInside;            // lo que asoma (pelo, tela, agua)
+    [SerializeField] private GameObject wetSteps;                // las pisadas chiquitas
+    [SerializeField] private AudioSource drip, slam;
+
+    private int muralStep;
+    private bool muralSeen, lockerSeen, lockerShut, saidMirror;
+    private float muralAway;
+    private int lockerFrames;
+
+    /// <summary>Lo usa la herramienta de editor (Paso 88).</summary>
+    public void SetupUneasy(Renderer[] mirrors, Material[] texts, Renderer wall, Material[] steps, Transform door, Quaternion closed, GameObject inner,
+                            GameObject footprints, AudioSource dripSound, AudioSource slamSound)
+    {
+        exitMirrors = mirrors; exitTexts = texts; mural = wall; muralSteps = steps; lockerDoor = door; lockerClosed = closed; lockerInside = inner;
+        wetSteps = footprints; drip = dripSound; slam = slamSound;
+    }
 
     /// <summary>Lo usa la herramienta de editor.</summary>
     public void Setup(Vector3 size, float zChanging, float zBath, AudioSource amb, float yStep, GameObject left, Transform follow)
@@ -76,6 +100,7 @@ public class SentoZone : MonoBehaviour
         cam = Camera.main;
         if (leftSlippers != null) leftSlippers.SetActive(false);
         if (followSlippers != null) followSlippers.gameObject.SetActive(false);
+        if (wetSteps != null) wetSteps.SetActive(false);
         PortalNetwork.ArrivedAt += OnArrived;
     }
 
@@ -95,6 +120,7 @@ public class SentoZone : MonoBehaviour
         bool nowInside = new Bounds(transform.position, zoneSize).Contains(player.position);
         if (nowInside != inside)
         {
+            if (drip != null && !lockerShut) { if (nowInside) drip.Play(); else drip.Stop(); }
             if (nowInside) { if (ambience != null) ambience.Play(); if (faucet != null && !faucetClosed) faucet.Play(); }
             else { if (ambience != null) ambience.Stop(); if (faucet != null) faucet.Stop(); }
         }
@@ -110,6 +136,9 @@ public class SentoZone : MonoBehaviour
         Bather();
         Bucket();
         Faucet();
+        Mirrors();
+        Mural();
+        Locker();
     }
 
     // ------------------------------------------------------------------ el vapor
@@ -118,29 +147,20 @@ public class SentoZone : MonoBehaviour
     {
         float z = player.position.z;
         float target = z < changingZ ? densities.x : (z < bathZ ? densities.y : densities.z);
+        if (!ZoneWeather.IsOn(this)) return;
         RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, target, Time.deltaTime * 1.5f);
     }
 
     private void WeatherOn()
     {
         weatherOn = true;
-        oldMode = RenderSettings.ambientMode;
-        oldSky = RenderSettings.ambientSkyColor; oldEquator = RenderSettings.ambientEquatorColor; oldGround = RenderSettings.ambientGroundColor;
-        oldFog = RenderSettings.fogColor; oldDensity = RenderSettings.fogDensity;
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.34f, 0.35f, 0.36f);
-        RenderSettings.ambientEquatorColor = new Color(0.28f, 0.29f, 0.29f);
-        RenderSettings.ambientGroundColor = new Color(0.16f, 0.16f, 0.15f);
-        RenderSettings.fogColor = steam;
-        RenderSettings.fogDensity = densities.x;
+        ZoneWeather.On(this, new Color(0.44f, 0.45f, 0.45f), new Color(0.36f, 0.37f, 0.36f), new Color(0.22f, 0.21f, 0.19f), steam, densities.x);   // Paso 88
     }
 
     private void WeatherOff()
     {
         weatherOn = false;
-        RenderSettings.ambientMode = oldMode;
-        RenderSettings.ambientSkyColor = oldSky; RenderSettings.ambientEquatorColor = oldEquator; RenderSettings.ambientGroundColor = oldGround;
-        RenderSettings.fogColor = oldFog; RenderSettings.fogDensity = oldDensity;
+        ZoneWeather.Off(this);
     }
 
     private void OnDisable()
@@ -233,6 +253,65 @@ public class SentoZone : MonoBehaviour
             faucet.Stop();
             ThoughtText.Show("Estaba abierta. El agua sale caliente.", 3f);
         }
+    }
+
+    // ------------------------------------------------------------------ Paso 88: los espejos, el mural y el locker
+
+    private bool InView(Vector3 point, float angle) => Vector3.Angle(cam.transform.forward, point - cam.transform.position) < angle;
+
+    /// <summary>Cuando el del agua ya no esta, los espejos de la derecha se escriben solos (los que no miras).</summary>
+    private void Mirrors()
+    {
+        if (!batherGone || exitMirrors == null || cam == null) return;
+        bool all = true;
+        for (int i = 0; i < exitMirrors.Length; i++)
+        {
+            Renderer r = exitMirrors[i];
+            if (r == null || r.sharedMaterial == exitTexts[i]) continue;
+            if (InView(r.transform.position, 58f)) { all = false; continue; }
+            r.sharedMaterial = exitTexts[i];
+        }
+        if (all && !saidMirror && player.position.z > bathZ && InView(exitMirrors[2].transform.position, 25f))
+        {
+            saidMirror = true;
+            ThoughtText.Show("Eso no estaba escrito cuando entré.", 3.2f);
+        }
+    }
+
+    /// <summary>El que salio del agua se va por el mural: cada vez que dejas de mirarlo esta mas lejos.</summary>
+    private void Mural()
+    {
+        if (!batherGone || mural == null || cam == null || muralSteps == null || muralStep >= muralSteps.Length) return;
+        bool looking = InView(mural.transform.position, 34f) && player.position.z > bathZ;
+        if (looking && muralStep > 0) muralSeen = true;
+        bool away = !InView(mural.transform.position, 66f);
+        muralAway = away ? muralAway + Time.deltaTime : 0f;
+        if (muralAway < 1f || (muralStep > 0 && !muralSeen)) return;
+        mural.sharedMaterial = muralSteps[muralStep++];
+        muralSeen = false;
+        muralAway = 0f;
+    }
+
+    /// <summary>El locker 14: gotea entreabierto. Si lo miras de cerca y te das vuelta, se cierra solo.</summary>
+    private void Locker()
+    {
+        if (lockerDoor == null || cam == null) return;
+        if (lockerFrames > 0) { lockerDoor.rotation = lockerClosed; lockerFrames--; }
+        if (lockerShut) return;
+        float d = Vector3.Distance(player.position, lockerDoor.position);
+        if (!lockerSeen && d < 2.6f && InView(lockerDoor.position, 40f))
+        {
+            lockerSeen = true;
+            ThoughtText.Show("Una remerita amarilla. Está empapada.", 3.2f);
+        }
+        if (!lockerSeen || d < 1.6f || InView(lockerDoor.position, 65f)) return;
+        lockerShut = true;
+        lockerFrames = 10;
+        if (lockerInside != null) lockerInside.SetActive(false);
+        if (drip != null) drip.Stop();
+        if (slam != null) slam.Play();
+        if (wetSteps != null) wetSteps.SetActive(true);
+        StartCoroutine(SayLater("Hay pisadas mojadas. Son chiquitas.", 2.4f));
     }
 
     private static bool UsePressed()
