@@ -1616,6 +1616,35 @@ def nino_papel(): return _chico_papel("Nino", (0.2, 0.36, 0.66), (0.86, 0.7, 0.2
 def nina_papel(): return _chico_papel("Nina", (0.76, 0.16, 0.26), (0.9, 0.76, 0.3))
 
 
+# ================================================================== Paso 89: la remerita de la secadora
+
+def remera_doblada():
+    """La remerita amarilla doblada, como se la sostiene para mirarla (se ve muy de cerca). Mira a +X, parada:
+    el cuello arriba. La chapita (la cara la pone Unity) va cosida abajo a la derecha, con hilo rojo."""
+    tela = pmat("TelaRemerita", (0.93, 0.76, 0.2), dirt=0.3, streak=0.1, wear=0.25, var=0.22, dirt_rgb=(0.5, 0.36, 0.1))
+    costura = pmat("CosturaRemerita", (0.78, 0.58, 0.12), dirt=0.2, wear=0.1)
+    adentro = pmat("AdentroRemerita", (0.55, 0.4, 0.08), dirt=0.2)
+    laton = pmat("LatonChapita", (0.66, 0.52, 0.27), dirt=0.4, wear=0.6)
+    hilo = pmat("HiloChapita", (0.72, 0.1, 0.1), dirt=0.1)
+    p = Part()
+    p.box2((-0.02, -0.13, -0.14), (0.0, 0.13, 0.14), tela)                 # dos capas de tela, un poco corridas
+    p.box2((-0.032, -0.122, -0.147), (-0.018, 0.126, 0.132), tela)
+    for s in (-1, 1):                                                      # las mangas, dobladas hacia adelante
+        p.box((0.004, s * 0.108, 0.07), (0.012, 0.055, 0.13), tela, Matrix.Rotation(math.radians(s * 7), 4, "X"))
+        p.box((0.006, s * 0.1, 0.006), (0.013, 0.055, 0.008), costura, Matrix.Rotation(math.radians(s * 7), 4, "X"))
+    for k in range(7):                                                     # el cuello redondo
+        a0, a1 = math.pi * (1 + k / 7), math.pi * (1 + (k + 1) / 7); am = (a0 + a1) / 2
+        p.box((0.004, math.cos(am) * 0.052, 0.142 + math.sin(am) * 0.05), (0.014, 0.028, 0.012), costura, Matrix.Rotation(am + math.pi / 2, 4, "X"))
+    p.box2((-0.012, -0.046, 0.1), (0.002, 0.046, 0.1405), adentro)
+    p.box2((0.0, -0.128, -0.14), (0.003, 0.128, -0.128), costura)          # el dobladillo
+    p.box2((0.004, 0.012, -0.112), (0.01, 0.092, -0.012), laton)           # la chapita: 8 x 10 cm (Y+ es la derecha, vista de frente)
+    p.box((0.008, 0.052, -0.012), (0.004, 0.005, 0.03), hilo); p.box((0.008, 0.047, 0.004), (0.004, 0.022, 0.004), hilo, Matrix.Rotation(0.4, 4, "X"))
+    ob = p.build("RemeraDoblada")
+    bevel(ob, 0.004, 30)
+    bake(ob, "RemeraDoblada", 256, align=True)
+    return ob
+
+
 MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sillas), ("MesaDoblar", mesa),
           ("Lata", lata), ("TuboTecho", tubo), ("ExpendedoraJabon", expendedora),
           ("ParadaColectivo", parada), ("Farola", farola), ("Colectivo", colectivo),
@@ -1633,7 +1662,8 @@ MODELS = [("Lavarropas", lavarropas), ("Secadora", secadora), ("SillasFila", sil
           ("RackMicrofonos", rack_microfonos), ("Torta", torta), ("Gorrito", gorrito), ("Globo", globo), ("Ofrenda", ofrenda),
           ("TeruTeru", teru_teru), ("Pelota", pelota),                                   # Paso 85
           ("CamperaSilla", campera_silla), ("CapuchaSilla", capucha_silla), ("CajaPerdidos", caja_perdidos), ("TorreRamen", torre_ramen),  # Paso 86
-          ("TamborPapel", tambor_papel), ("NinoPapel", nino_papel), ("NinaPapel", nina_papel)]     # Paso 87
+          ("TamborPapel", tambor_papel), ("NinoPapel", nino_papel), ("NinaPapel", nina_papel),     # Paso 87
+          ("RemeraDoblada", remera_doblada)]                                             # Paso 89
 
 # Paso 70: con {"LIB_ONLY": True} solo define las funciones (las usa hornear_modelos_viejos.py).
 if not globals().get("LIB_ONLY"):
