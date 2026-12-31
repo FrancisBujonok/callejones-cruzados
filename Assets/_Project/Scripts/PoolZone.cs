@@ -73,10 +73,7 @@ public class PoolZone : MonoBehaviour
     private float arrivedAt, lookAway;
     private bool seen;
 
-    // lo que habia antes de cambiar el clima
-    private UnityEngine.Rendering.AmbientMode oldMode;
-    private Color oldSky, oldEquator, oldGround, oldAmbient, oldFog;
-    private float oldDensity;
+    // lo que habia antes de cambiar el clima (la luz ambiente y la niebla las guarda ZoneWeather)
     private bool oldMoon;
 
     /// <summary>Lo usa la herramienta de editor.</summary>
@@ -163,16 +160,7 @@ public class PoolZone : MonoBehaviour
     private void WeatherOn()
     {
         weatherOn = true;
-        oldMode = RenderSettings.ambientMode;
-        oldSky = RenderSettings.ambientSkyColor; oldEquator = RenderSettings.ambientEquatorColor;
-        oldGround = RenderSettings.ambientGroundColor; oldAmbient = RenderSettings.ambientLight;
-        oldFog = RenderSettings.fogColor; oldDensity = RenderSettings.fogDensity;
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = skyColor;
-        RenderSettings.ambientEquatorColor = equatorColor;
-        RenderSettings.ambientGroundColor = groundColor;
-        RenderSettings.fogColor = fogColor;
-        RenderSettings.fogDensity = fogDensity;
+        ZoneWeather.On(this, skyColor, equatorColor, groundColor, fogColor, fogDensity);   // Paso 88
         if (moon != null) { oldMoon = moon.enabled; moon.enabled = false; }
         if (cloudLight != null) cloudLight.enabled = true;
     }
@@ -180,10 +168,7 @@ public class PoolZone : MonoBehaviour
     private void WeatherOff()
     {
         weatherOn = false;
-        RenderSettings.ambientMode = oldMode;
-        RenderSettings.ambientSkyColor = oldSky; RenderSettings.ambientEquatorColor = oldEquator;
-        RenderSettings.ambientGroundColor = oldGround; RenderSettings.ambientLight = oldAmbient;
-        RenderSettings.fogColor = oldFog; RenderSettings.fogDensity = oldDensity;
+        ZoneWeather.Off(this);
         if (moon != null) moon.enabled = oldMoon;
         if (cloudLight != null) cloudLight.enabled = false;
     }
