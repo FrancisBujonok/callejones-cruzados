@@ -14,10 +14,16 @@ using UnityEngine;
 ///    y a los tirones. Si te acercas a la puerta, golpea dos veces el vidrio y se queda quieta del
 ///    otro lado, mirando. Despues vuelve a caminar. Nunca sale.
 /// 4. Al pasar frente a la sala 6, adentro suena una pandereta, una vez.
+/// 5. Paso 84, lo que cambia cuando no miras. Los conejos de peluche (los de la maquina de garra, los de
+///    las salas cerradas y el del banco) te apuntan con la cara, pero solo se mueven fuera de tu vista.
+///    Cuando la cancion se muda a la sala 2: las velas de la torta ya se apagaron solas, la cantante no
+///    esta mas en los posters del pasillo, la cajita de musica se corto y el conejo del banco aparece
+///    sentado frente a la puerta de la sala 2, escuchando.
 ///
 /// Inspiracion: Kairo (Kiyoshi Kurosawa, 2001): las habitaciones selladas con cinta roja y los
-/// fantasmas que caminan como si se olvidaran de como se camina. Lo arma
-/// AtmosphereBuilder.BuildingKaraoke.cs.
+/// fantasmas que caminan como si se olvidaran de como se camina. Los posters que se mueven a medida que
+/// caminas son un zootropo; la idea de la idol que se sale de su imagen es de Perfect Blue (Satoshi Kon).
+/// Lo arma AtmosphereBuilder.BuildingKaraoke.cs.
 /// </summary>
 public class KaraokeZone : MonoBehaviour
 {
@@ -50,7 +56,20 @@ public class KaraokeZone : MonoBehaviour
     [SerializeField] private Vector3 tambourineDoor;
     [SerializeField] private AudioSource tambourine;
 
+    [Header("Paso 84: lo que cambia cuando no miras")]
+    [SerializeField] private Transform[] rabbits;             // todos los conejos (miran a -X con yaw 0)
+    [SerializeField] private Transform wanderer;              // el del banco: uno de los de arriba
+    [SerializeField] private Vector3 wanderSpot;              // donde aparece despues
+    [SerializeField] private float wanderYaw;
+    [SerializeField] private Renderer[] posters;
+    [SerializeField] private Material emptyPoster;
+    [SerializeField] private GameObject candles;              // las llamas, con su luz
+    [SerializeField] private Light candleLight;
+    [SerializeField] private AudioSource blow, clawMusic;
+
     private Transform player;
+    private Camera cam;
+    private bool wandered, wandererSeen, postersEmpty, saidPosters;
     private bool inside, songStarted, scored, secondStarted, knocked, tambourinePlayed;
     private float songStart, secondStart;
     private float shapeDir = 1f, shapePause, shapeFrozenUntil;
@@ -74,10 +93,19 @@ public class KaraokeZone : MonoBehaviour
         tambourineDoor = door6; tambourine = tambourineSound;
     }
 
+    /// <summary>Lo usa la herramienta de editor: la decoracion que cambia (Paso 84).</summary>
+    public void SetupDecor(Transform[] allRabbits, Transform benchRabbit, Vector3 spot, float yaw, Renderer[] singerPosters, Material noSinger,
+                           GameObject flames, Light flameLight, AudioSource blowSound, AudioSource musicBox)
+    {
+        rabbits = allRabbits; wanderer = benchRabbit; wanderSpot = spot; wanderYaw = yaw;
+        posters = singerPosters; emptyPoster = noSinger; candles = flames; candleLight = flameLight; blow = blowSound; clawMusic = musicBox;
+    }
+
     private void Start()
     {
         var fpc = FindAnyObjectByType<FirstPersonController>();
         if (fpc != null) player = fpc.transform;
+        cam = Camera.main;
     }
 
     private void Update()
@@ -91,6 +119,9 @@ public class KaraokeZone : MonoBehaviour
 
         SongRoom();
         Shape();
+        Rabbits();
+        if (candleLight != null) candleLight.intensity = 0.8f + 0.5f * Mathf.PerlinNoise(Time.time * 5f, 3f);
+        if (postersEmpty && !saidPosters) NoticePosters();
         if (!tambourinePlayed && Vector3.Distance(Flat(player.position), Flat(tambourineDoor)) < 1.6f)
         {
             tambourinePlayed = true;
@@ -101,6 +132,7 @@ public class KaraokeZone : MonoBehaviour
     private void Enter()
     {
         if (ambience != null) ambience.Play();
+        if (clawMusic != null && !wandered) clawMusic.Play();
         if (!songStarted && song != null)
         {
             songStarted = true;
@@ -116,6 +148,7 @@ public class KaraokeZone : MonoBehaviour
         if (ambience != null) ambience.Stop();
         if (song != null) song.Pause();
         if (secondSong != null) secondSong.Pause();
+        if (clawMusic != null) clawMusic.Stop();
     }
 
     // ------------------------------------------------------------------ las dos canciones
@@ -152,7 +185,12 @@ public class KaraokeZone : MonoBehaviour
         if (fanfare != null) fanfare.Play();
         yield return new WaitForSeconds(3.8f);
         ThoughtText.Show("No había nadie cantando.", 3f);
-        yield return new WaitForSeconds(3f);
+        yield return new WaitForSeconds(1.8f);
+        if (blow != null) blow.Play();                                // Paso 84: alguien sopla las velas
+        yield return new WaitForSeconds(0.35f);
+        if (candles != null) candles.SetActive(false);
+        yield return new WaitForSeconds(1.6f);
+        EmptyPosters();
         if (secondSong != null && inside)
         {
             secondStarted = true;
@@ -160,6 +198,55 @@ public class KaraokeZone : MonoBehaviour
             secondSong.Play();
         }
     }
+
+    // ------------------------------------------------------------------ Paso 84: lo que cambia cuando no miras
+
+    /// <summary>La cantante se fue de los posters, la cajita de musica se corta y el conejo del banco se muda.</summary>
+    private void EmptyPosters()
+    {
+        if (posters != null && emptyPoster != null)
+            foreach (Renderer r in posters) if (r != null) r.sharedMaterial = emptyPoster;
+        postersEmpty = true;
+        wandered = true;
+        if (clawMusic != null) clawMusic.Stop();
+    }
+
+    private void NoticePosters()
+    {
+        foreach (Renderer r in posters)
+        {
+            if (r == null || Vector3.Distance(cam.transform.position, r.transform.position) > 1.6f) continue;
+            if (!InView(r.transform.position, 35f)) continue;
+            saidPosters = true;
+            ThoughtText.Show("En los pósters ya no está.", 3f);
+            return;
+        }
+    }
+
+    private void Rabbits()
+    {
+        if (rabbits == null || cam == null) return;
+        foreach (Transform r in rabbits)
+        {
+            if (r == null) continue;
+            bool isWanderer = r == wanderer && wandered;
+            if (InView(r.position, 64f))                              // si lo estas mirando, es un peluche
+            {
+                if (isWanderer && Mathf.Abs(player.position.x - wanderSpot.x) < 1.4f && Flat(r.position - wanderSpot).magnitude < 0.1f) wandererSeen = true;
+                continue;
+            }
+            if (isWanderer && !wandererSeen)                          // sentado frente a la sala 2, escuchando
+            {
+                if (!InView(wanderSpot, 64f)) r.SetPositionAndRotation(wanderSpot, Quaternion.Euler(0f, wanderYaw, 0f));
+                continue;
+            }
+            Vector3 to = Flat(player.position - r.position);
+            if (to.sqrMagnitude > 0.05f) r.rotation = Quaternion.LookRotation(Vector3.Cross(Vector3.up, to.normalized));
+        }
+    }
+
+    private bool InView(Vector3 point, float angle) =>
+        Vector3.Angle(cam.transform.forward, point - cam.transform.position) < angle;
 
     // ------------------------------------------------------------------ la sombra de la sala 4
 
