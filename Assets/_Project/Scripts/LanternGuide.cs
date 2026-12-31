@@ -14,7 +14,7 @@ public class LanternGuide : MonoBehaviour
     [SerializeField] private Renderer[] lanterns;      // en orden, desde la entrada
     [SerializeField] private Light[] lights;           // misma cantidad; null donde no hay luz
     [SerializeField] private Material litMaterial;     // el papel prendido
-    [SerializeField] private string paperMaterial = "Farolito";
+    [SerializeField] private string paperMaterial = "Farolito_Papel"; // Paso 70: el papel horneado aparte
     [SerializeField] private Bounds area;              // la feria: fuera de aca no hace nada
     [SerializeField] private float ahead = 13f;
 
