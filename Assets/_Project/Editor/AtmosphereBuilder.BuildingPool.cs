@@ -35,13 +35,11 @@ public static partial class AtmosphereBuilder
             D(mat, tile, PoolLevel).Box(P(x0, y0, z0), P(x1, y1, z1));
 
         // ---- el piso de cemento (con los huecos de las dos piletas). Paso 83: losas de 2 m con verdin en las juntas
-        Box("deckpileta", 4f, -30f, -0.2f, 5f, 20f, 0f, 14f);
-        Box("deckpileta", 4f, -30f, -0.2f, -20f, 20f, 0f, -5f);
-        Box("deckpileta", 4f, 12.5f, -0.2f, -5f, 20f, 0f, 5f);
-        Box("deckpileta", 4f, -17f, -0.2f, -5f, -12.5f, 0f, 5f);
-        Box("deckpileta", 4f, -30f, -0.2f, -5f, -24f, 0f, 5f);
-        Box("deckpileta", 4f, -24f, -0.2f, -5f, -17f, 0f, -3f);
-        Box("deckpileta", 4f, -24f, -0.2f, 3f, -17f, 0f, 5f);
+        // Paso 85: una sola malla (BDraft.Grid) en vez de siete cajas, que dejaban una linea de puntitos en las uniones
+        D("deckpileta", 4f, PoolLevel).Grid(PoolOrigin,
+            new[] { -30f, -24f, -20.5f, -17f, -12.5f, -7.5f, -2.5f, 2.5f, 7.5f, 12.5f, 16f, 20f },
+            new[] { -20f, -16f, -12f, -8.5f, -5f, -3f, 0f, 3f, 5f, 9.5f, 14f }, -0.2f,
+            (x, z) => !(Mathf.Abs(x) < 12.5f && Mathf.Abs(z) < 5f) && !(x > -24f && x < -17f && Mathf.Abs(z) < 3f));
 
         // ---- la pileta grande: fondo, paredes de azulejo (el borde de arriba es el cemento), agua
         Box("piletaazulejo", 1f, -12.5f, -1.9f, -5f, 12.5f, -1.7f, 5f);
@@ -199,7 +197,7 @@ public static partial class AtmosphereBuilder
         sun.transform.rotation = Quaternion.Euler(52f, 140f, 0f);
         sun.type = LightType.Directional;
         sun.color = new Color(0.72f, 0.76f, 0.84f);
-        sun.intensity = 0.55f;
+        sun.intensity = 0.8f;                                          // Paso 85: era 0.55 y no se veian las texturas
         sun.shadows = LightShadows.None;                               // las mallas del juego no hacen sombra
 
         // ---- la silueta en el banco 4 y las pisadas mojadas al vestuario de varones
@@ -237,6 +235,7 @@ public static partial class AtmosphereBuilder
         zone.transform.position = P(-5f, 4f, -3f);
         zone.Setup(new Vector3(52f, 14f, 36f), sun, data.schoolDoor, data.gate, padlock, key != null ? key.transform : null, glint,
             figure, steps.gameObject, flood, amb, whistle, splash, bell, keySnd);
+        BuildPoolUneasy(g, zone);
         return data;
     }
 
@@ -353,6 +352,75 @@ public static partial class AtmosphereBuilder
             new Vector4(-26f, 13.4f, 2.0f, 0.9f), new Vector4(7.2f, -11f, 1.0f, 0.8f),
         })
             BSign(g, "Hojas", leaves, P(c.x, 0.008f, c.y), new Vector2(c.z, c.w), Vector3.up);
+    }
+
+    // ------------------------------------------------------------------ Paso 85: la luz y lo inquietante
+    // - Dos apliques al lado de la puerta de la escuela, uno que falla en el vestuario de varones y otro
+    //   sobre el porton: luz calida contra el cielo gris, para que se lean la pared y los carteles.
+    // - Siete teru teru bozu colgados cabeza abajo del caño de la ducha: derechos piden sol; al reves, lluvia
+    //   (para que se suspenda la clase, y se suspendio). Uno solo tiene cara.
+    // - La pelota que te acompaña por el agua, las manos mojadas del carril 4, la lista de carriles con un
+    //   nombre tapado y el dibujo con tiza de siete chicos en el que el cuarto esta pintado de negro.
+    private static void BuildPoolUneasy(Transform world, PoolZone zone)
+    {
+        Transform g = BGroup(world, "Inquietante");
+        Vector3 P(float x, float y, float z) => PoolOrigin + new Vector3(x, y, z);
+
+        // ---- apliques: una cajita de vidrio opal con su base
+        void WallLamp(Vector3 at, Vector3 outward, float intensity, bool flicker)
+        {
+            var plate = new BDraft { tile = 1f };
+            plate.Box(at - new Vector3(0.08f, 0.05f, 0.05f), at + new Vector3(0.08f, 0.05f, 0.05f));
+            BCommit(g, "BaseAplique", plate, Mat("metal"), false);
+            Vector3 c = at + outward * 0.1f;
+            var opal = new BDraft { tile = 1f };
+            opal.Box(c - new Vector3(0.12f, 0.07f, 0.06f), c + new Vector3(0.12f, 0.07f, 0.06f));
+            BCommit(g, "Aplique", opal, BMat("ApliqueCalido", null, new Color(1f, 0.86f, 0.6f), true, 1.7f), false);
+            Light l = BLight(g, "LuzAplique", at + outward * 0.7f, new Color(1f, 0.84f, 0.6f), intensity, 9f);
+            if (flicker) l.gameObject.AddComponent<TubeFlicker>();
+        }
+        WallLamp(P(-2.0f, 2.75f, 13.94f), Vector3.back, 3.2f, false);
+        WallLamp(P(2.0f, 2.75f, 13.94f), Vector3.back, 3.2f, false);
+        WallLamp(P(8f, 2.95f, 13.94f), Vector3.back, 2.6f, true);
+        WallLamp(P(0f, 2.45f, -19.94f), Vector3.forward, 2.4f, false);
+
+        // ---- los muñequitos, cabeza abajo, a distintas alturas
+        var dolls = new System.Collections.Generic.List<Transform>();
+        float[] drop = { 0.02f, 0.14f, 0.05f, 0.1f, 0f, 0.16f, 0.07f };
+        const int withFace = 3;
+        for (int i = 0; i < 7; i++)
+        {
+            Transform pivot = BGroup(g, "TeruTeru" + (i + 1));                // cuelga de aca: gira y se hamaca
+            pivot.position = P(-1.02f + i * 0.34f, 2.33f, 10.0f);
+            GameObject doll = Prop(pivot, "Muneco", "TeruTeru", pivot.position + Vector3.down * drop[i], 0f, false);
+            var thread = new BDraft { tile = 1f };
+            thread.Box(new Vector3(-0.003f, -drop[i] - 0.01f, -0.003f), new Vector3(0.003f, 0f, 0.003f));
+            BCommit(pivot, "Piolin", thread, BMat("CintaPiolin", null, new Color(0.45f, 0.08f, 0.08f)), false);
+            if (i == withFace)
+            {
+                Material face = DecalMat("CaraTeru", "Cara_Teru");
+                Renderer r = BSign(pivot, "Cara", face, pivot.position + new Vector3(-0.066f, -drop[i] - 0.37f, 0f), new Vector2(0.09f, 0.09f), Vector3.left);
+                r.transform.rotation = Quaternion.Euler(180f, 0f, 0f);       // cabeza abajo, como el
+            }
+            pivot.rotation = Quaternion.Euler(0f, i * 40f, 0f);
+            dolls.Add(pivot);
+        }
+
+        // ---- la lista de carriles, las manos mojadas y el dibujo con tiza (se lee viniendo de la escuela)
+        BSign(g, "CartelCarriles", SignMat("Cartel_Carriles"), P(10.1f, 1.7f, 13.97f), new Vector2(0.77f, 0.88f), Vector3.back);
+        BSign(g, "ManosMojadas", DecalMat("ManosMojadas", "Manos_Mojadas"), P(12.71f, 0.007f, 1.42f), new Vector2(0.4f, 0.6f), Vector3.up);
+        var chalk = new BDraft { tile = 1f };
+        chalk.Sign(P(-3.8f, 0.007f, 8.1f), new Vector2(3.0f, 2.1f), Vector3.up, Vector3.back);
+        BCommit(g, "DibujoTiza", chalk, DecalMat("DibujoTiza", "Dibujo_Tiza"), false);
+
+        // ---- la pelota: flota en el carril de este lado; despues, al lado del porton
+        GameObject ball = Prop(g, "Pelota", "Pelota", P(-7f, -0.21f, 4.15f), 0f, false);
+        Vector3 gateSpot = P(1.3f, 0.14f, -18.9f);
+        Renderer puddle = BSign(g, "CharcoPelota", DecalMat("CharcoPiso", "Charco_Piso"), new Vector3(gateSpot.x, 0.009f, gateSpot.z), new Vector2(0.8f, 0.6f), Vector3.up);
+        AudioSource bounce = BSound(g, "PelotaPica", "Pelota_Pique", gateSpot, 1f, 6f, 60f, true);
+        if (bounce != null) { bounce.loop = false; bounce.playOnAwake = false; }
+        zone.SetupUneasy(ball != null ? ball.transform : null, new Vector2(P(-11.8f, 0f, 0f).x, P(11.8f, 0f, 0f).x), gateSpot,
+            puddle.gameObject, bounce, dolls.ToArray(), withFace);
     }
 
     /// <summary>Paso 83: un calco transparente (la textura trae su alfa) que se dibuja apenas por delante.</summary>

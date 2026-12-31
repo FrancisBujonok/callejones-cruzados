@@ -18,10 +18,15 @@ using UnityEngine.InputSystem;
 ///    mirandola, el reflector parpadea y en ese instante ya no esta. Despues quedan pisadas mojadas
 ///    del banco al vestuario. Un silbato a los 25 s. Al agarrar la llave: algo cae al agua y suena el
 ///    timbre de la escuela.
+/// 4. Paso 85. Una pelota flota en el agua y te acompaña: va a la par tuya por el borde y frena cuando
+///    frenas. Despues de agarrar la llave ya no esta: pica tres veces al lado del porton (es la guia para
+///    salir, sin flechas) y te espera ahi, mojada. Los muñequitos de la ducha se hamacan con el viento y
+///    el unico que tiene cara gira despacio para mirarte.
 ///
 /// Inspiracion: la pileta de la escuela de The Mimic (Roblox, capitulo 1), por la sensacion de lugar
 /// vacio; la figura que desaparece cuando no la miras es de los Weeping Angels (Doctor Who) y del
-/// "Slender" que solo esta en el borde de la vista. Lo arma AtmosphereBuilder.BuildingPool.cs.
+/// "Slender" que solo esta en el borde de la vista. La pelota mojada que vuelve es la de The Changeling
+/// (Peter Medak, 1980). Lo arma AtmosphereBuilder.BuildingPool.cs.
 /// </summary>
 public class PoolZone : MonoBehaviour
 {
@@ -30,9 +35,9 @@ public class PoolZone : MonoBehaviour
     [SerializeField] private Light cloudLight;                               // el cielo cubierto
     [SerializeField] private Color fogColor = new Color(0.27f, 0.28f, 0.3f);
     [SerializeField] private float fogDensity = 0.011f;
-    [SerializeField] private Color skyColor = new Color(0.2f, 0.21f, 0.24f);
-    [SerializeField] private Color equatorColor = new Color(0.17f, 0.18f, 0.19f);
-    [SerializeField] private Color groundColor = new Color(0.09f, 0.09f, 0.08f);
+    [SerializeField] private Color skyColor = new Color(0.29f, 0.3f, 0.34f);
+    [SerializeField] private Color equatorColor = new Color(0.25f, 0.26f, 0.27f);
+    [SerializeField] private Color groundColor = new Color(0.13f, 0.13f, 0.12f);
 
     [Header("Puertas y llave")]
     [SerializeField] private PortalDoor schoolDoor;
@@ -48,8 +53,20 @@ public class PoolZone : MonoBehaviour
     [SerializeField] private Light flood;                                    // el reflector
     [SerializeField] private AudioSource ambience, whistle, splash, bell, keySound;
 
+    [Header("Paso 85: la pelota y los muñequitos")]
+    [SerializeField] private Transform ball;
+    [SerializeField] private Vector2 ballRange;                              // hasta donde llega (x del mundo)
+    [SerializeField] private Vector3 ballGateSpot;                           // donde aparece despues
+    [SerializeField] private GameObject ballPuddle;
+    [SerializeField] private AudioSource ballBounce;
+    [SerializeField] private Transform[] dolls;                              // cuelgan de su origen
+    [SerializeField] private int facedDoll;                                  // el que tiene cara
+
     private Transform player;
     private Camera cam;
+    private Vector3 ballRest;
+    private float ballSpeed;
+    private bool ballAtGate, saidBall;
     private Light moon;
     private PortalDoor[] doors;
     private bool inside, weatherOn, everArrived, keyTaken, gone, saidSomeone, hinted, vanishing;
@@ -72,8 +89,16 @@ public class PoolZone : MonoBehaviour
         ambience = amb; whistle = whistleSound; splash = splashSound; bell = bellSound; keySound = keyPick;
     }
 
+    /// <summary>Lo usa la herramienta de editor (Paso 85).</summary>
+    public void SetupUneasy(Transform floatingBall, Vector2 xRange, Vector3 gateSpot, GameObject puddle, AudioSource bounce, Transform[] hanging, int withFace)
+    {
+        ball = floatingBall; ballRange = xRange; ballGateSpot = gateSpot; ballPuddle = puddle; ballBounce = bounce; dolls = hanging; facedDoll = withFace;
+    }
+
     private void Start()
     {
+        if (ball != null) ballRest = ball.position;
+        if (ballPuddle != null) ballPuddle.SetActive(false);
         var fpc = FindAnyObjectByType<FirstPersonController>();
         if (fpc != null) player = fpc.transform;
         cam = Camera.main;
@@ -99,6 +124,8 @@ public class PoolZone : MonoBehaviour
         if (!inside) return;
         Silhouette();
         Key();
+        Ball();
+        Dolls();
         if (!keyTaken && !hinted && Time.time - arrivedAt > 90f)
         {
             hinted = true;
@@ -237,6 +264,63 @@ public class PoolZone : MonoBehaviour
         StartCoroutine(PlayLater(splash, 2.2f));
         StartCoroutine(PlayLater(bell, 5.5f));
         StartCoroutine(SayLater("Algo cayó al agua.", 3.6f));
+        StartCoroutine(BallToGate(9f));
+    }
+
+    // ------------------------------------------------------------------ Paso 85: la pelota y los muñequitos
+
+    private void Ball()
+    {
+        if (ball == null) return;
+        if (ballAtGate)
+        {
+            ball.position = ballGateSpot;                                    // se vuelve a poner cada frame (Unity 6)
+            if (!saidBall && Vector3.Distance(player.position, ballGateSpot) < 3f)
+            {
+                saidBall = true;
+                ThoughtText.Show("La pelota estaba en el agua. Está mojada.", 3.2f);
+            }
+            return;
+        }
+        // va a la par tuya por su carril: arranca y frena de a poco
+        Vector3 p = ball.position;
+        float dx = Mathf.Clamp(player.position.x, ballRange.x, ballRange.y) - p.x;
+        float want = Mathf.Abs(dx) < 0.35f ? 0f : Mathf.Clamp(dx * 0.6f, -1.1f, 1.1f);
+        ballSpeed = Mathf.MoveTowards(ballSpeed, want, Time.deltaTime * 0.7f);
+        p.x += ballSpeed * Time.deltaTime;
+        p.y = ballRest.y + Mathf.Sin(Time.time * 1.1f) * 0.015f;
+        p.z = ballRest.z + Mathf.Sin(Time.time * 0.37f) * 0.12f;
+        ball.position = p;
+        ball.Rotate(Vector3.forward, -ballSpeed * Time.deltaTime / 0.14f * Mathf.Rad2Deg * 0.35f, Space.World);
+    }
+
+    private IEnumerator BallToGate(float seconds)
+    {
+        yield return new WaitForSeconds(seconds);
+        if (ball == null) yield break;
+        ballAtGate = true;
+        if (ballPuddle != null) ballPuddle.SetActive(true);
+        if (ballBounce != null && inside) ballBounce.Play();
+    }
+
+    private void Dolls()
+    {
+        if (dolls == null) return;
+        for (int i = 0; i < dolls.Length; i++)
+        {
+            Transform d = dolls[i];
+            if (d == null) continue;
+            float a = (Mathf.PerlinNoise(Time.time * 0.5f, i * 2.7f) - 0.5f) * 26f;
+            float b = (Mathf.PerlinNoise(i * 5.1f, Time.time * 0.4f) - 0.5f) * 18f;
+            float yaw = d.eulerAngles.y;
+            if (i == facedDoll)                                             // el modelo mira a -X con yaw 0
+            {
+                Vector3 to = player.position - d.position; to.y = 0f;
+                if (to.sqrMagnitude > 0.05f)
+                    yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(Vector3.Cross(Vector3.up, to.normalized)).eulerAngles.y, Time.deltaTime * 35f);
+            }
+            d.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(a, 0f, b);
+        }
     }
 
     private IEnumerator PlayLater(AudioSource s, float seconds)
