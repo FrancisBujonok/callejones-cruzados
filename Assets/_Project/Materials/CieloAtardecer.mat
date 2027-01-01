@@ -41,6 +41,7 @@ Material:
     - _StarDensity: 0.0015
     - _StarGrid: 240
     - _StarMinHeight: 55
+    - _Suave: 1
     - _Wheel: 1
     - _WheelAzimuth: 80
     - _WheelElevation: 13
