@@ -60,6 +60,9 @@ Shader "Callejones/Cielo Nocturno"
         [Header(Bruma del horizonte)]
         _HazeBottom ("Desde (grados): por debajo, solo el degrade", Range(0, 20)) = 7
         _HazeTop ("Hasta (grados): por encima, sin bruma", Range(0, 30)) = 11
+
+        [Header(Estilo)]
+        _Suave ("0 = pintado (PS1), 1 = suave, como una foto (Paso 91)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -86,7 +89,7 @@ Shader "Callejones/Cielo Nocturno"
             float _CloudAmount, _CloudScale, _CloudSpeed;
             float4 _CityColor, _WindowColor;
             float _CityHeight, _WindowAmount, _Wheel, _WheelAzimuth, _WheelElevation;
-            float _HazeBottom, _HazeTop;
+            float _HazeBottom, _HazeTop, _Suave;
 
             // Las escribe RetroSettings (igual que para el shader PS1 Lit).
             float _PS1ColorLevels;
@@ -309,20 +312,34 @@ Shader "Callejones/Cielo Nocturno"
                     float3 right = normalize(cross(float3(0, 1, 0), moonDir));
                     float3 up = cross(moonDir, right);
                     float2 mp = float2(dot(d, right), dot(d, up)) / sin(radians(_MoonSize));
-                    mp = floor(mp * 12.0) / 12.0;
+                    if (_Suave < 0.5) mp = floor(mp * 12.0) / 12.0;
                     float maria = Fbm(mp * 2.2 + 3.1);
                     float limb = sqrt(saturate(1.0 - dot(mp, mp)));
-                    col = moonColor * (0.75 + 0.25 * limb) * (1.0 - 0.22 * step(0.55, maria));
+                    col = moonColor * (0.75 + 0.25 * limb) * (1.0 - 0.22 * (_Suave < 0.5 ? step(0.55, maria) : smoothstep(0.4, 0.65, maria)));
                 }
 
                 // Nubes: un techo plano lejano. Tres tonos, como pintadas; cerca de la luna, el
                 // borde se ilumina.
                 float2 cuv = d.xz / max(d.y, 0.08) * _CloudScale * 0.35 + _Time.y * _CloudSpeed * float2(1.0, 0.3);
-                float n = Fbm(cuv);
-                float cover = smoothstep(1.0 - _CloudAmount, 1.0 - _CloudAmount + 0.22, n);
-                cover = floor(cover * 3.0 + 0.5) / 3.0;
-                cover *= saturate((elev - 4.0) / 12.0);
                 float3 cloudColor = _CloudColor.rgb + moonColor * 0.25 * exp(-ang / 20.0);
+                float n, cover;
+                if (_Suave < 0.5)
+                {
+                    n = Fbm(cuv);
+                    cover = smoothstep(1.0 - _CloudAmount, 1.0 - _CloudAmount + 0.22, n);
+                    cover = floor(cover * 3.0 + 0.5) / 3.0;
+                }
+                else
+                {
+                    // Estilo foto: el mismo ruido, pero deformado por otro ruido (da jirones en vez de
+                    // manchas), con un grano fino encima y sin escalones. Lo mas espeso queda mas oscuro.
+                    float2 w = float2(Fbm(cuv * 1.7 + 5.2), Fbm(cuv * 1.7 + 9.1)) - 0.47;
+                    n = Fbm(cuv + 0.9 * w) + (Fbm(cuv * 7.0 + 3.0 * w) - 0.47) * 0.16;
+                    cover = smoothstep(0.94 - _CloudAmount, 1.0 - _CloudAmount + 0.30, n);
+                    float espeso = smoothstep(1.0 - _CloudAmount + 0.02, 1.0 - _CloudAmount + 0.32, n);
+                    cloudColor *= lerp(1.10, 0.70, espeso);
+                }
+                cover *= saturate((elev - 4.0) / 12.0);
                 col = lerp(col, cloudColor, cover * 0.85);
 
                 // 4. La ciudad lejana, delante de todo lo anterior. 5. La bruma.
@@ -337,7 +354,8 @@ Shader "Callejones/Cielo Nocturno"
                 col = lerp(col, sky, haze);
 
                 // 6. Pocos colores y dithering, como el resto del juego.
-                col = PS1Quantize(col, i.pos.xy);
+                if (_Suave < 0.5) col = PS1Quantize(col, i.pos.xy);
+                else { uint2 q = uint2(i.pos.xy) % 4u; col *= 1.0 + (kBayer[q.y * 4u + q.x] / 15.0 - 0.5) * 0.02; }     // un grano minimo: sin el, el degrade se ve en franjas
                 return float4(col, 1.0);
             }
             ENDCG
