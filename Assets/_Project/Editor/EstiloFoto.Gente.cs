@@ -144,7 +144,7 @@ public static partial class EstiloFoto
             r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
             r.quality = SkinQuality.Bone4;
         }
-        FitBody(go, who);
+        FitBody(go, who); FitBounds(go, who, false);
         var anim = go.GetComponent<Animator>() ?? go.AddComponent<Animator>();
         anim.runtimeAnimatorController = PeopleController();
         anim.applyRootMotion = false;
@@ -167,6 +167,7 @@ public static partial class EstiloFoto
     /// <summary>
     /// Al doblar el codo, la piel se asomaba por la manga: cuerpo y ropa se deforman apenas distinto. El arreglo de
     /// siempre: donde hay ropa arriba, el cuerpo se hunde 1,6 cm. No se ve, porque esta tapado.
+    /// Paso 91: y lo que queda bien adentro de la ropa se borra. Sentado, el muslo se estira mas que 1,6 cm y volvia a asomar.
     /// </summary>
     private static void FitBody(GameObject go, string who)
     {
@@ -178,22 +179,102 @@ public static partial class EstiloFoto
             var cv = new List<Vector3>(); r.sharedMesh.GetVertices(cv); foreach (int i in r.sharedMesh.triangles) to.Add(cv[i]);
         }
         if (body == null) return;
-        string path = MeshDir + "/Armadas/Cuerpo_" + who + ".asset"; EnsureFolder(MeshDir + "/Armadas"); Mesh done = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        if (done == null)
+        string path = MeshDir + "/Armadas/Cuerpo_" + who + ".asset"; EnsureFolder(MeshDir + "/Armadas"); Mesh old = AssetDatabase.LoadAssetAtPath<Mesh>(path), done = old;
+        Mesh original = OriginalBody(who) ?? body.sharedMesh;
+        if (old != null && old.name != "Cuerpo_" + who) { old.name = "Cuerpo_" + who; EditorUtility.SetDirty(old); AssetDatabase.SaveAssetIfDirty(old); }
+        if (old == null || (original != old && (old.uv8.Length == 0 || old.uv8[0].x < BodyVersion)))
         {
-            done = Object.Instantiate(body.sharedMesh); done.name = "Cuerpo_" + who; var v = new List<Vector3>(); var n = new List<Vector3>(); done.GetVertices(v); done.GetNormals(n);
+            done = Object.Instantiate(original); done.name = "Cuerpo_" + who; var inside = new bool[done.vertexCount]; var v = new List<Vector3>(); var n = new List<Vector3>(); done.GetVertices(v); done.GetNormals(n);
             Vector3 size = done.bounds.size; float unit = Mathf.Max(size.x, Mathf.Max(size.y, size.z)) / 1.75f; int hidden = 0;
             for (int i = 0; i < v.Count; i++)
             {
                 bool covered = false;                                                // un rayo desde la piel para afuera: toca ropa?
-                for (int t = 0; t < cloth.Count && !covered; t += 3) covered = Hit(v[i] - n[i] * 0.025f * unit, n[i], cloth[t], cloth[t + 1], cloth[t + 2], 0.085f * unit, false);
-                if (covered) { v[i] -= n[i] * 0.016f * unit; hidden++; continue; }
+                for (int t = 0; t < cloth.Count && !covered; t += 3) covered = Hit(v[i] - n[i] * 0.025f * unit, n[i], cloth[t], cloth[t + 1], cloth[t + 2], 0.13f * unit, false);
+                if (covered) { v[i] -= n[i] * 0.016f * unit; hidden++; inside[i] = true; continue; }
                 for (int t = 0; t < hair.Count && !covered; t += 3) covered = Hit(v[i] - n[i] * 0.012f * unit, n[i], hair[t], hair[t + 1], hair[t + 2], 0.032f * unit, true);
                 if (covered) { v[i] -= n[i] * 0.009f * unit; hidden++; }                    // y el craneo bajo el pelo, 9 mm
             }
-            done.SetVertices(v); AssetDatabase.CreateAsset(done, path); Debug.Log("[Foto] " + who + ": " + hidden + " de " + v.Count + " puntos del cuerpo hundidos bajo la ropa.");
+            done.SetVertices(v); int cut = CutHidden(done, v, inside, Limbs(done, body.bones, inside)); var mark = new Vector2[done.vertexCount]; mark[0].x = BodyVersion; done.uv8 = mark;      // la marca de con que version se arreglo
+            if (old != null) { EditorUtility.CopySerialized(done, old); EditorUtility.SetDirty(old); AssetDatabase.SaveAssetIfDirty(old); Resources.UnloadAsset(old); done = AssetDatabase.LoadAssetAtPath<Mesh>(path); /* se vuelve a leer del disco: si no, la placa de video sigue dibujando la vieja */ } else AssetDatabase.CreateAsset(done, path);
+            Debug.Log("[Foto] " + who + ": " + hidden + " de " + v.Count + " puntos del cuerpo hundidos bajo la ropa, " + cut + " caras borradas.");
         }
         body.sharedMesh = done;
+    }
+
+    /// <summary>
+    /// La caja con la que Unity decide si algo se ve viene medida de pie y quieto. Alguien sentado tiene la cabeza 40 cm mas
+    /// abajo: de cerca, la caja del pelo y de los ojos quedaba fuera de la pantalla y el personaje aparecia pelado y con los
+    /// ojos en blanco. Lo de la cabeza sigue al hueso de la cabeza. La ropa y el cuerpo de los sentados, a la cadera; los de
+    /// los demas se quedan con su caja, un poco mas ancha (los brazos al caminar).
+    /// </summary>
+    private static void FitBounds(GameObject go, string who, bool seated)
+    {
+        Animator a = go.GetComponentInChildren<Animator>(true); if (a == null || !a.isHuman) return;
+        Transform head = a.GetBoneTransform(HumanBodyBones.Head), hips = a.GetBoneTransform(HumanBodyBones.Hips); if (head == null || hips == null) return;
+        var source = AssetDatabase.LoadAssetAtPath<GameObject>(People + "/" + who + ".fbx"); var originals = new Dictionary<string, SkinnedMeshRenderer>();
+        if (source != null) foreach (SkinnedMeshRenderer r in source.GetComponentsInChildren<SkinnedMeshRenderer>(true)) originals[r.name] = r;
+        foreach (SkinnedMeshRenderer r in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            string m = r.sharedMaterial != null ? r.sharedMaterial.name : ""; EditorUtility.SetDirty(r);
+            bool eyes = Regex.IsMatch(m, "eyebrow|eyelashes|ojos"), hair = Regex.IsMatch(m, "short0|long0|ponytail|bob0|braid0|fedora");
+            if (hair || m.Contains("shoes")) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;      // su sombra cae adentro de la del cuerpo
+            if (eyes || hair || seated || !originals.TryGetValue(r.name, out SkinnedMeshRenderer o) || o.rootBone == null)
+            {
+                Transform bone = eyes || hair ? head : hips; float size = (eyes ? 0.32f : hair ? 0.64f : 1.8f) / Mathf.Max(0.01f, bone.lossyScale.y);
+                r.rootBone = bone; r.localBounds = new Bounds(eyes || hair ? new Vector3(0f, 0.05f, 0f) : Vector3.zero, Vector3.one * size); continue;
+            }
+            foreach (Transform t in go.GetComponentsInChildren<Transform>(true)) if (t.name == o.rootBone.name) { r.rootBone = t; break; }
+            Bounds b = o.localBounds; b.Expand(0.3f); r.localBounds = b;
+        }
+    }
+
+    /// <summary>El cuerpo tal como vino de Blender (el de la escena puede ser ya uno arreglado).</summary>
+    private static Mesh OriginalBody(string who)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(People + "/" + who + ".fbx"); if (prefab == null) return null;
+        foreach (SkinnedMeshRenderer r in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (r.sharedMaterial != null && r.sharedMaterial.name.Contains("_body")) return r.sharedMesh;
+        foreach (SkinnedMeshRenderer r in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (r.name.Contains("body")) return r.sharedMesh;
+        return null;
+    }
+
+    private const int BodyVersion = 4;
+
+    /// <summary>
+    /// Con pantalon largo (la pantorrilla tapada entera) la pierna no se ve nunca: se va toda, sin franja. Con manga larga, el
+    /// brazo igual. Con short o remera queda como estaba.
+    /// </summary>
+    private static bool[] Limbs(Mesh m, Transform[] bones, bool[] inside)
+    {
+        BoneWeight[] w = m.boneWeights; var part = new string[w.Length]; var all = new Dictionary<string, int>(); var hid = new Dictionary<string, int>(); var o = new bool[w.Length];
+        for (int i = 0; i < w.Length; i++) { string b = part[i] = bones[w[i].boneIndex0].name; all.TryGetValue(b, out int n); all[b] = n + 1; hid.TryGetValue(b, out int h); hid[b] = h + (inside[i] ? 1 : 0); }
+        bool Full(string b) => all.ContainsKey(b) && hid[b] >= all[b] * 0.97f;
+        for (int i = 0; i < w.Length; i++)
+        {
+            string side = part[i].EndsWith("_l") ? "_l" : "_r";
+            if (part[i].StartsWith("calf") || part[i].StartsWith("thigh")) o[i] = Full("calf" + side);
+            else if (part[i].StartsWith("upperarm")) o[i] = Full("lowerarm" + side);
+        }
+        return o;
+    }
+
+    /// <summary>
+    /// Borra las caras que estan tapadas y rodeadas de caras tapadas. Se deja una franja de dos caras en el borde (cuello,
+    /// puno, tobillo), que es por donde se podria ver que falta.
+    /// </summary>
+    private static int CutHidden(Mesh m, List<Vector3> v, bool[] inside, bool[] limb)
+    {
+        var at = new Dictionary<Vector3Int, bool>(); System.Func<int, Vector3Int> key = i => Vector3Int.RoundToInt(v[i] * (10000f / Mathf.Max(0.001f, m.bounds.size.magnitude)));      // los puntos repetidos en las costuras cuentan como uno
+        for (int i = 0; i < v.Count; i++) { Vector3Int k = key(i); at[k] = inside[i] && (!at.TryGetValue(k, out bool q) || q); }
+        int[] t = m.triangles;
+        for (int ring = 0; ring < 2; ring++)
+        {
+            var next = new Dictionary<Vector3Int, bool>(at);
+            for (int i = 0; i < t.Length; i += 3) if (!at[key(t[i])] || !at[key(t[i + 1])] || !at[key(t[i + 2])]) for (int j = 0; j < 3; j++) next[key(t[i + j])] = false;
+            at = next;
+        }
+        var keep = new List<int>(); int cut = 0;
+        for (int i = 0; i < t.Length; i += 3) { if (at[key(t[i])] && at[key(t[i + 1])] && at[key(t[i + 2])] || limb[t[i]] && limb[t[i + 1]] && limb[t[i + 2]]) { cut++; continue; } keep.Add(t[i]); keep.Add(t[i + 1]); keep.Add(t[i + 2]); }
+        m.SetTriangles(keep, 0, true); return cut;
     }
 
     /// <summary>Rayo contra triangulo (Moller-Trumbore). Solo cuenta si el triangulo mira para el mismo lado que la piel.</summary>

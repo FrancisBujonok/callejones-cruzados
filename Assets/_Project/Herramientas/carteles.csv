@@ -1,0 +1,107 @@
+archivo,formato,idioma,texto,significado
+V5_tw_01_rojo.png,V5,tw,牛肉麵,Fideos con carne
+V5_tw_02_papel.png,V5,tw,雜貨店,Almacen
+V5_tw_03_papel.png,V5,tw,中藥行,Herboristeria china
+V5_tw_04_rojo.png,V5,tw,營業中,Abierto
+V5_tw_05_papel.png,V5,tw,禁止停車,Prohibido estacionar
+V5_tw_06_papel.png,V5,tw,請勿回頭,"Por favor, no mires atras"
+V5_tw_07_rojo.png,V5,tw,此路不通,Este camino no tiene salida
+V5_tw_08_rojo.png,V5,tw,九份老街,Calle vieja de Jiufen
+V2_tw_01_rojo.png,V2,tw,涼茶,Te de hierbas
+V2_tw_02_papel.png,V2,tw,當舖,Casa de empeno
+V2_tw_03_papel.png,V2,tw,旅社,Pension
+V2_tw_04_rojo.png,V2,tw,理髮,Peluqueria
+V2_tw_05_rojo.png,V2,tw,平安,Paz (que estes a salvo)
+V2_tw_06_papel.png,V2,tw,出租,Se alquila
+V2_tw_07_rojo.png,V2,tw,出口,Salida
+H5_tw_01_rojo.png,H5,tw,歡迎光臨,Bienvenidos
+H5_tw_02_rojo.png,H5,tw,中元普渡,Fiesta de los fantasmas (mes de los espiritus)
+H5_tw_03_papel.png,H5,tw,老街夜市,Mercado nocturno de la calle vieja
+P_tw_01_papel.png,P,tw,尋人,Se busca a una persona
+P_tw_02_papel.png,P,tw,失蹤,Desaparecido
+T_tw_01_negro.png,T,tw,歸途,El camino de vuelta (placa del torii)
+V5_jp_01_rojo.png,V5,jp,ラーメン,Ramen
+V5_jp_02_papel.png,V5,jp,居酒屋,Taberna
+V5_jp_03_papel.png,V5,jp,振り返るな,No te des vuelta
+V2_jp_01_papel.png,V2,jp,薬局,Farmacia
+V2_jp_02_rojo.png,V2,jp,喫茶,Cafe
+H5_jp_01_papel.png,H5,jp,迷子に注意,"Cuidado, es facil perderse"
+P_jp_01_papel.png,P,jp,迷子,Persona perdida
+V5_kr_01_rojo.png,V5,kr,노래방,Karaoke
+V5_kr_02_papel.png,V5,kr,영업중,Abierto
+V2_kr_01_rojo.png,V2,kr,식당,Comedor
+V2_kr_02_papel.png,V2,kr,출구,Salida
+H5_kr_01_rojo.png,H5,kr,돌아가세요,"Por favor, volve"
+P_kr_01_papel.png,P,kr,실종,Desaparecido
+S_tw_01_caja-rojo.png,S,tw,中醫診所,Clinica de medicina china
+S_tw_02_caja-azul.png,S,tw,牙科,Dentista
+S_tw_03_caja-verde.png,S,tw,自助餐,Comida por peso
+S_tw_04_caja-rojo.png,S,tw,旅館,Hotel
+S_tw_05_caja-azul.png,S,tw,早餐店,Desayunos
+S_tw_06_neon-rosa.png,S,tw,按摩,Masajes
+S_tw_07_neon-cian.png,S,tw,網咖,Cibercafe
+S_tw_08_neon-verde.png,S,tw,當舖,Casa de empeno
+S_tw_09_neon-ambar.png,S,tw,歌廳,Salon de canto
+S_jp_01_caja-rojo.png,S,jp,スナック,Bar snack
+S_jp_02_neon-rosa.png,S,jp,カラオケ,Karaoke
+S_kr_01_caja-azul.png,S,kr,약국,Farmacia
+S_kr_02_neon-cian.png,S,kr,호프,Cerveceria
+N_tw_01_neon-rosa.png,N,tw,不夜城,La ciudad que no duerme
+N_tw_02_neon-cian.png,N,tw,夜市,Mercado nocturno
+N_tw_03_neon-ambar.png,N,tw,大吉,Gran suerte
+N_tw_04_neon-rojo.png,N,tw,迷津,El vado donde uno pierde el camino
+N_jp_01_neon-verde.png,N,jp,パチンコ,Pachinko
+N_kr_01_neon-rosa.png,N,kr,맥주,Cerveza
+D_tw_01_placa-azul.png,D,tw,長安街|17巷3號,"Calle Chang'an, pasaje 17, numero 3"
+D_tw_02_placa-azul.png,D,tw,民生路|5巷12號,"Calle Minsheng, pasaje 5, numero 12"
+D_tw_03_placa-azul.png,D,tw,永和街|9號,"Calle Yonghe, numero 9"
+D_tw_04_placa-azul.png,D,tw,迷津巷|4號,"Pasaje Mijin, numero 4"
+D_tw_05_placa-azul.png,D,tw,福德街|2弄7號,"Calle Fude, callejon 2, numero 7"
+D_tw_06_placa-azul.png,D,tw,和平巷|13號,"Pasaje Heping, numero 13"
+D_jp_01_placa-azul.png,D,jp,迷町|3丁目,"Barrio Mayoi, distrito 3"
+D_kr_01_placa-azul.png,D,kr,미로길|12,Calle del laberinto 12
+F_tw_01_flecha-der.png,F,tw,出口,Salida (flecha a la derecha)
+F_tw_02_flecha-izq.png,F,tw,出口,Salida (flecha a la izquierda)
+F_tw_03_flecha-arr.png,F,tw,出口,Salida (flecha hacia adelante)
+F_jp_01_flecha-der.png,F,jp,出口,Salida (flecha a la derecha)
+F_kr_01_flecha-izq.png,F,kr,출구,Salida (flecha a la izquierda)
+A_tw_01_pegado.png,A,tw,通水管|借款|搬家,"Destapaciones, prestamos, mudanzas"
+A_tw_02_pegado.png,A,tw,開鎖|收購|徵人,"Cerrajero, compramos, buscamos personal"
+A_tw_03_pegado.png,A,tw,借款|通水管|開鎖|租,"Prestamos, destapaciones, cerrajero, se alquila"
+A_tw_04_pegado.png,A,tw,尋貓|搬家,"Se busca gato, mudanzas"
+A_jp_01_pegado.png,A,jp,求人|鍵,"Buscamos personal, llaves"
+A_kr_01_pegado.png,A,kr,대출|이사,"Prestamos, mudanzas"
+P_tw_03_papel.png,P,tw,尋貓,Se busca gato
+XN_tw_01_neon-rojo.png,XN,tw,別回頭,No mires atras
+XS_tw_01_caja-rojo.png,XS,tw,你在哪裡,Donde estas?
+XS_tw_02_neon-rojo.png,XS,tw,你在哪裡,Donde estas?
+H5_tw_04_papel.png,H5,tw,不要回頭,No te des vuelta
+V5_tw_09_rojo.png,V5,tw,別回頭,No mires atras
+V5_kr_03_papel.png,V5,kr,돌아보지마,No mires atras
+H5_jp_02_rojo.png,H5,jp,振り向くな,No te des vuelta
+P_es_01_fotocopia.png,P,es,SE BUSCA|MANCHAS,Se busca gato: Manchas (el afiche de Hugo)
+K_tw_01_feria.png,K,tw,夜市|每晚,"Mercado nocturno, todas las noches"
+K_tw_02_fuegos.png,K,tw,煙火|8.15,"Fuegos artificiales, 15 de agosto"
+K_tw_03_fideos.png,K,tw,拉麵|$90,"Fideos (ramen), 90"
+K_tw_04_te.png,K,tw,奶茶|$45,"Te con leche (bubble tea), 45"
+K_tw_05_alquiler.png,K,tw,租屋|,Se alquila una pieza (con tiritas para el telefono)
+K_tw_06_banda.png,K,tw,演唱會|11.20,"Recital, 20 de noviembre"
+K_tw_07_adivina.png,K,tw,算命|看手相,Adivina: lee las manos
+K_tw_08_linternas.png,K,tw,燈會|元宵,Festival de faroles (Yuanxiao)
+K_tw_09_perro.png,K,tw,尋狗|,Se busca perro
+K_tw_10_carnaval.png,K,tw,嘉年華|今晚,"Carnaval, esta noche"
+K_tw_11_mahjong.png,K,tw,麻將|,Mahjong (club)
+K_jp_01_matsuri.png,K,jp,祭り|8月,"Festival de verano, agosto"
+K_kr_01_karaoke.png,K,kr,노래방|24시,"Karaoke, abierto 24 horas"
+K_kr_02_oferta.png,K,kr,세일|50%,"Liquidacion, 50 por ciento"
+M_es_01_cuaderno.png,M,es,,No mires atras: la que camina detras cuenta tus pasos
+M_es_02_ticket.png,M,es,pasos,"Doce pasos, mirar (repetido)"
+M_es_03_carton.png,M,es,,Lo que cuenta tus pasos se come el camino: mira atras
+M_es_04_dibujo.png,M,es,figura,Dibujo de un chico: la senora de atras es buena
+M_es_05_cuaderno.png,M,es,,No hay espiritus: los vecinos mueven persianas y carteles
+M_es_06_ticket.png,M,es,,La sal no es para que no entre algo: es para que no salga
+M_es_07_carton.png,M,es,gato,El gato blanco y negro sabe la salida
+M_es_08_cuaderno.png,M,es,puerta,La puerta roja no es la salida: es donde empieza
+M_es_09_carta.png,M,es,,Ya pase tres veces por el mismo cartel: voy a la izquierda
+M_es_10_carton.png,M,es,puerta,"Si ves la puerta roja, no corras: se aleja"
+M_es_11_dibujo.png,M,es,ojo,No le creas a ninguna nota: las escribe ella
