@@ -170,7 +170,7 @@ public static partial class AtmosphereBuilder
             ("timeValue", endRefs.time), ("ticketNumber", endRefs.number), ("endingButtons", endRefs.buttons),
             ("restartButton", endRefs.restart), ("endingTitleButton", endRefs.title),
             ("titleChaptersButton", titleRefs.chapters), ("chaptersPanel", chapters),
-            ("chapter1Button", chapterRefs.first), ("chapter2Button", chapterRefs.second),
+            ("chapter1Button", chapterRefs.first), ("chapter2Button", chapterRefs.second), ("chapter3Button", chapterRefs.third),
             ("chaptersBackButton", chapterRefs.back),
             ("chapterCard", card), ("cardNumber", cardRefs.number), ("cardName", cardRefs.name));
 
@@ -411,7 +411,7 @@ public static partial class AtmosphereBuilder
 
     // ------------------------------------------------------------------ capitulos (Paso 32)
 
-    private struct ChapterRefs { public Button first, second, back; }
+    private struct ChapterRefs { public Button first, second, third, back; }
 
     /// <summary>
     /// La hoja de capitulos: como la de opciones (papel sobre el inicio oscurecido), con un renglon
@@ -433,7 +433,8 @@ public static partial class AtmosphereBuilder
         var refs = new ChapterRefs
         {
             first = UiChapterRow(sheet, "Capitulo1", "1", "Delante de la feria", "atardecer", 62f),
-            second = UiChapterRow(sheet, "Capitulo2", "2", "Los callejones", "noche", 116f),
+            second = UiChapterRow(sheet, "Capitulo2", "2", "Los callejones", "noche", 114f),
+            third = UiChapterRow(sheet, "Capitulo3", "3", "Llegué", "más tarde", 166f),
         };
 
         UiTiled(sheet, "Corte", s.dashH, UiDim, 19f, 214f, 289f, 2f);
@@ -447,7 +448,7 @@ public static partial class AtmosphereBuilder
         backRect.gameObject.AddComponent<SelectOnHover>();
         UiText(sheet, "Ayuda", "↑↓ elegir · Enter entrar", 120f, 228f, 188f, 14f, 12f, UiBrown, TextAlignmentOptions.TopRight);
 
-        UiChain(refs.first, refs.second, refs.back);
+        UiChain(refs.first, refs.second, refs.third, refs.back);
         return refs;
     }
 

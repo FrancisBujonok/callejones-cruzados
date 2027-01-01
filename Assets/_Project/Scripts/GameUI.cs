@@ -63,6 +63,7 @@ public class GameUI : MonoBehaviour
     [SerializeField] private CanvasGroup chaptersPanel;
     [SerializeField] private Button chapter1Button;
     [SerializeField] private Button chapter2Button;
+    [SerializeField] private Button chapter3Button;
     [SerializeField] private Button chaptersBackButton;
     [Tooltip("La tarjeta que anuncia el capitulo, arriba del fundido.")]
     [SerializeField] private CanvasGroup chapterCard;
@@ -92,6 +93,7 @@ public class GameUI : MonoBehaviour
     public UnityEvent onChaptersBack = new UnityEvent();
     public UnityEvent onChapter1 = new UnityEvent();
     public UnityEvent onChapter2 = new UnityEvent();
+    public UnityEvent onChapter3 = new UnityEvent();
 
     // Una animacion por panel: si se pide otra antes de que termine (pausar y despausar rapido),
     // la anterior se corta en vez de pelearse con la nueva.
@@ -115,6 +117,7 @@ public class GameUI : MonoBehaviour
         Listen(chaptersBackButton, onChaptersBack);
         Listen(chapter1Button, onChapter1);
         Listen(chapter2Button, onChapter2);
+        Listen(chapter3Button, onChapter3);
 
         // Las barras cambian la opcion en el momento: se ve (y se oye) mientras se ajusta.
         if (volumeSlider != null) volumeSlider.onValueChanged.AddListener(v => GameSettings.SetMasterVolume(Mathf.RoundToInt(v)));

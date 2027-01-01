@@ -91,6 +91,8 @@ public class GameFlow : MonoBehaviour
     [SerializeField] private string firstChapterScene = "Feria";
     [Tooltip("La escena del capitulo 2 (los callejones).")]
     [SerializeField] private string secondChapterScene = "Prototipo";
+    [Tooltip("La escena del capitulo 3 (el edificio).")]
+    [SerializeField] private string thirdChapterScene = "Edificio";
     [Tooltip("Lo que dice la tarjeta de ESTA escena.")]
     [SerializeField] private string chapterNumber = "CAPÍTULO 2";
     [SerializeField] private string chapterName = "Los callejones";
@@ -133,6 +135,7 @@ public class GameFlow : MonoBehaviour
             ui.onChaptersBack.AddListener(CloseChapters);
             ui.onChapter1.AddListener(PlayChapter1);
             ui.onChapter2.AddListener(PlayChapter2);
+            ui.onChapter3.AddListener(PlayChapter3);
         }
         if (loopExit != null) loopExit.onLoopCompleted.AddListener(OnLoopCompleted);
     }
@@ -152,6 +155,7 @@ public class GameFlow : MonoBehaviour
             ui.onChaptersBack.RemoveListener(CloseChapters);
             ui.onChapter1.RemoveListener(PlayChapter1);
             ui.onChapter2.RemoveListener(PlayChapter2);
+            ui.onChapter3.RemoveListener(PlayChapter3);
         }
         if (loopExit != null) loopExit.onLoopCompleted.RemoveListener(OnLoopCompleted);
     }
@@ -290,6 +294,13 @@ public class GameFlow : MonoBehaviour
     {
         if (leaving) return;
         LoadChapter(CanLoad(secondChapterScene) ? secondChapterScene : SceneManager.GetActiveScene().name);
+    }
+
+    private void PlayChapter3()
+    {
+        if (leaving) return;
+        if (CanLoad(thirdChapterScene)) LoadChapter(thirdChapterScene);
+        else Debug.LogWarning("[GameFlow] La escena " + thirdChapterScene + " no esta en Build Settings.");
     }
 
     /// <summary>Carga una escena jugando directo y con la tarjeta de su capitulo.</summary>
