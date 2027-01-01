@@ -14,7 +14,7 @@ Material:
   m_ValidKeywords:
   - _EMISSION
   m_InvalidKeywords: []
-  m_LightmapFlags: 0
+  m_LightmapFlags: 1
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
@@ -85,7 +85,7 @@ Material:
     - _ZWrite: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 0.65, b: 0.1, a: 1}
-    - _Color: {r: 1, g: 0.65, b: 0.1, a: 1}
+    - _Color: {r: 1, g: 0.65, b: 0.09999997, a: 1}
     - _EmissionColor: {r: 2.5, g: 1.625, b: 0.25, a: 2.5}
     - _SpecColor: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
   m_BuildTextureStacks: []

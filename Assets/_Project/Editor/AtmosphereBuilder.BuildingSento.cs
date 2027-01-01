@@ -261,6 +261,7 @@ public static partial class AtmosphereBuilder
         Material m = BMat("AguaSento", "Agua_Pileta", new Color(0.55f, 0.8f, 0.82f, 0.55f), true, 0.15f);
         m.SetFloat("_Surface", 1f);
         m.SetFloat("_Blend", 0f);
+        m.SetFloat("_BlendModePreserveSpecular", 0f);        // si no, Unity vuelve a la mezcla premultiplicada
         m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
         m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
         m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);

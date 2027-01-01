@@ -117,6 +117,7 @@ public static partial class AtmosphereBuilder
         Material m = BMat(name, null, new Color(color.r, color.g, color.b, 0.22f), true, 0.05f);
         m.SetFloat("_Surface", 1f);
         m.SetFloat("_Blend", 0f);
+        m.SetFloat("_BlendModePreserveSpecular", 0f);        // si no, Unity vuelve a la mezcla premultiplicada
         m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
         m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
         m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);

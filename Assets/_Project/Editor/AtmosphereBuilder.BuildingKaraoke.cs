@@ -339,6 +339,7 @@ public static partial class AtmosphereBuilder
         BCommit(g, "Talismanes", paper, talisman, false);
         Material hands = DecalMat("ManosVidrio", "Manos_Vidrio");
         hands.EnableKeyword("_EMISSION");
+        hands.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         hands.SetTexture("_EmissionMap", hands.GetTexture("_BaseMap"));
         hands.SetColor("_EmissionColor", Color.white * 0.18f);
         BSign(g, "ManosSala4", hands, P(-1.06f, 1.04f, 7f), new Vector2(0.8f, 1.92f), Vector3.right);
@@ -395,6 +396,7 @@ public static partial class AtmosphereBuilder
         Material m = BMat("VidrioEsmerilado", "Vidrio_Esmerilado", new Color(0.32f, 0.32f, 0.4f, 0.3f), true, 0.03f);
         m.SetFloat("_Surface", 1f);
         m.SetFloat("_Blend", 0f);
+        m.SetFloat("_BlendModePreserveSpecular", 0f);        // si no, Unity vuelve a la mezcla premultiplicada
         m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
         m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
         m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);

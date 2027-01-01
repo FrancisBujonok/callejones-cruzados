@@ -1271,7 +1271,8 @@ public static partial class AtmosphereBuilder
             m.EnableKeyword("_EMISSION");
             m.SetTexture("_EmissionMap", t);
             m.SetColor("_EmissionColor", color * emit);
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            // Con None, Unity apaga _EMISSION cada vez que revalida el material (por ejemplo, al hornear luz)
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         }
         else
         {

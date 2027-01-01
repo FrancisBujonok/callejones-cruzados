@@ -259,6 +259,7 @@ public static partial class AtmosphereBuilder
     {
         string tex = "Pie_" + (tiptoe ? "Punta_" : "") + (left ? "Izq" : "Der") + (bright ? "_Brillo" : "");
         Material m = bright ? GlowDecal(tex, tex, 0.42f) : DecalMat(tex, tex);
+        m.SetFloat("_QueueOffset", 5f);                      // lo que Unity usa para recalcular la cola
         m.renderQueue = 3005;                                // despues de los otros calcos: se pisa la tiza, no al reves
         return m;
     }
@@ -268,6 +269,7 @@ public static partial class AtmosphereBuilder
     {
         Material m = DecalMat(name, tex);
         m.EnableKeyword("_EMISSION");
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         m.SetTexture("_EmissionMap", m.GetTexture("_BaseMap"));
         m.SetColor("_EmissionColor", Color.white * emit);
         EditorUtility.SetDirty(m);
