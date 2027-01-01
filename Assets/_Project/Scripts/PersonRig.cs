@@ -21,11 +21,12 @@ public class PersonRig : MonoBehaviour
     [SerializeField] private Transform head;
     [SerializeField] private string defaultBase = "Quieto";
     [Tooltip("A cuantos metros por segundo camina la animacion Caminar a velocidad 1 (con escala 1).")]
-    [SerializeField] private float walkClipSpeed = 1.22f;
+    [SerializeField] private float walkClipSpeed = 1.5f; // Paso 91: medido en la animacion (antes 1,22: los pies iban 20% mas rapido que el cuerpo)
 
     private string baseState, current;
     private float gestureEnd = -1f, lookYaw, lookPitch;
     private bool walking;
+    private float ownPace = 1f; // que tan rapido respira y gesticula cada uno
 
     public Transform Head => head;
     public string DefaultBase => defaultBase;
@@ -47,7 +48,8 @@ public class PersonRig : MonoBehaviour
         // Cada uno arranca en otro momento de su animacion, para que no respiren todos juntos.
         animator.Play(baseState, 0, Random.value);
         current = baseState;
-        animator.speed = Random.Range(0.9f, 1.1f);
+        ownPace = Random.Range(0.9f, 1.1f);
+        animator.speed = ownPace;
     }
 
     /// <summary>Cambia lo que hace cuando no camina ni hace un gesto.</summary>
@@ -66,14 +68,16 @@ public class PersonRig : MonoBehaviour
         float scale = Mathf.Max(0.1f, transform.lossyScale.y);
         animator.SetFloat("Velocidad", metersPerSecond / (walkClipSpeed * scale));
         gestureEnd = -1f;
-        if (!walking) { walking = true; Cross("Caminar", 0.2f); }
+        animator.speed = 1f; // Paso 91: caminando no va el ritmo propio (hasta 10% de diferencia: los pies patinaban)
+        if (!walking) { walking = true; Cross("Caminar", 0.25f); }
     }
 
     public void Stop()
     {
         if (!walking) return;
         walking = false;
-        Cross(baseState, 0.25f);
+        animator.speed = ownPace;
+        Cross(baseState, 0.3f);
     }
 
     /// <summary>Un gesto corto. No interrumpe la caminata.</summary>

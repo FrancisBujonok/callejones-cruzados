@@ -805,8 +805,8 @@ public static partial class AtmosphereBuilder
         if (peopleMat == null) peopleMat = PeopleMaterial();
         FairDraft(mus.root, "Guitarra", guitar, peopleMat, true);
         if (mus.root.GetComponent<PersonRig>() != null) FixPeopleProps(mus.root); // Paso 43
-        StillPerson(g, Name("Escucha"), new Vector3(-4.6f, 0f, -2.9f), 190f, RandomLook(rng, false), Pose.Standing, FairPerson.Role.Idle);
-        StillPerson(g, Name("Escucha"), new Vector3(-3.3f, 0f, -3.1f), 165f, RandomLook(rng, false), Pose.Standing, FairPerson.Role.Idle);
+        StillPerson(g, Name("Escucha"), new Vector3(-4.95f, 0f, -3.5f), 190f, RandomLook(rng, false), Pose.Standing, FairPerson.Role.Idle);
+        StillPerson(g, Name("Escucha"), new Vector3(-3.0f, 0f, -3.5f), 165f, RandomLook(rng, false), Pose.Standing, FairPerson.Role.Idle);
 
         // 4. El del tambor, en el escenario (golpea cuando suena el tambor).
         Look drummer = RandomLook(rng, true);

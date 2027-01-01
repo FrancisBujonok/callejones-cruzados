@@ -73,7 +73,7 @@ public static partial class AtmosphereBuilder
             "Me hace un gesto con la cabeza sin dejar de tocar.",
             "Canta algo. En el medio, clarito: «{palabra}». Después sigue como si nada.",
         }, "Sigue tocando.", "Toca la misma canción otra vez. Me mira mientras toca.", 0);
-        Talk(world, "Escucha", new Vector3(-4.6f, 0f, -2.9f), new[]
+        Talk(world, "Escucha", new Vector3(-4.95f, 0f, -3.5f), new[]
         {
             "Una chica que escucha al músico. Ve que miro los afiches del gato.",
             "Señala el afiche del farol, después el templo de enfrente, y junta las manos.",
