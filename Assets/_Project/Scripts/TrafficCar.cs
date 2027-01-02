@@ -27,6 +27,8 @@ public class TrafficCar : MonoBehaviour
     [SerializeField] private Vector2 cruiseRange = new Vector2(7f, 11f);
     [Tooltip("Probabilidad de salir del deposito, comparado con los otros (el colectivo sale menos).")]
     [SerializeField] private float weight = 1f;
+    [Tooltip("Altura del asfalto: la calle esta 15 cm mas abajo que la vereda.")]
+    [SerializeField] private float roadHeight = -0.15f;
     [SerializeField] private float acceleration = 2.2f;
     [SerializeField] private float braking = 6f;
 
@@ -82,7 +84,7 @@ public class TrafficCar : MonoBehaviour
         Speed = Mathf.Min(startSpeed, cruise);
         holdUntil = Time.time + holdSeconds;
         bobPhase = Random.value * 10f;
-        transform.position = alongZ ? new Vector3(offset, 0f, along) : new Vector3(along, 0f, offset);
+        transform.position = alongZ ? new Vector3(offset, roadHeight, along) : new Vector3(along, roadHeight, offset); // Paso 92: antes andaban en el aire
         transform.rotation = Quaternion.Euler(0f, alongZ ? (dir > 0f ? 0f : 180f) : (dir > 0f ? 90f : -90f), 0f);
         gameObject.SetActive(true);
         if (engine != null && !engine.isPlaying)
