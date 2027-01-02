@@ -5,6 +5,8 @@
 //   MANCHAS:     una variacion grande y suave, para que lo que se repite no parezca azulejo.
 //   DOS LUCES:   la luz horneada viene en dos mapas: la del cielo (se multiplica por el ambiente, que cambia con
 //                FairClock) y la de los faroles (se prende con _FotoLamparas). Asi atardece sin volver a hornear.
+// Paso 92: PINTURA (autos: una textura gris + una mascara que dice donde va cada color y que brilla, con un reflejo de la calle
+// hecho a mano) y VIENTO (arboles).
 // Lo usa Callejones > Estilo foto > Capitulo 1 (EstiloFoto.Feria.cs).
 Shader "Callejones/Foto Lit"
 {
@@ -62,6 +64,13 @@ Shader "Callejones/Foto Lit"
         _FotoManchas("Manchas grandes", Range(0, 1)) = 0.0
         _FotoDetalle("Grano fino encima del dibujo", Range(0, 1)) = 0.0
         _FotoRelieve("Relieve", Range(0, 2)) = 0.5
+
+        // PINTURA (Paso 92). Mascara: R = cuanto brilla, G = donde va la pintura 1, B = donde va la pintura 2.
+        [NoScaleOffset] _AutoMascara("Mascara del auto", 2D) = "black" {}
+        _AutoColor("Pintura 1", Color) = (1, 1, 1, 1)
+        _AutoColor2("Pintura 2", Color) = (1, 1, 1, 1)
+        // VIENTO (Paso 92)
+        _Viento("Viento (metros en la punta)", Float) = 0.0
 
         // ObsoleteProperties
         [HideInInspector] _MainTex("BaseMap", 2D) = "white" {}
@@ -130,6 +139,8 @@ Shader "Callejones/Foto Lit"
             #pragma shader_feature_local _CALLEJONES_ATLAS
             #pragma shader_feature_local _FOTO_MOVIL
             #pragma shader_feature_local _FOTO_MANCHAS
+            // Callejones (Paso 92)
+            #pragma shader_feature_local _ _FOTO_AUTO _FOTO_VIENTO
 
             // -------------------------------------
             // Universal Pipeline keywords
@@ -200,7 +211,8 @@ Shader "Callejones/Foto Lit"
 
             // -------------------------------------
             // Shader Stages
-            #pragma vertex ShadowPassVertex
+            #pragma vertex SombraConViento
+            #pragma shader_feature_local_vertex _FOTO_VIENTO
             #pragma fragment ShadowPassFragment
 
             // -------------------------------------
@@ -224,6 +236,14 @@ Shader "Callejones/Foto Lit"
             // Includes
             #include "FotoLitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
+            Varyings SombraConViento(Attributes input)
+            {
+            #if defined(_FOTO_VIENTO)
+                UNITY_SETUP_INSTANCE_ID(input);
+                input.positionOS.xyz = VientoOS(input.positionOS.xyz);
+            #endif
+                return ShadowPassVertex(input);
+            }
             ENDHLSL
         }
 
@@ -247,7 +267,8 @@ Shader "Callejones/Foto Lit"
 
             // -------------------------------------
             // Shader Stages
-            #pragma vertex DepthOnlyVertex
+            #pragma vertex ProfundidadConViento
+            #pragma shader_feature_local_vertex _FOTO_VIENTO
             #pragma fragment DepthOnlyFragment
 
             // -------------------------------------
@@ -268,6 +289,14 @@ Shader "Callejones/Foto Lit"
             // Includes
             #include "FotoLitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            Varyings ProfundidadConViento(Attributes input)
+            {
+            #if defined(_FOTO_VIENTO)
+                UNITY_SETUP_INSTANCE_ID(input);
+                input.position.xyz = VientoOS(input.position.xyz);
+            #endif
+                return DepthOnlyVertex(input);
+            }
             ENDHLSL
         }
 
@@ -291,7 +320,8 @@ Shader "Callejones/Foto Lit"
 
             // -------------------------------------
             // Shader Stages
-            #pragma vertex DepthNormalsVertex
+            #pragma vertex NormalesConViento
+            #pragma shader_feature_local_vertex _FOTO_VIENTO
             #pragma fragment DepthNormalsFragment
 
             // -------------------------------------
@@ -316,6 +346,14 @@ Shader "Callejones/Foto Lit"
             // Includes
             #include "FotoLitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitDepthNormalsPass.hlsl"
+            Varyings NormalesConViento(Attributes input)
+            {
+            #if defined(_FOTO_VIENTO)
+                UNITY_SETUP_INSTANCE_ID(input);
+                input.positionOS.xyz = VientoOS(input.positionOS.xyz);
+            #endif
+                return DepthNormalsVertex(input);
+            }
             ENDHLSL
         }
 

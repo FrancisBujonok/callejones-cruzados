@@ -21,12 +21,59 @@ static const float kFotoVeces[16] = { 0.8, 0.8, 0.6, 0.5,  0.5, 0.4, 0.7, 0.55, 
 float4 _FotoLamparas;
 float4 _FotoAmbiente; // rgb: tinte de la luz de cielo horneada; w: fuerza
 
+float CallejonesHashSimple(float n) { return frac(sin(n * 12.9898 + 4.1414) * 43758.5453); }
+
 half FotoLamparas(float x) { return _FotoLamparas.x * saturate((_FotoLamparas.y - x) / max(_FotoLamparas.z, 0.01)); }
 
 half3 FotoCapa(float capa, float2 metros, float2 dx, float2 dy)
 {
     float k = kFotoVeces[(uint)(capa + 0.5) & 15u] * _FotoEscala;
     return SAMPLE_TEXTURE2D_ARRAY_GRAD(_Superficies, sampler_Superficies, metros * k, capa, dx * k, dy * k).rgb * 2.5;
+}
+
+// PINTURA (Paso 92): un auto es una textura gris y una mascara. El color lo pone el material, asi un solo dibujo sirve para todos.
+TEXTURE2D(_AutoMascara); SAMPLER(sampler_AutoMascara);
+
+// Lo que se refleja en la chapa. No hay camara de reflejos (cuesta dibujar la calle otra vez): se calcula. Desde este punto sale un
+// rayo hasta la linea de fachadas del otro lado de la calle; si pega alto es cielo, si pega en la fachada es oscuro con ventanas y
+// bombitas prendidas. Como el cruce es en metros del mundo, al andar el auto las luces le corren por encima.
+// El cielo, como lo dibuja CieloNocturno. CallejonesSkyColor (PS1Common) usa los colores tal como los manda SkyFog, y SetGlobalColor
+// NO los pasa a espacio lineal: la niebla salia lavada, mas blanca que el cielo. En el look PS1 quedo asi; aca se corrige.
+half3 FotoCielo(float3 dir)
+{
+    float4 h = _CallejonesSkyHeights; float elev = degrees(asin(clamp(dir.y, -1.0, 1.0)));
+    float t1 = saturate((elev - h.x) / max(h.y - h.x, 0.01)), t2 = saturate((elev - h.y) / max(h.z - h.y, 0.01)), t3 = saturate((elev - h.z) / max(90.0 - h.z, 0.01));
+    float3 c = lerp(SRGBToLinear(_CallejonesSkyHorizon.rgb), SRGBToLinear(_CallejonesSkyGlow.rgb), smoothstep(0.0, 1.0, t1));
+    c = lerp(c, SRGBToLinear(_CallejonesSkyMid.rgb), smoothstep(0.0, 1.0, t2));
+    return half3(lerp(c, SRGBToLinear(_CallejonesSkyZenith.rgb), t3));
+}
+
+half3 ReflejoDeCalle(float3 p, float3 r, half3 ambiente)
+{
+    float3 cielo = FotoCielo(normalize(float3(r.x, max(r.y, 0.02), r.z)));
+    float muro = r.z > 0.0 ? 6.5 : -17.5;
+    float lejos = clamp((muro - p.z) / (abs(r.z) < 0.04 ? 0.04 * (r.z < 0.0 ? -1.0 : 1.0) : r.z), 0.5, 60.0);
+    float2 q = float2(p.x + r.x * lejos, p.y + r.y * lejos);
+    float techo = 8.0 + 3.0 * CallejonesHashSimple(floor(q.x / 9.0));                      // cada edificio, de otra altura
+    half3 pared = ambiente * 0.22;
+    float2 c = q / float2(1.7, 2.6); float2 celda = floor(c); float2 f = frac(c) - 0.5;    // ventanas
+    float prendida = step(0.62, CallejonesHashSimple(celda.x * 7.3 + celda.y * 31.7)) * step(2.6, q.y);
+    float ventana = smoothstep(0.34, 0.24, abs(f.x)) * smoothstep(0.34, 0.22, abs(f.y)) * prendida;
+    float2 b = float2(frac(q.x / 0.75) - 0.5, (q.y - 2.9) / 0.75);                         // la guirnalda de bombitas
+    float bombita = smoothstep(0.34, 0.05, length(b));
+    half3 luces = (half3(1.0, 0.62, 0.30) * ventana * 0.9 + half3(1.0, 0.72, 0.42) * bombita * 1.8) * FotoLamparas(q.x);
+    half3 piso = ambiente * 0.16;
+    half3 o = lerp(pared + luces, cielo, smoothstep(techo - 0.4, techo + 0.4, q.y));
+    return lerp(piso, o, smoothstep(-0.06, 0.03, r.y));
+}
+
+// NIEBLA (Paso 92): la de siempre (CallejonesMixFog), con el color del cielo de verdad. Lo lejano se funde con lo que tiene atras.
+half3 FotoMixFog(half3 color, float3 positionWS, float fogCoord)
+{
+    float3 d = positionWS - _WorldSpaceCameraPos;
+    float visible = saturate(length(float3(d.x, d.y * _CallejonesSkyHeights.w, d.z)) * unity_FogParams.z + unity_FogParams.w);
+    half3 conCielo = lerp(FotoCielo(normalize(d)), color, visible);
+    return _CallejonesSkyFogOn > 0.5 ? conCielo : MixFog(color, fogCoord);                  // SkyFog lo prende solo si hay niebla lineal
 }
 
 // VENTANAS (Paso 21): solo en los materiales con la palabra _CALLEJONES_WINDOWS (Fachada y
@@ -84,8 +131,8 @@ struct Attributes
     float2 texcoord      : TEXCOORD0;
     float2 staticLightmapUV    : TEXCOORD1;
     float2 dynamicLightmapUV    : TEXCOORD2;
-#if defined(_CALLEJONES_WINDOWS)
-    float4 color         : COLOR; // VENTANAS: r = numero de la ventana, g = 1 si es una ventana
+#if defined(_CALLEJONES_WINDOWS) || defined(_FOTO_VIENTO)
+    float4 color         : COLOR; // VENTANAS: r = numero de la ventana, g = 1 si es una ventana. ARBOLES: r = cuanta luz entra hasta ahi
 #endif
 #if defined(_CALLEJONES_ATLAS)
     float2 meters        : TEXCOORD3; // ATLAS: posicion sobre la cara, en metros
@@ -130,6 +177,10 @@ struct Varyings
 #if defined(_FOTO_SUPERFICIE) || defined(_FOTO_MANCHAS)
     float3 metros                      : TEXCOORD10; // SUPERFICIES: posicion en metros (con _CALLEJONES_ATLAS, xy)
     half3 cara                         : TEXCOORD11; // hacia donde mira, en el mismo espacio
+#endif
+
+#if defined(_FOTO_VIENTO)
+    half luzCopa                       : TEXCOORD12;
 #endif
 
     float4 positionCS                  : SV_POSITION;
@@ -245,6 +296,10 @@ Varyings LitPassVertexSimple(Attributes input)
     UNITY_TRANSFER_INSTANCE_ID(input, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
+#if defined(_FOTO_VIENTO)
+    input.positionOS.xyz = VientoOS(input.positionOS.xyz);
+    output.luzCopa = input.color.r;
+#endif
     VertexPositionInputs vertexInput = GetVertexPositionInputs(input.positionOS.xyz);
     VertexNormalInputs normalInput = GetVertexNormalInputs(input.normalOS, input.tangentOS);
 
@@ -363,6 +418,16 @@ void LitPassFragmentSimple(
     InitializeSimpleLitSurfaceData(input.uv, surfaceData);
     relieve = dot(surfaceData.albedo, half3(0.6, 1.2, 0.2));
 #endif
+#if defined(_FOTO_AUTO)
+    half3 mascara = SAMPLE_TEXTURE2D(_AutoMascara, sampler_AutoMascara, input.uv).rgb;
+    surfaceData.albedo *= lerp(half3(1, 1, 1), _AutoColor.rgb, mascara.g) * lerp(half3(1, 1, 1), _AutoColor2.rgb, mascara.b);
+    surfaceData.specular = mascara.r * 0.5;
+    surfaceData.smoothness = lerp(0.25, 0.88, mascara.r);
+    relieve = 0;
+#endif
+#if defined(_FOTO_VIENTO)
+    surfaceData.albedo *= input.luzCopa;                                                    // adentro de la copa hay menos luz
+#endif
 #if defined(_FOTO_MANCHAS)
     half3 mancha = FotoCapa(9, metros * 0.3, mdx * 0.3, mdy * 0.3); mancha *= mancha; // hormigon, agrandado: una mancha cada pocos metros
     surfaceData.albedo *= lerp(1.0, mancha, _FotoManchas);
@@ -398,7 +463,23 @@ void LitPassFragmentSimple(
     InitializeBakedGIData(input, inputData);
 
     half4 color = UniversalFragmentBlinnPhong(inputData, surfaceData);
-    color.rgb = CallejonesMixFog(color.rgb, inputData.positionWS, inputData.fogCoord); // CIELO: niebla del color del cielo
+#if defined(_FOTO_AUTO)
+    {
+        half canto = 1.0 - saturate(dot(inputData.normalWS, inputData.viewDirectionWS));    // de costado la chapa refleja mas (Fresnel)
+        half cuanto = mascara.r * (0.07 + 0.60 * canto * canto * canto * canto);
+        half3 reflejo = ReflejoDeCalle(inputData.positionWS, reflect(-inputData.viewDirectionWS, inputData.normalWS), inputData.bakedGI);
+        color.rgb = lerp(color.rgb, reflejo, cuanto);
+    }
+#endif
+#if defined(_FOTO_VIENTO) && defined(_ALPHATEST_ON)
+    {
+        // La hoja deja pasar el sol: a contraluz la copa se pone amarilla, no negra.
+        Light sol = GetMainLight(inputData.shadowCoord, inputData.positionWS, half4(1, 1, 1, 1));
+        half atras = saturate(-dot(inputData.normalWS, sol.direction) * 0.7 + 0.45) * (0.35 + 0.65 * pow(saturate(dot(-inputData.viewDirectionWS, sol.direction)), 3.0));
+        color.rgb += surfaceData.albedo * half3(1.15, 1.10, 0.45) * sol.color * (sol.shadowAttenuation * atras * 0.75);
+    }
+#endif
+    color.rgb = FotoMixFog(color.rgb, inputData.positionWS, inputData.fogCoord); // CIELO: niebla del color del cielo
     color.a = OutputAlpha(color.a, IsSurfaceTypeTransparent(_Surface));
 
     outColor = color;

@@ -22,6 +22,8 @@ CBUFFER_START(UnityPerMaterial)
     float _PS1DepthOffset; // Callejones (Paso 45)
     float4 _Capas0, _Capas1, _Capas2, _Capas3; // Callejones (Paso 91): que foto va en cada color
     float _FotoEscala, _FotoFuerza, _FotoManchas, _FotoRelieve, _FotoDetalle;
+    half4 _AutoColor, _AutoColor2; // Callejones (Paso 92): las dos pinturas de un auto
+    float _Viento;                 // Callejones (Paso 92): cuantos metros mueve el viento la punta de un arbol
     UNITY_TEXTURE_STREAMING_DEBUG_VARS;
 CBUFFER_END
 
@@ -61,6 +63,19 @@ void SetupDOTSSimpleLitMaterialPropertyCaches()
 #endif
 
 TEXTURE2D(_SpecGlossMap);       SAMPLER(sampler_SpecGlossMap);
+
+// VIENTO (Paso 92): el arbol entero se hamaca despacio y cada rama tiembla un poco por su cuenta. Cuanto mas arriba, mas.
+// Lo usan todas las pasadas (tambien la de las sombras: asi la sombra del piso se mueve con las hojas).
+float3 VientoOS(float3 p)
+{
+    float3 raiz = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
+    float alto = saturate((p.y - 1.3) / 3.6); alto *= alto;
+    float t = _Time.y, f = dot(raiz, float3(0.37, 0.0, 0.51));
+    float rafaga = 0.6 + 0.4 * sin(t * 0.23 + raiz.x * 0.05);                              // viene por la calle, de un arbol al otro
+    float vaiven = (sin(t * 0.9 + f) * 0.6 + sin(t * 1.7 + f * 2.3 + p.x * 0.6) * 0.4) * rafaga;
+    float temblor = sin(t * 3.3 + p.x * 4.1 + p.z * 3.3 + p.y * 2.7 + f) * rafaga;
+    return p + float3(vaiven, temblor * 0.28, vaiven * 0.55 + temblor * 0.35) * (alto * _Viento);
+}
 
 half4 SampleSpecularSmoothness(float2 uv, half alpha, half4 specColor, TEXTURE2D_PARAM(specMap, sampler_specMap))
 {
