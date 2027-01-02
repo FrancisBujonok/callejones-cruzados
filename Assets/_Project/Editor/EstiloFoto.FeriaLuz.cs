@@ -15,7 +15,7 @@ using UnityEngine.Rendering;
 /// </summary>
 public static partial class EstiloFoto
 {
-    private static readonly Rect FeriaZone = Rect.MinMaxRect(-92f, -30f, 58f, 27f);          // x, z: por donde se camina y lo que se ve cerca
+    private static readonly Rect FeriaZone = Rect.MinMaxRect(-92f, -30f, 58f, 33f);          // x, z: por donde se camina y lo que se ve cerca
     private static string LuzDir => FeriaMat + "/Luz";
     private static List<string> luzLayout;
     private static bool luzFinal;
@@ -28,7 +28,7 @@ public static partial class EstiloFoto
         if (Application.isPlaying || Lightmapping.isRunning) { Debug.LogWarning("[Foto] Sali de Play (o espera a que termine el horneado)."); return; }
         if (EditorSceneManager.GetActiveScene().path != FeriaScene) { Debug.LogWarning("[Foto] Abri Feria.unity primero."); return; }
         Transform feria = GameObject.Find("Feria").transform;
-        FeriaMeshes(); string report = FeriaReceivers(feria); FeriaProbes(feria); FeriaLamps(feria);
+        FeriaDosLados(true); FeriaMeshes(); string report = FeriaReceivers(feria); FeriaProbes(feria); FeriaLamps(feria);
         Debug.Log("[Foto] " + report);
 
         EnsureFolder(LuzDir); string path = LuzDir + "/FeriaLuz.lighting"; var s = AssetDatabase.LoadAssetAtPath<LightingSettings>(path); if (s == null) { s = new LightingSettings(); AssetDatabase.CreateAsset(s, path); }
@@ -48,6 +48,15 @@ public static partial class EstiloFoto
         sun.lightmapBakeType = LightmapBakeType.Mixed; feria.Find("LucesHorneadas").gameObject.SetActive(false);
         Lightmapping.bakeCompleted -= FeriaSkyDone; Lightmapping.bakeCompleted -= FeriaLampsDone; Lightmapping.bakeCompleted += FeriaSkyDone;
         Lightmapping.BakeAsync(); Debug.Log("[Foto] Horneando la luz del cielo (1 de 2)...");
+    }
+
+    /// <summary>
+    /// Mientras se hornea, la luz rebota de los dos lados de cada cara (toldos y paredes finas). Despues se saca: si queda, Unity lo
+    /// corrige solo cada vez que revisa un material y en git aparecian todos como cambiados.
+    /// </summary>
+    private static void FeriaDosLados(bool on)
+    {
+        foreach (string id in AssetDatabase.FindAssets("t:Material", new[] { FeriaMat })) { var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(id)); if (m != null) m.doubleSidedGI = on; }
     }
 
     private static void FeriaSkyDone()
@@ -83,6 +92,7 @@ public static partial class EstiloFoto
         for (int i = 0; i < maps.Length; i++) { lamps[i] = maps[i].lightmapColor; sky[i] = AssetDatabase.LoadAssetAtPath<Texture2D>(LuzDir + "/Cielo_" + i + ".exr"); }
         FairLightData d = FeriaData(); d.lamps = Flat(LightmapSettings.lightProbes.bakedProbes); EditorUtility.SetDirty(d); AssetDatabase.SaveAssetIfDirty(d);
 
+        FeriaDosLados(false);
         // Todo como estaba: el ambiente de la escena (FairClock lo lee) y sin las luces de mentira.
         RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(0.66f, 0.72f, 0.94f); RenderSettings.ambientEquatorColor = new Color(0.98f, 0.76f, 0.64f); RenderSettings.ambientGroundColor = new Color(0.42f, 0.33f, 0.28f);
         Transform feria = GameObject.Find("Feria").transform; Object.DestroyImmediate(feria.Find("LucesHorneadas").gameObject);
@@ -120,6 +130,7 @@ public static partial class EstiloFoto
         {
             if (m == null) return null; string from = AssetDatabase.GetAssetPath(m);
             if (from == path) { used.Add(m); return m; }
+            if (from.Contains("/Vehiculos/") || from.Contains("/Arboles/") || from.Contains("/Arbustos")) return null;      // Paso 92: no llevan mapa de luz
             if (map.TryGetValue(m, out Mesh done)) return done;
             bool inScene = string.IsNullOrEmpty(from), uv2 = m.HasVertexAttribute(VertexAttribute.TexCoord1);
             if (!inScene && (uv2 || !lit)) return null;                                     // modelo importado que ya sirve
@@ -172,14 +183,15 @@ public static partial class EstiloFoto
         foreach (MeshRenderer r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             string m = r.sharedMaterial != null ? r.sharedMaterial.name : ""; Bounds b = r.bounds; GameObject go = r.gameObject;
-            bool inside = b.max.x > FeriaZone.xMin && b.min.x < FeriaZone.xMax && b.max.z > FeriaZone.yMin && b.min.z < FeriaZone.yMax, moves = moving.Contains(r) || !r.transform.IsChildOf(feria);
+            if (!r.enabled || !go.activeInHierarchy && r.name == "Arboles") { GameObjectUtility.SetStaticEditorFlags(go, 0); continue; }                     // Paso 92: lo que quedo de antes, apagado
+            bool inside = b.max.x > FeriaZone.xMin && b.min.x < FeriaZone.xMax && b.max.z > FeriaZone.yMin && b.min.z < FeriaZone.yMax, moves = moving.Contains(r) || !r.transform.IsChildOf(feria); if (moves && r.GetComponentInParent<TrafficCar>(true) != null) inside = true;      // Paso 92: los autos esperan lejos, pero pasan por aca
             float area = moves ? 0f : Area(r), small = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
             bool map = !moves && inside && FeriaMapped.Contains(m) && area > 0.25f && small > 0.35f && !((m == "FeriaAtlas" || m == "FeriaCalle") && (b.min.y > 6f || small > 70f));              // los postes de toda la calle son una sola malla: por puntos
             float scale = 1f; if (map) { if (m == "Fachada") scale = 0.45f; else if (b.min.y > 4.6f) scale = 0.3f; else if (b.size.x * b.size.z > 1500f) scale = 0.5f; if (Mathf.Abs(b.center.x) > 75f || b.center.z < -14f) scale *= 0.45f; }
-            StaticEditorFlags flags = moves ? 0 : StaticEditorFlags.ContributeGI; if (!moves && (m.StartsWith("FeriaHabitacion") || m == "FeriaVidrio" || m == "Cable")) flags = 0;
+            StaticEditorFlags flags = moves ? 0 : StaticEditorFlags.ContributeGI; if (!moves && (m.StartsWith("FeriaHabitacion") || m.StartsWith("Fondo_") || m == "FeriaVidrio" || m == "Cable")) flags = 0;
             GameObjectUtility.SetStaticEditorFlags(go, flags);
             r.receiveGI = map ? ReceiveGI.Lightmaps : ReceiveGI.LightProbes; r.scaleInLightmap = scale; r.stitchLightmapSeams = map && luzFinal;
-            bool useProbes = inside && (moves || b.center.y < 5f) && small < 8f;
+            bool useProbes = inside && (moves || b.center.y < 5f) && small < 12f;
             r.lightProbeUsage = !map && useProbes ? LightProbeUsage.BlendProbes : map ? LightProbeUsage.BlendProbes : LightProbeUsage.Off;    // lo lejano y lo alto: el ambiente sin mas
             if (map) { mapped++; double t = area * res * res * scale * scale; texels += t; by.TryGetValue(m, out double q); by[m] = q + t; } else if (useProbes) probes++; else far++;
             EditorUtility.SetDirty(r);

@@ -99,6 +99,8 @@ public static partial class EstiloFoto
             }
             if (change) so.ApplyModifiedPropertiesWithoutUndo();
         }
+        FeriaVehiculos();                                                                    // Paso 92
+        FeriaZonas();
         int people = FeriaPeople();
         FeriaCamera();
         SaveFeria();
@@ -117,9 +119,9 @@ public static partial class EstiloFoto
     {
         foreach (string id in AssetDatabase.FindAssets("t:Texture", new[] { FeriaTex }))
         {
-            string path = AssetDatabase.GUIDToAssetPath(id), name = Path.GetFileNameWithoutExtension(path); if (name == "FeriaPaleta") continue; var imp = AssetImporter.GetAtPath(path) as TextureImporter; if (imp == null) continue;
+            string path = AssetDatabase.GUIDToAssetPath(id), name = Path.GetFileNameWithoutExtension(path); if (name.StartsWith("FeriaPaleta") || path.Contains("/Vehiculos/") || path.Contains("/Arboles/")) continue; var imp = AssetImporter.GetAtPath(path) as TextureImporter; if (imp == null) continue;
             bool sheet = name == "Superficies", sign = Regex.IsMatch(name, "^(H5|V5|V2|K|N|P)_"), cut = name == "FeriaPlantas" || name.StartsWith("Palabra_") || name.StartsWith("N_");
-            bool clamp = sign || name.StartsWith("Palabra_") || Regex.IsMatch(name, "^(Feria|Objetos|Gato)"); TextureWrapMode wrap = clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat; int size = sheet || name == "FeriaInteriores" ? 4096 : 2048;
+            bool clamp = sign || name.StartsWith("Palabra_") || Regex.IsMatch(name, "^(Feria|Objetos|Gato|Parada|Semaforo)"); TextureWrapMode wrap = clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat; int size = sheet || name == "FeriaInteriores" ? 4096 : 2048;
             if (imp.filterMode == FilterMode.Trilinear && imp.wrapMode == wrap && imp.maxTextureSize == size && imp.anisoLevel == 8 && (!sheet || imp.textureShape == TextureImporterShape.Texture2DArray)) continue;
             imp.textureType = TextureImporterType.Default; imp.filterMode = FilterMode.Trilinear; imp.anisoLevel = 8; imp.wrapMode = wrap; imp.mipmapEnabled = true; imp.maxTextureSize = size;
             imp.npotScale = TextureImporterNPOTScale.None; imp.textureCompression = sheet ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;
@@ -158,6 +160,7 @@ public static partial class EstiloFoto
     /// <summary>Que es este objeto, por su lugar en la jerarquia.</summary>
     private static string VariantOf(Transform t)
     {
+        if (t.name.StartsWith("Tramo") && t.parent != null) return VariantOf(t.parent);      // Paso 92: un pedazo de la calle
         string n = t.name, p = t.parent != null ? t.parent.name : "";
         if (p == "Carroceria") return "FeriaAutos";
         if (n == "Revoque") return "FeriaPared";
@@ -180,7 +183,7 @@ public static partial class EstiloFoto
         var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (m == null) { m = new Material(source); AssetDatabase.CreateAsset(m, path); }
         m.shader = source.shader; m.CopyPropertiesFromMaterial(source);
         if (!room) m.shader = Shader.Find("Callejones/Foto Lit");
-        m.enableInstancing = true; m.doubleSidedGI = true;                           // toldos y paredes finas: la luz rebota de los dos lados
+        m.enableInstancing = true;
 
         foreach (string slot in new[] { "_BaseMap", "_EmissionMap", "_MainTex" })
         {
@@ -193,7 +196,7 @@ public static partial class EstiloFoto
         float shine = 0f, gloss = 0.3f, relief = 0f;
         if (Pieles.TryGetValue(m.name, out Piel s))
         {
-            m.EnableKeyword("_FOTO_SUPERFICIE"); if (s.movil) m.EnableKeyword("_FOTO_MOVIL"); if (source.IsKeywordEnabled("_CALLEJONES_ATLAS")) { m.EnableKeyword("_CALLEJONES_ATLAS"); m.SetTexture("_BaseMap", FeriaPalette()); }
+            m.EnableKeyword("_FOTO_SUPERFICIE"); if (s.movil) m.EnableKeyword("_FOTO_MOVIL"); if (source.IsKeywordEnabled("_CALLEJONES_ATLAS")) { m.EnableKeyword("_CALLEJONES_ATLAS"); m.SetTexture("_BaseMap", m.name == "FeriaCalle" ? FeriaPalette("FeriaPaletaCalle", 4, "#2E4F3E") : FeriaPalette()); }
             for (int f = 0; f < 4; f++) { var v = new Vector4(); for (int c = 0; c < 4; c++) v[c] = s.capas[s.capas.Length == 1 ? 0 : f * 4 + c]; m.SetVector("_Capas" + f, v); }
             m.SetTexture("_Superficies", AssetDatabase.LoadAssetAtPath<Texture2DArray>(FeriaTex + "/Superficies.jpg")); m.SetFloat("_FotoEscala", s.escala); m.SetFloat("_FotoFuerza", s.fuerza);
             if (s.manchas > 0f) { m.EnableKeyword("_FOTO_MANCHAS"); m.SetFloat("_FotoManchas", s.manchas); }
@@ -229,13 +232,13 @@ public static partial class EstiloFoto
     /// Los 16 colores de la feria, con las maderas mas claras. Con luz pintada a mano alcanzaba un marron casi negro; con luz de
     /// verdad, un mostrador de ese color no devuelve nada y de noche parecia un agujero.
     /// </summary>
-    private static Texture2D FeriaPalette()
+    private static Texture2D FeriaPalette(string name = "FeriaPaleta", int change = -1, string to = null)        // Paso 92: la de la calle tiene el verde de los postes, no el de los puestos
     {
-        string path = FeriaTex + "/FeriaPaleta.png";
+        string path = FeriaTex + "/" + name + ".png";
         if (!File.Exists(path))
         {
             string[] hex = { "#B8301E", "#E4DCC8", "#35639A", "#DDA93A", "#4C8042", "#D86A28", "#D88AA0", "#A8764A", "#7C5436", "#6A6A68", "#3A6ABA", "#1C1817", "#D8C8A0", "#68447C", "#8AB040", "#9A948A" };
-            var t = new Texture2D(16, 16, TextureFormat.RGB24, false);
+            if (change >= 0) hex[change] = to; var t = new Texture2D(16, 16, TextureFormat.RGB24, false);
             for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { ColorUtility.TryParseHtmlString(hex[(3 - y / 4) * 4 + x / 4], out Color c); t.SetPixel(x, y, c); }
             File.WriteAllBytes(path, t.EncodeToPNG()); AssetDatabase.ImportAsset(path);
         }
@@ -276,7 +279,7 @@ public static partial class EstiloFoto
             if (rig != null) { var so = new SerializedObject(rig); so.FindProperty("walkClipSpeed").floatValue = 1.5f; so.ApplyModifiedPropertiesWithoutUndo(); }
         }
         foreach (CatRig c in Object.FindObjectsByType<CatRig>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Shadow(c.transform, 0.42f);
-        if (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_Suave")) { RenderSettings.skybox.SetFloat("_Suave", 1f); EditorUtility.SetDirty(RenderSettings.skybox); AssetDatabase.SaveAssetIfDirty(RenderSettings.skybox); }      // nubes suaves (el material lo usa solo esta escena)
+        if (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_Suave")) { RenderSettings.skybox.SetFloat("_Suave", 1f); RenderSettings.skybox.SetFloat("_HazeBottom", 6f); RenderSettings.skybox.SetFloat("_HazeTop", 19f); /* Paso 92: la ciudad dibujada en el cielo se pierde en la bruma, igual que los edificios de verdad */ EditorUtility.SetDirty(RenderSettings.skybox); AssetDatabase.SaveAssetIfDirty(RenderSettings.skybox); }      // nubes suaves (el material lo usa solo esta escena)
         FeriaHands(); FeriaSeats(); FeriaDrummer(); FeriaGuitar(); FeriaPool();
         foreach (FairDancer d in Object.FindObjectsByType<FairDancer>(FindObjectsInactive.Include, FindObjectsSortMode.None))      // la mascara flotaba a 5 cm de la cara
             foreach (Transform m in d.GetComponentsInChildren<Transform>(true)) if (m.name == "Mascara") { Vector3 l = m.localPosition; l.z = 0.109f; m.localPosition = l; EditorUtility.SetDirty(m); }

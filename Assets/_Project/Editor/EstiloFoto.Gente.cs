@@ -310,7 +310,7 @@ public static partial class EstiloFoto
         if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, path); }
         m.SetTexture("_BaseMap", PhotoTexture(tex, true));
         Transparent(m);
-        m.renderQueue = 2990;
+        m.SetFloat("_QueueOffset", -10f); m.renderQueue = 2990;                             // Paso 92: el corrimiento tambien va escrito, si no Unity lo vuelve a 3000
         return m;
     }
 
