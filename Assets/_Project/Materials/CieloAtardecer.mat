@@ -30,8 +30,8 @@ Material:
     - _CloudScale: 1.4
     - _CloudSpeed: 0.015
     - _GlowHeight: 16
-    - _HazeBottom: 4
-    - _HazeTop: 9
+    - _HazeBottom: 6
+    - _HazeTop: 19
     - _HorizonHold: 4
     - _MidHeight: 42
     - _MoonAzimuth: -60

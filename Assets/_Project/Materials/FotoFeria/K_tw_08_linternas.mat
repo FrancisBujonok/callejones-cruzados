@@ -16,7 +16,7 @@ Material:
   m_InvalidKeywords: []
   m_LightmapFlags: 1
   m_EnableInstancingVariants: 1
-  m_DoubleSidedGI: 1
+  m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap:
     RenderType: Opaque
@@ -25,6 +25,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _AutoMascara:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _BaseMap:
         m_Texture: {fileID: 2800000, guid: 1f399e24dfff87b48ae0e8457c0f0727, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -90,9 +94,12 @@ Material:
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
+    - _Viento: 0
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
+    - _AutoColor: {r: 1, g: 1, b: 1, a: 1}
+    - _AutoColor2: {r: 1, g: 1, b: 1, a: 1}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Capas0: {r: 15, g: 15, b: 15, a: 15}
     - _Capas1: {r: 15, g: 15, b: 15, a: 15}
